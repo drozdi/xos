@@ -7,9 +7,9 @@
   "passive": true,
   "ssl": false,
   "paths": [
-    "client/public",
-    "server/migrations",
-    "server/src",
-    "server/agent"
+    { "from": "client/public", "to": "public" },
+    { "from": "server/migrations", "to": "migrations" },
+    { "from": "server/src", "to": "src" },
+    { "from": "server/agent", "to": "agent" }
   ]
 }

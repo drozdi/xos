@@ -2,35 +2,33 @@
 
 namespace IncCom\Repository;
 
-use AbstractRepository;
-use IncCom\Entity\Transaction;
-
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use IncCom\Entity\Transaction;
 
 /**
- * @extends AbstractRepository<Transaction>
+ * @extends \AbstractRepository<Transaction>
  *
  * @method Transaction|null find($id, $lockMode = null, $lockVersion = null)
  * @method Transaction|null findOneBy(array $criteria, array $orderBy = null)
  * @method Transaction[]    findAll()
  * @method Transaction[]    findBy(array $criteria, array $orderBy = null, $limit = null, $offset = null)
  */
-class TransactionRepository extends AbstractRepository
+class TransactionRepository extends \AbstractRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Transaction::class);
     }
 
-    protected function filter($query, array $filters = [], string $n = "en"): QueryBuilder
+    protected function filter($query, array $filters = [], string $n = 'en'): QueryBuilder
     {
         $authorFilter = $filters['author'] ?? $filters['owner'] ?? null;
         if (array_key_exists('author', $filters) || array_key_exists('owner', $filters)) {
             if (null === $authorFilter) {
                 $query->andWhere($n.'.author IS NULL');
             } elseif (is_int($authorFilter) && $authorFilter > 0) {
-                $query->andWhere($this->fieldVal($n.".author", $authorFilter));
+                $query->andWhere($this->fieldVal($n.'.author', $authorFilter));
             }
         }
         unset($filters['owner'], $filters['author']);
@@ -66,7 +64,8 @@ class TransactionRepository extends AbstractRepository
         }
 
         if (array_key_exists('deviceId', $filters) || array_key_exists('device', $filters)) {
-            $deviceId = (int) ($filters['deviceId'] ?? $filters['device'] ?? 0);
+            $rawDevice = array_key_exists('deviceId', $filters) ? $filters['deviceId'] : $filters['device'];
+            $deviceId = (int) $rawDevice;
             unset($filters['deviceId'], $filters['device']);
             if ($deviceId > 0) {
                 $query->andWhere($n.'.deviceId = :txnDeviceId');
@@ -79,7 +78,7 @@ class TransactionRepository extends AbstractRepository
 
     public function save(Transaction $entity, bool $flush = false): void
     {
-        if (!(bool)$entity->getId()) {
+        if (!(bool) $entity->getId()) {
             $this->getEntityManager()->persist($entity);
         }
 

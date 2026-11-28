@@ -39,6 +39,7 @@ export interface ITransaction {
 	fd: string | null;
 	has_receipt?: boolean;
 	receipt_json?: Record<string, unknown> | null;
+	receipt_items?: Array<{ name: string; quantity: string; price: string }>;
 	receipt_checked_at?: string | null;
 	transferId: number | null;
 	transferCounterparty: ITransferCounterparty | null;
@@ -58,6 +59,7 @@ export interface ITransactionFilters {
 
 export interface ITransactionCreateItem {
 	itemId: number;
+	name?: string;
 	quantity: string;
 	price: string;
 }

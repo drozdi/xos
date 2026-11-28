@@ -42,6 +42,27 @@ class ReceiptJsonParserTest extends TestCase
         self::assertSame('199.50', $items[0]['price']);
     }
 
+    public function testExtractsMobileReceiptItems(): void
+    {
+        $parser = new ReceiptJsonParser();
+        $items = $parser->extractItems([
+            'ticket' => [
+                'document' => [
+                    'receipt' => [
+                        'items' => [
+                            ['name' => 'Сыр', 'quantity' => 1, 'price' => 15990, 'sum' => 15990],
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertCount(1, $items);
+        self::assertSame('Сыр', $items[0]['name']);
+        self::assertSame('1.000', $items[0]['quantity']);
+        self::assertSame('159.90', $items[0]['price']);
+    }
+
     public function testEmptyWhenNoItems(): void
     {
         $parser = new ReceiptJsonParser();

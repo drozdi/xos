@@ -223,6 +223,8 @@ export const useAppManager = create<AppManagerStore>((set, get) => ({
 
 		if (!params?.skipHistory) {
 			await addToLaunchHistory(appId, instanceKey);
+			getDesktopStatePersister().schedule();
+			await getDesktopStatePersister().flush();
 		}
 
 		return openedId;

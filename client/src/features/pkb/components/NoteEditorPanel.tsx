@@ -298,7 +298,7 @@ export function NoteEditorPanel({
 			return '';
 		}
 		const note = notesQuery.data?.notes.find((n) => n.path === filePath);
-		return note?.title ?? filePath.split('/').pop()?.replace(/\.md$/i, '') ?? filePath;
+		return note?.title ?? filePath.split('/').pop()?.replace(/\.(md|mdc)$/i, '') ?? filePath;
 	}, [filePath, notesQuery.data?.notes]);
 
 	const bookmarkMutation = useMutation({

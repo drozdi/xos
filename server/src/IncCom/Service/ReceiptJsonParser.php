@@ -42,6 +42,9 @@ final class ReceiptJsonParser
             $receipt['content']['items'] ?? null,
             $receipt['ticket']['items'] ?? null,
             $receipt['ticket']['content']['items'] ?? null,
+            $receipt['document']['receipt']['items'] ?? null,
+            $receipt['ticket']['document']['receipt']['items'] ?? null,
+            $receipt['operation']['items'] ?? null,
         ];
 
         foreach ($candidates as $candidate) {

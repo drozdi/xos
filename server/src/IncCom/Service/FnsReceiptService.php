@@ -2,26 +2,25 @@
 
 namespace IncCom\Service;
 
+use Doctrine\ORM\EntityManagerInterface;
 use IncCom\Entity\Transaction;
 use IncCom\Entity\UserFnsCredential;
-use IncCom\Enum\TransactionType;
-use IncCom\FnsClient\FNSApi;
-use IncCom\FnsClient\Models\Ticket;
+use IncCom\FnsClient\FiscalQrBuilder;
+use IncCom\FnsClient\MobileFnsClient;
+use IncCom\FnsClient\MobileFnsException;
 use IncCom\Repository\UserFnsCredentialRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Main\Entity\User;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class FnsReceiptService
 {
-    private const MAX_POLLS = 20;
-    private const POLL_SLEEP_USEC = 500000;
-
     public function __construct(
         private readonly UserFnsCredentialRepository $credentialRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly FnsTokenCipher $tokenCipher,
         private readonly TransactionService $transactionService,
+        private readonly MobileFnsClient $mobileFnsClient,
+        private readonly FiscalQrBuilder $fiscalQrBuilder,
     ) {
     }
 
@@ -33,70 +32,62 @@ class FnsReceiptService
     public function hasCredentials(User $user): bool
     {
         $credential = $this->getCredential($user);
+        if (!$credential instanceof UserFnsCredential) {
+            return false;
+        }
 
-        return $credential instanceof UserFnsCredential
-            && '' !== trim($credential->getMasterToken())
-            && '' !== trim($credential->getServer())
-            && '' !== trim($credential->getUsername());
+        return '' !== trim($credential->getPhone())
+            && null !== $credential->getRefreshToken()
+            && '' !== trim($credential->getRefreshToken());
     }
 
     /**
-     * @return array{configured: bool, server: string|null, username: string|null, master_token_masked: string|null, encryption?: bool}
+     * @return array{configured: bool, phone: string|null}
      */
     public function serializeCredentialPublic(User $user): array
     {
         $credential = $this->getCredential($user);
-        if (!$credential instanceof UserFnsCredential) {
+        if (!$this->hasCredentials($user) || !$credential instanceof UserFnsCredential) {
             return [
                 'configured' => false,
-                'server' => null,
-                'username' => null,
-                'master_token_masked' => null,
-                'encryption' => $this->tokenCipher->isEnabled(),
+                'phone' => null,
             ];
         }
 
-        $token = $credential->getMasterToken();
-        try {
-            $plain = $this->tokenCipher->decrypt($token);
-        } catch (\Throwable) {
-            $plain = '';
-        }
-        $masked = '' === $plain
-            ? ($this->tokenCipher->isEncrypted($token) ? '••••••••' : null)
-            : (strlen($plain) <= 8 ? str_repeat('*', strlen($plain)) : substr($plain, 0, 4).str_repeat('*', max(4, strlen($plain) - 8)).substr($plain, -4));
-
         return [
-            'configured' => $this->hasCredentials($user),
-            'server' => $credential->getServer(),
-            'username' => $credential->getUsername(),
-            'master_token_masked' => $masked,
-            'encryption' => $this->tokenCipher->isEnabled(),
+            'configured' => true,
+            'phone' => $credential->getPhone(),
         ];
     }
 
-    /**
-     * @param array{server?: string, username?: string, master_token?: string} $data
-     */
-    public function upsertCredential(User $user, array $data): UserFnsCredential
+    public function requestPhoneCode(User $user, string $phone): void
     {
-        $server = trim((string) ($data['server'] ?? ''));
-        $username = trim((string) ($data['username'] ?? ''));
-        $masterToken = trim((string) ($data['master_token'] ?? ''));
+        $phone = $this->normalizePhone($phone);
+        $credential = $this->ensureCredential($user);
+        try {
+            $this->mobileFnsClient->requestPhoneCode($phone, $credential->getDeviceId());
+        } catch (MobileFnsException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+    }
 
-        if ('' === $server || '' === $username || '' === $masterToken) {
-            throw new BadRequestHttpException('Укажите server, username и master_token');
+    public function verifyPhoneCode(User $user, string $phone, string $code): UserFnsCredential
+    {
+        $phone = $this->normalizePhone($phone);
+        $code = preg_replace('/\D+/', '', $code) ?? '';
+        if (strlen($code) < 4 || strlen($code) > 8) {
+            throw new BadRequestHttpException('Укажите код из SMS');
         }
 
-        $credential = $this->getCredential($user);
-        if (!$credential instanceof UserFnsCredential) {
-            $credential = new UserFnsCredential($user);
-            $this->entityManager->persist($credential);
+        $credential = $this->ensureCredential($user);
+        try {
+            $session = $this->mobileFnsClient->verifyPhone($phone, $code, $credential->getDeviceId());
+        } catch (MobileFnsException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
         }
 
-        $credential->setServer(rtrim($server, '/'));
-        $credential->setUsername($username);
-        $credential->setMasterToken($this->tokenCipher->encrypt($masterToken));
+        $credential->setPhone($phone);
+        $credential->setRefreshToken($this->tokenCipher->encrypt($session['refresh_token']));
         $this->entityManager->flush();
 
         return $credential;
@@ -119,6 +110,8 @@ class FnsReceiptService
      *     fpd?: string|null,
      *     amount?: string|float|int|null,
      *     date?: string|null,
+     *     t?: string|null,
+     *     n?: string|int|null,
      *     type?: string|null
      * } $fields
      *
@@ -137,7 +130,10 @@ class FnsReceiptService
      *     fpd?: string|null,
      *     amount?: string|float|int|null,
      *     date?: string|null,
-     *     type?: string|null
+     *     t?: string|null,
+     *     n?: string|int|null,
+     *     type?: string|null,
+     *     fill_items?: mixed
      * } $overrides
      *
      * @return array{check: array{code: int|null, message: string|null}, ticket: mixed, transaction: Transaction}
@@ -151,6 +147,8 @@ class FnsReceiptService
             'fpd' => $overrides['fpd'] ?? $transaction->getFpd(),
             'amount' => $overrides['amount'] ?? $transaction->getAmount(),
             'date' => $overrides['date'] ?? $transaction->getDate()?->format(\DateTimeInterface::ATOM),
+            't' => $overrides['t'] ?? null,
+            'n' => $overrides['n'] ?? null,
             'type' => $overrides['type'] ?? $transaction->getType()->value,
         ];
         $fillItems = filter_var($overrides['fill_items'] ?? false, FILTER_VALIDATE_BOOLEAN);
@@ -218,6 +216,8 @@ class FnsReceiptService
      *     fpd?: string|null,
      *     amount?: string|float|int|null,
      *     date?: string|null,
+     *     t?: string|null,
+     *     n?: string|int|null,
      *     type?: string|null
      * } $fields
      *
@@ -225,129 +225,102 @@ class FnsReceiptService
      */
     private function checkAndGet(User $user, array $fields): array
     {
-        $api = $this->createApi($user);
-        $ticket = $this->buildTicket($fields);
+        $qr = $this->fiscalQrBuilder->build($fields);
+        $session = $this->openSession($user);
 
-        $checkMessageId = $api->getCheckTicketMessageId($ticket);
-        $checkResponse = $this->poll(fn () => $api->checkTicket($checkMessageId));
-        $checkResult = $checkResponse->getResult();
-        $checkPayload = [
-            'code' => $checkResult?->getCode(),
-            'message' => $checkResult?->getMessage(),
-        ];
-
-        if (null === $checkResult) {
-            throw new BadRequestHttpException('Проверка чека не завершилась вовремя');
+        try {
+            $ticket = $this->mobileFnsClient->getTicket($session['sessionId'], $qr, $session['deviceId']);
+        } catch (MobileFnsException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
         }
 
-        $getMessageId = $api->getGetTicketMessageId($ticket);
-        $getResponse = $this->poll(fn () => $api->getTicket($getMessageId));
-        $getResult = $getResponse->getResult();
-        if (null === $getResult) {
-            throw new BadRequestHttpException('Загрузка чека не завершилась вовремя');
-        }
-
-        if (200 !== $getResult->getCode()) {
-            return [
-                'check' => $checkPayload,
-                'ticket' => null,
-                'error' => $getResult->getMessage() ?? 'Ошибка загрузки чека',
-            ];
-        }
+        $message = $ticket['statusDescription'] ?? null;
 
         return [
-            'check' => $checkPayload,
-            'ticket' => $getResult->getTicket(),
+            'check' => [
+                'code' => isset($ticket['status']) ? (int) $ticket['status'] : 200,
+                'message' => is_string($message) ? $message : null,
+            ],
+            'ticket' => $ticket,
         ];
     }
 
-    private function createApi(User $user): FNSApi
+    /**
+     * @return array{sessionId: string, deviceId: string}
+     */
+    private function openSession(User $user): array
     {
         if (!$this->hasCredentials($user)) {
-            throw new BadRequestHttpException('Укажите данные ФНС');
+            throw new BadRequestHttpException('Подтвердите телефон в настройках ФНС');
         }
         $credential = $this->getCredential($user);
         \assert($credential instanceof UserFnsCredential);
 
-        return new FNSApi(
-            $credential->getServer(),
-            $credential->getUsername(),
-            $this->tokenCipher->decrypt($credential->getMasterToken()),
-        );
-    }
-
-    /**
-     * @param array{
-     *     fn?: string|null,
-     *     fd?: string|null,
-     *     fp?: string|null,
-     *     fpd?: string|null,
-     *     amount?: string|float|int|null,
-     *     date?: string|null,
-     *     type?: string|null
-     * } $fields
-     */
-    private function buildTicket(array $fields): Ticket
-    {
-        $fn = preg_replace('/\D+/', '', (string) ($fields['fn'] ?? '')) ?? '';
-        $fd = preg_replace('/\D+/', '', (string) ($fields['fd'] ?? '')) ?? '';
-        $fiscalSignRaw = (string) (($fields['fpd'] ?? '') ?: ($fields['fp'] ?? ''));
-        $fpd = preg_replace('/\D+/', '', $fiscalSignRaw) ?? '';
-
-        if ('' === $fn || '' === $fd || '' === $fpd) {
-            throw new BadRequestHttpException('Укажите fn, fd и fpd (или fp)');
+        $refresh = $this->tokenCipher->decrypt((string) $credential->getRefreshToken());
+        if ('' === $refresh) {
+            throw new BadRequestHttpException('Подтвердите телефон в настройках ФНС');
         }
 
-        $amountRaw = $fields['amount'] ?? null;
-        if (null === $amountRaw || '' === $amountRaw) {
-            throw new BadRequestHttpException('Укажите сумму чека');
-        }
-        $sumKopeks = (int) round(((float) str_replace(',', '.', (string) $amountRaw)) * 100);
-        if ($sumKopeks <= 0) {
-            throw new BadRequestHttpException('Сумма чека должна быть больше 0');
-        }
-
-        $dateRaw = trim((string) ($fields['date'] ?? ''));
-        if ('' === $dateRaw) {
-            throw new BadRequestHttpException('Укажите дату чека');
-        }
         try {
-            $time = new \DateTimeImmutable($dateRaw);
-        } catch (\Exception) {
-            throw new BadRequestHttpException('Некорректная дата чека');
+            $session = $this->mobileFnsClient->refresh($refresh, $credential->getDeviceId());
+        } catch (MobileFnsException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
         }
 
-        $typeValue = (string) ($fields['type'] ?? TransactionType::Expense->value);
-        $operationType = TransactionType::Income->value === $typeValue ? 1 : 3;
+        $credential->setRefreshToken($this->tokenCipher->encrypt($session['refresh_token']));
+        $this->entityManager->flush();
 
-        return new Ticket(
-            $operationType,
-            $time,
-            $sumKopeks,
-            (int) $fn,
-            (int) $fd,
-            (int) $fpd,
-        );
+        return [
+            'sessionId' => $session['sessionId'],
+            'deviceId' => $credential->getDeviceId(),
+        ];
     }
 
-    /**
-     * @param callable(): object $fetch
-     */
-    private function poll(callable $fetch): object
+    private function ensureCredential(User $user): UserFnsCredential
     {
-        $last = null;
-        for ($i = 0; $i < self::MAX_POLLS; ++$i) {
-            $last = $fetch();
-            if (method_exists($last, 'getProcessingStatus') && 'COMPLETED' === $last->getProcessingStatus()) {
-                return $last;
-            }
-            usleep(self::POLL_SLEEP_USEC);
+        $credential = $this->getCredential($user);
+        if (!$credential instanceof UserFnsCredential) {
+            $credential = new UserFnsCredential($user);
+            $this->entityManager->persist($credential);
+        }
+        if ('' === $credential->getDeviceId()) {
+            $credential->setDeviceId($this->newDeviceId());
+            $this->entityManager->flush();
         }
 
-        if (null === $last) {
-            throw new BadRequestHttpException('Нет ответа от ФНС');
+        return $credential;
+    }
+
+    private function normalizePhone(string $raw): string
+    {
+        $digits = preg_replace('/\D+/', '', $raw) ?? '';
+        if (1 === preg_match('/^8\d{10}$/', $digits)) {
+            $digits = '7'.substr($digits, 1);
+        }
+        if (1 === preg_match('/^\d{10}$/', $digits)) {
+            $digits = '7'.$digits;
+        }
+        if (1 !== preg_match('/^7\d{10}$/', $digits)) {
+            throw new BadRequestHttpException('Укажите телефон в формате +7XXXXXXXXXX');
         }
 
-        return $last;
+        return '+'.$digits;
+    }
+
+    private function newDeviceId(): string
+    {
+        $bytes = random_bytes(16);
+        $bytes[6] = chr((ord($bytes[6]) & 0x0F) | 0x40);
+        $bytes[8] = chr((ord($bytes[8]) & 0x3F) | 0x80);
+        $hex = bin2hex($bytes);
+
+        return sprintf(
+            '%s-%s-%s-%s-%s',
+            substr($hex, 0, 8),
+            substr($hex, 8, 4),
+            substr($hex, 12, 4),
+            substr($hex, 16, 4),
+            substr($hex, 20, 12),
+        );
     }
 }

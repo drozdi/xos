@@ -4,7 +4,7 @@ export { WindowManager } from './WindowManager';
 export { createWindowApi, destroyWindowApi, getOrCreateWindowApi } from './WindowApi';
 export { WindowErrorBoundary } from './WindowErrorBoundary';
 export { useWindowSize, useObserveWindowSize, WindowSizeContext } from './useWindowSize';
-export { schedulePersistWindow, persistWindowNow, removePersistedWindow, flushPendingWindowPersists, persistAllOpenWindowsNow, setWindowDocumentPath } from './persistWindow';
+export { schedulePersistWindow, persistWindowNow, removePersistedWindow, flushPendingWindowPersists, persistAllOpenWindowsNow, writeOpenWindowsToLocalStorageSync, setWindowDocumentPath } from './persistWindow';
 /** @deprecated Dead path — канон = restoreFromHistory (ADR-desktop-ux-sync). */
 export { restoreWindows } from './restoreWindows';
 export { DemoWindowContent } from './DemoWindowContent';

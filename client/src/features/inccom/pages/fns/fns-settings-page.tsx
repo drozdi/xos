@@ -1,55 +1,58 @@
 import {
+	useFnsAuthRequest,
+	useFnsAuthVerify,
 	useFnsCredentialsDelete,
 	useFnsCredentialsQuery,
-	useFnsCredentialsSave,
 } from '@inccom/entities/fns';
 import { Template } from '@inccom/layouts';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
 import { isNotEmpty, useForm } from '@mantine/form';
-import { useEffect } from 'react';
 
 export function FnsSettingsPage() {
 	const credentialsQuery = useFnsCredentialsQuery();
-	const saveMutation = useFnsCredentialsSave();
+	const requestMutation = useFnsAuthRequest();
+	const verifyMutation = useFnsAuthVerify();
 	const deleteMutation = useFnsCredentialsDelete();
 
 	const form = useForm({
 		initialValues: {
-			server: 'https://openapi.nalog.ru:8090',
-			username: '',
-			master_token: '',
+			phone: '',
+			code: '',
 		},
 		validate: {
-			server: isNotEmpty('Укажите URL сервера'),
-			username: isNotEmpty('Укажите username'),
-			master_token: isNotEmpty('Укажите master token'),
+			phone: isNotEmpty('Укажите телефон'),
+			code: isNotEmpty('Укажите код из SMS'),
 		},
 	});
 
-	useEffect(() => {
-		const data = credentialsQuery.data;
-		if (!data) {
+	async function handleRequestCode() {
+		if (!form.values.phone.trim()) {
+			form.setFieldError('phone', 'Укажите телефон');
 			return;
 		}
-		form.setValues({
-			server: data.server || 'https://openapi.nalog.ru:8090',
-			username: data.username || '',
-			master_token: '',
-		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- sync once when loaded
-	}, [credentialsQuery.data?.server, credentialsQuery.data?.username]);
-
-	async function handleSave(values: typeof form.values) {
+		form.clearFieldError('phone');
 		try {
-			await saveMutation.mutateAsync({
-				server: values.server.trim(),
-				username: values.username.trim(),
-				master_token: values.master_token.trim(),
+			await requestMutation.mutateAsync(form.values.phone.trim());
+			notification.success('SMS', 'Код отправлен отправителем kkt.nalog');
+		} catch (error) {
+			notification.error('Ошибка', getErrorMessage(error));
+		}
+	}
+
+	async function handleVerify() {
+		const result = form.validate();
+		if (result.hasErrors) {
+			return;
+		}
+		try {
+			await verifyMutation.mutateAsync({
+				phone: form.values.phone.trim(),
+				code: form.values.code.trim(),
 			});
-			form.setFieldValue('master_token', '');
-			notification.success('Сохранено', 'Данные ФНС обновлены');
+			form.setFieldValue('code', '');
+			notification.success('Сохранено', 'Телефон ФНС подтверждён');
 		} catch (error) {
 			notification.error('Ошибка', getErrorMessage(error));
 		}
@@ -58,68 +61,70 @@ export function FnsSettingsPage() {
 	async function handleDelete() {
 		try {
 			await deleteMutation.mutateAsync();
-			form.setValues({
-				server: 'https://openapi.nalog.ru:8090',
-				username: '',
-				master_token: '',
-			});
-			notification.success('Удалено', 'Данные ФНС сброшены');
+			form.setValues({ phone: '', code: '' });
+			notification.success('Удалено', 'Привязка ФНС сброшена');
 		} catch (error) {
 			notification.error('Ошибка', getErrorMessage(error));
 		}
 	}
+
+	const configured = Boolean(credentialsQuery.data?.configured);
+	const phone = credentialsQuery.data?.phone;
 
 	return (
 		<>
 			<Template.Title>ФНС / проверка чеков</Template.Title>
 			<Stack gap="md" maw={520}>
 				<Text size="sm" c="dimmed">
-					Укажите свои учётные данные OpenAPI ФНС. Без них проверка чеков недоступна.
+					Подтвердите телефон из приложения «Проверка чеков». Пароль не хранится: после SMS
+					остаётся только токен обновления сессии.
 				</Text>
-				{credentialsQuery.data?.configured ? (
-					<Alert color="green" title="Настроено">
-						Токен: {credentialsQuery.data.master_token_masked}
+				{configured ? (
+					<Alert color="green" title="Привязан номер">
+						{phone}
 					</Alert>
 				) : (
 					<Alert color="yellow" title="Не настроено">
-						Сохраните server, username и master token.
+						Укажите телефон и код из SMS от kkt.nalog. После этого в расходах можно
+						проверять чеки.
 					</Alert>
 				)}
-				<form onSubmit={form.onSubmit(handleSave)}>
-					<Stack gap="sm">
-						<TextInput
-							label="Server"
-							placeholder="https://openapi.nalog.ru:8090"
-							{...form.getInputProps('server')}
-						/>
-						<TextInput label="Username" {...form.getInputProps('username')} />
-						<TextInput
-							label="Master token"
-							type="password"
-							description={
-								credentialsQuery.data?.configured
-									? 'Оставьте пустым нельзя — введите новый токен для обновления'
-									: undefined
-							}
-							{...form.getInputProps('master_token')}
-						/>
-						<Group>
-							<Button type="submit" loading={saveMutation.isPending}>
-								Сохранить
-							</Button>
-							{credentialsQuery.data?.configured ? (
-								<Button
-									variant="subtle"
-									color="red"
-									loading={deleteMutation.isPending}
-									onClick={() => void handleDelete()}
-								>
-									Сбросить
-								</Button>
-							) : null}
-						</Group>
-					</Stack>
-				</form>
+				<Stack gap="sm">
+					<TextInput
+						label="Телефон"
+						placeholder="+7XXXXXXXXXX"
+						value={form.values.phone}
+						error={form.errors.phone}
+						onChange={(event) => form.setFieldValue('phone', event.currentTarget.value)}
+					/>
+					<Group>
+						<Button
+							variant="light"
+							loading={requestMutation.isPending}
+							onClick={() => void handleRequestCode()}
+						>
+							Получить код
+						</Button>
+					</Group>
+					<TextInput
+						label="Код из SMS"
+						description="Приходит от kkt.nalog"
+						{...form.getInputProps('code')}
+					/>
+					<Button loading={verifyMutation.isPending} onClick={() => void handleVerify()}>
+						Подтвердить
+					</Button>
+					{configured ? (
+						<Button
+							variant="subtle"
+							color="red"
+							loading={deleteMutation.isPending}
+							onClick={() => void handleDelete()}
+						>
+							Сбросить
+						</Button>
+					) : null}
+				</Stack>
 			</Stack>
 		</>
 	);

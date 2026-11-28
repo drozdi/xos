@@ -16,6 +16,9 @@ services:
             - '../config/'
             - '../FnsClient/'
 
+    IncCom\FnsClient\MobileFnsClient: ~
+    IncCom\FnsClient\FiscalQrBuilder: ~
+
     IncCom\Service\IncComManager:
         public: true
         lazy: true

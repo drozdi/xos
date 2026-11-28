@@ -49,6 +49,7 @@ function installDomStubs(): {
 	const handlers = new Map<string, Set<() => void>>();
 	const target = {
 		visibilityState: 'visible',
+		location: { pathname: '/' },
 		addEventListener(type: string, fn: () => void) {
 			if (!handlers.has(type)) {
 				handlers.set(type, new Set());
@@ -127,6 +128,50 @@ describe('DesktopStatePersister', () => {
 				{ category: 'WIN', key: 'explorer/explorer__default', value: { x: 2 } },
 			]),
 		);
+	});
+
+	it('saves launchHistory on explicit flush without waiting for debounce', async () => {
+		const history = [{ appId: 'notes', instanceKey: 'default', launchedAt: 1 }];
+		await settingManager.set('APP', 'launchHistory', history);
+
+		expect(saveDesktopState).not.toHaveBeenCalled();
+
+		await getDesktopStatePersister().flush();
+
+		expect(saveDesktopState).toHaveBeenCalledTimes(1);
+		const snapshot = saveDesktopState.mock.calls[0]![0] as {
+			settings: Array<{ category: string; key: string; value: unknown }>;
+		};
+		expect(snapshot.settings).toEqual(
+			expect.arrayContaining([{ category: 'APP', key: 'launchHistory', value: history }]),
+		);
+	});
+
+	it('pagehide sends keepalive save instead of waiting for the debounce timer', async () => {
+		const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+		vi.stubGlobal('fetch', fetchMock);
+
+		const history = [{ appId: 'notes', instanceKey: 'default', launchedAt: 2 }];
+		await settingManager.set('APP', 'launchHistory', history);
+		expect(saveDesktopState).not.toHaveBeenCalled();
+
+		window.dispatchEvent({ type: 'pagehide' });
+
+		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+		expect(url).toContain('/api/desktop-state');
+		expect(init.method).toBe('PUT');
+		expect(init.keepalive).toBe(true);
+		const body = JSON.parse(String(init.body)) as {
+			settings: Array<{ category: string; key: string; value: unknown }>;
+		};
+		expect(body.settings).toEqual(
+			expect.arrayContaining([{ category: 'APP', key: 'launchHistory', value: history }]),
+		);
+
+		await vi.advanceTimersByTimeAsync(DESKTOP_STATE_SAVE_DEBOUNCE_MS);
+		expect(saveDesktopState).not.toHaveBeenCalled();
 	});
 
 	it('flushes pending save immediately', async () => {

@@ -128,6 +128,8 @@ function mapTransactionPayload(
 
 			itemId: item.itemId,
 
+			name: item.itemId > 0 ? undefined : item.name,
+
 			quantity: item.quantity,
 
 			price: item.price,

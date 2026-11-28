@@ -1,1 +1,1 @@
-export { QrScannerModal } from './ui/QrScannerModal';
+export { publishQrScan, subscribeQrScan } from './qrScanBus';

@@ -1,4 +1,4 @@
-﻿import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
+import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import type { TransactionType } from '@inccom/entities/transaction';
 import { TransactionForm } from '@inccom/features/transaction-form';
 import { TransferForm } from '@inccom/features/transfer-form';
@@ -77,8 +77,8 @@ export function TransactionsListPage() {
 	const accountId = routeAccountId ?? (selectedAccountId ? Number(selectedAccountId) : 0);
 
 	const [typeFilter, setTypeFilter] = useState<string | null>(null);
-	const [dateFrom, setDateFrom] = useState<Date | null>(null);
-	const [dateTo, setDateTo] = useState<Date | null>(null);
+	const [dateFrom, setDateFrom] = useState<Date | string | null>(null);
+	const [dateTo, setDateTo] = useState<Date | string | null>(null);
 
 	const filters = useMemo(() => {
 		const result: {
@@ -90,10 +90,16 @@ export function TransactionsListPage() {
 			result.type = typeFilter;
 		}
 		if (dateFrom) {
-			result.dateFrom = dateFrom.toISOString();
+			const from = dateFrom instanceof Date ? dateFrom : new Date(dateFrom);
+			if (!Number.isNaN(from.getTime())) {
+				result.dateFrom = from.toISOString();
+			}
 		}
 		if (dateTo) {
-			result.dateTo = dateTo.toISOString();
+			const to = dateTo instanceof Date ? dateTo : new Date(dateTo);
+			if (!Number.isNaN(to.getTime())) {
+				result.dateTo = to.toISOString();
+			}
 		}
 		return result;
 	}, [typeFilter, dateFrom, dateTo]);
@@ -140,13 +146,13 @@ export function TransactionsListPage() {
 						label="С"
 						clearable
 						value={dateFrom}
-						onChange={(value) => setDateFrom(value as Date | null)}
+						onChange={setDateFrom}
 					/>
 					<DatePickerInput
 						label="По"
 						clearable
 						value={dateTo}
-						onChange={(value) => setDateTo(value as Date | null)}
+						onChange={setDateTo}
 					/>
 				</Stack>
 				<Group wrap="wrap" align="flex-end" visibleFrom="sm">
@@ -167,14 +173,14 @@ export function TransactionsListPage() {
 						label="С"
 						clearable
 						value={dateFrom}
-						onChange={(value) => setDateFrom(value as Date | null)}
+						onChange={setDateFrom}
 						w={160}
 					/>
 					<DatePickerInput
 						label="По"
 						clearable
 						value={dateTo}
-						onChange={(value) => setDateTo(value as Date | null)}
+						onChange={setDateTo}
 						w={160}
 					/>
 				</Group>

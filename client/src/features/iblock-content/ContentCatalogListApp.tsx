@@ -36,6 +36,7 @@ import { MainListLayout } from '@/features/main/MainListLayout';
 
 import {
 	ContactsCatalogCards,
+	TextCatalogCards,
 	FaqCatalogList,
 	GalleryCatalogGrid,
 	RecipeCatalogGrid,
@@ -336,7 +337,7 @@ export function ContentCatalogListApp({ config }: { config: ContentCatalogConfig
 		});
 	};
 
-	const listView = config.listView ?? 'table';
+	const listView = config.listView ?? 'cards';
 	const pageCount = Math.max(1, Math.ceil((listQuery.data?.total ?? 0) / pagination.limit));
 	const showSections = Boolean(config.sectionsAppId) && (!recipeAccess || canManageCategories);
 
@@ -487,6 +488,15 @@ export function ContentCatalogListApp({ config }: { config: ContentCatalogConfig
 					/>
 				) : (
 					<Box style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+						{listView === 'cards' ? (
+							<TextCatalogCards
+								{...cardProps}
+								extra={config.extraFields}
+								sectionLabel={(row) =>
+									row.section_id != null ? (sectionLabelById.get(row.section_id) ?? null) : null
+								}
+							/>
+						) : null}
 						{listView === 'gallery' ? <GalleryCatalogGrid {...cardProps} /> : null}
 						{listView === 'contacts' ? <ContactsCatalogCards {...cardProps} /> : null}
 						{listView === 'faq' ? <FaqCatalogList {...cardProps} /> : null}

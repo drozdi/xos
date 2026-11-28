@@ -1,4 +1,4 @@
-﻿import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
+import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
 	useFnsCredentialsQuery,
 	useFnsReceiptApplyItems,
@@ -14,7 +14,7 @@ import {
 	type TransactionType,
 } from '@inccom/entities/transaction';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
-import { QrScannerModal } from '@inccom/features/qr-scanner';
+import { subscribeQrScan } from '@inccom/features/qr-scanner';
 import {
 	AccountColorDot,
 	buildAccountSelectOptions,
@@ -30,6 +30,12 @@ import {
 } from '@inccom/shared/lib/negative-balance';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
+import { userDataApi } from '@/core/api/endpoints/userData';
+import { useAppManager } from '@/core/appManager/useAppManager';
+import {
+	DEFAULT_ACCOUNT_CODE,
+	parseDefaultAccountId,
+} from '@inccom/shared/lib/default-account';
 import {
 	Alert,
 	Button,
@@ -44,7 +50,7 @@ import {
 } from '@mantine/core';
 import { DateTimePicker } from '@mantine/dates';
 import { isNotEmpty, useForm } from '@mantine/form';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
 
@@ -53,7 +59,7 @@ interface TransactionFormValues {
 	accountId: string | null;
 	categoryId: string | null;
 	amount: number | string;
-	date: Date | null;
+	date: Date | string | null;
 	comment: string;
 	deviceId: number | '';
 	isManualAmount: boolean;
@@ -61,6 +67,8 @@ interface TransactionFormValues {
 	fpd: string;
 	fp: string;
 	fd: string;
+	fiscalT: string;
+	fiscalN: string;
 	mcc: string;
 	items: Array<{ itemId: number; quantity: string; price: string }>;
 }
@@ -72,8 +80,9 @@ interface TransactionFormProps {
 	onSuccess?: (transaction: ITransaction) => void;
 }
 
-function toIsoDate(value: Date | null): string {
-	return (value ?? new Date()).toISOString();
+function toIsoDate(value: Date | string | null): string {
+	const date = value instanceof Date ? value : value ? new Date(value) : new Date();
+	return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
 }
 
 function toFormDate(value?: string | null): Date | null {
@@ -90,8 +99,8 @@ export function TransactionForm({
 	defaultAccountId,
 	onSuccess,
 }: TransactionFormProps) {
-	const [qrOpened, setQrOpened] = useState(false);
 	const isExpense = type === 'expense';
+	const launchApp = useAppManager((state) => state.launchApp);
 
 	const form = useForm<TransactionFormValues>({
 		initialValues: {
@@ -107,6 +116,8 @@ export function TransactionForm({
 			fpd: '',
 			fp: '',
 			fd: '',
+			fiscalT: '',
+			fiscalN: '1',
 			mcc: '',
 			items: [],
 		},
@@ -212,6 +223,8 @@ export function TransactionForm({
 				fpd: transactionData.fpd ?? '',
 				fp: transactionData.fp ?? '',
 				fd: transactionData.fd ?? '',
+				fiscalT: '',
+				fiscalN: '1',
 				mcc: transactionData.mcc ?? '',
 				items: transactionData.items.map((item) => ({
 					itemId: item.itemId,
@@ -222,10 +235,42 @@ export function TransactionForm({
 			return;
 		}
 
-		if (!id && defaultAccountId) {
+		if (!id && defaultAccountId && !form.getValues().accountId) {
 			form.setFieldValue('accountId', String(defaultAccountId));
 		}
 	}, [transactionData, id, defaultAccountId]);
+
+	useEffect(() => {
+		if (id || defaultAccountId) {
+			return;
+		}
+		let cancelled = false;
+		void userDataApi.getOptional(DEFAULT_ACCOUNT_CODE).then((row) => {
+			if (cancelled || form.getValues().accountId) {
+				return;
+			}
+			const saved = parseDefaultAccountId(row?.value);
+			if (saved) {
+				form.setFieldValue('accountId', String(saved));
+			}
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [id, defaultAccountId]);
+
+	const applyQrDataRef = useRef(applyQrData);
+	applyQrDataRef.current = applyQrData;
+
+	useEffect(() => subscribeQrScan((data) => applyQrDataRef.current(data)), []);
+
+	function openQrScanner() {
+		void launchApp('inccom-qr', {
+			title: 'Сканер QR',
+			skipHistory: true,
+			instanceKey: 'scan',
+		});
+	}
 
 	function applyQrData(data: ParsedFiscalQr) {
 		if (data.fn) {form.setFieldValue('fn', data.fn);}
@@ -234,6 +279,8 @@ export function TransactionForm({
 		if (data.fd) {form.setFieldValue('fd', data.fd);}
 		if (data.amount) {form.setFieldValue('amount', Number(data.amount));}
 		if (data.date) {form.setFieldValue('date', toFormDate(data.date));}
+		form.setFieldValue('fiscalT', data.t ?? '');
+		form.setFieldValue('fiscalN', data.n ?? '1');
 	}
 
 	function buildReceiptPayload() {
@@ -250,6 +297,8 @@ export function TransactionForm({
 			fpd: values.fpd || null,
 			amount: amount > 0 ? amount.toFixed(2) : null,
 			date: toIsoDate(values.date),
+			t: values.fiscalT || null,
+			n: values.fiscalN || '1',
 			type,
 		};
 	}
@@ -268,7 +317,7 @@ export function TransactionForm({
 
 	async function handleCheckReceipt() {
 		if (!fnsConfigured) {
-			notification.error('ФНС', 'Сначала укажите данные ФНС в настройках');
+			notification.error('ФНС', 'Сначала подтвердите телефон в настройках ФНС');
 			return;
 		}
 		try {
@@ -437,7 +486,7 @@ export function TransactionForm({
 				{isExpense ? (
 					<>
 						<Group>
-							<Button variant="light" onClick={() => setQrOpened(true)}>
+							<Button variant="light" onClick={openQrScanner}>
 								Сканировать QR
 							</Button>
 							<Button
@@ -453,7 +502,7 @@ export function TransactionForm({
 						</Group>
 						{!fnsConfigured ? (
 							<Text size="sm" c="dimmed">
-								Чтобы проверять чеки, укажите данные ФНС в{' '}
+								Чтобы проверять чеки, подтвердите телефон в{' '}
 								<Text span component={Link} to="/fns" c="blue">
 									настройках
 								</Text>
@@ -490,11 +539,6 @@ export function TransactionForm({
 						<TextInput
 							label="ФН"
 							{...form.getInputProps('fn')}
-							w="100%"
-						/>
-						<TextInput
-							label="ФПД"
-							{...form.getInputProps('fpd')}
 							w="100%"
 						/>
 						<TextInput
@@ -550,14 +594,16 @@ export function TransactionForm({
 					{...form.getInputProps('comment')}
 					w="100%"
 				/>
-				<NumberInput
-					label="ID устройства (Device)"
-					description="Мягкая связь с каталогом устройств"
-					min={1}
-					allowDecimal={false}
-					{...form.getInputProps('deviceId')}
-					w="100%"
-				/>
+				{isExpense ? null : (
+					<NumberInput
+						label="ID устройства (Device)"
+						description="Мягкая связь с каталогом устройств"
+						min={1}
+						allowDecimal={false}
+						{...form.getInputProps('deviceId')}
+						w="100%"
+					/>
+				)}
 				<Group>
 					<Button type="submit" loading={loading} color="green">
 						{id ? 'Сохранить' : 'Создать'}
@@ -565,11 +611,6 @@ export function TransactionForm({
 				</Group>
 				</Stack>
 			</form>
-			<QrScannerModal
-				opened={qrOpened}
-				onClose={() => setQrOpened(false)}
-				onParsed={applyQrData}
-			/>
 		</>
 	);
 }

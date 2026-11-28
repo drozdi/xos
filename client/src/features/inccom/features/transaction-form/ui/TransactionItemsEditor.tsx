@@ -40,6 +40,16 @@ export function TransactionItemsEditor({
 		[itemsData?.items],
 	);
 
+	function optionsFor(item: ITransactionCreateItem) {
+		if (item.itemId > 0 || !item.name?.trim()) {
+			return itemOptions;
+		}
+		return [
+			{ value: `name:${item.name}`, label: `${item.name} (новый)` },
+			...itemOptions,
+		];
+	}
+
 	function updateItem(
 		index: number,
 		patch: Partial<ITransactionCreateItem>,
@@ -74,19 +84,34 @@ export function TransactionItemsEditor({
 				</Button>
 			</Group>
 			{items.length === 0 ? (
-				<Text size="sm" c="dimmed">
-					Добавьте товары или включите ручной ввод суммы
-				</Text>
+					<Text size="sm" c="dimmed">
+						Добавьте товары
+					</Text>
 			) : (
 				items.map((item, index) => (
 					<Group key={index} align="flex-end" wrap="nowrap">
 						<Select
 							label="Товар"
-							data={itemOptions}
-							value={item.itemId ? String(item.itemId) : null}
-							onChange={(value) =>
-								updateItem(index, { itemId: value ? Number(value) : 0 })
+							data={optionsFor(item)}
+							value={
+								item.itemId
+									? String(item.itemId)
+									: item.name
+										? `name:${item.name}`
+										: null
 							}
+							onChange={(value) => {
+								if (!value || value.startsWith('name:')) {
+									updateItem(index, {
+										itemId: 0,
+										name: value?.startsWith('name:')
+											? value.slice(5)
+											: item.name,
+									});
+									return;
+								}
+								updateItem(index, { itemId: Number(value), name: undefined });
+							}}
 							placeholder="Выберите товар"
 							searchable
 							disabled={disabled}

@@ -44,6 +44,8 @@ php bin/console xos:seed-project
 | Удалённый рабочий стол | [rdp/README.md](rdp/README.md) | [rdp/TZ.md](rdp/TZ.md) | [rdp/API.md](rdp/API.md) |
 | Samba | [samba/README.md](samba/README.md) | [samba/TZ.md](samba/TZ.md) | [samba/API.md](samba/API.md) |
 
+У «Доходов и расходов» два окна: `inccom` и сканер `inccom-qr` (в «Пуске» его нет). Игры, виджеты и просмотрщики проводника описаны внутри [system](system/README.md) и [explorer](explorer/README.md), отдельных ТЗ у них нет.
+
 Дополнительно Samba: [samba/nginx.md](samba/nginx.md) — таймауты и User-Agent перед API агента.
 
 Полный перечень путей без схем тел: `php bin/console debug:router` или `php bin/console app:openapi:dump`.

@@ -13,7 +13,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 final class VaultFileService
 {
     /** @var list<string> */
-    private const ALLOWED_EXTENSIONS = ['md', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'pdf'];
+    private const ALLOWED_EXTENSIONS = ['md', 'mdc', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'pdf'];
 
     /** @var list<string> */
     private const HIDDEN_NAMES = ['.xos-vault'];
@@ -156,7 +156,9 @@ final class VaultFileService
 
     private function isMarkdownPath(string $path): bool
     {
-        return str_ends_with(strtolower($path), '.md');
+        $lower = strtolower($path);
+
+        return str_ends_with($lower, '.md') || str_ends_with($lower, '.mdc');
     }
 
     /** @return array<string, mixed> */
@@ -185,7 +187,7 @@ final class VaultFileService
         $uri = $this->pathResolver->toExplorerUri($vault, $relative);
         $this->explorerManager->delete($fileUser, $uri, true);
 
-        if (str_ends_with(strtolower($relative), '.md')) {
+        if ($this->isMarkdownPath($relative)) {
             $this->linkIndexService->removeNoteFromIndex($vault, $relative);
         }
 
@@ -219,7 +221,7 @@ final class VaultFileService
         if ('file' === $type) {
             $path = (string) ($node['path'] ?? '');
             $ext = strtolower((string) ($node['extension'] ?? ''));
-            if ('md' === $ext && '' !== $path) {
+            if (in_array($ext, ['md', 'mdc'], true) && '' !== $path) {
                 $files[] = [
                     'path' => $path,
                     'modified_at' => isset($node['modified_at']) ? (string) $node['modified_at'] : null,
@@ -408,4 +410,3 @@ final class VaultFileService
         ];
     }
 }
-

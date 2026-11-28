@@ -1,4 +1,5 @@
 import { isPageUnloading } from '@/core/lifecycle/pageLifecycle';
+import { SETTINGS_STORAGE_PREFIX } from '@/core/settings/adapters/LocalStorageAdapter';
 import { settingManager } from '@/core/settings/SettingManager';
 
 import { useWmStore } from './useWmStore';
@@ -144,6 +145,25 @@ export async function persistAllOpenWindowsNow(): Promise<void> {
 	const ids = Object.keys(useWmStore.getState().windows);
 	await Promise.all(ids.map((id) => persistWindowNow(id)));
 	await settingManager.flush();
+}
+
+/** Write open window geometry to localStorage before an unload keepalive save. */
+export function writeOpenWindowsToLocalStorageSync(): void {
+	if (typeof localStorage === 'undefined') {
+		return;
+	}
+	for (const timer of timers.values()) {
+		clearTimeout(timer);
+	}
+	timers.clear();
+
+	for (const [windowId, window] of Object.entries(useWmStore.getState().windows)) {
+		const key = makeWinSettingKey(window.appId, windowId);
+		localStorage.setItem(
+			`${SETTINGS_STORAGE_PREFIX}.WIN.${key}`,
+			JSON.stringify(toPersistedState(window)),
+		);
+	}
 }
 
 export function schedulePersistWindow(windowId: string): void {

@@ -6,7 +6,6 @@ use IncCom\Service\FnsReceiptService;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -25,18 +24,6 @@ class FnsCredentialsController extends AbstractController
         if ($user === null) {
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
-
-        return $this->json($this->fnsReceiptService->serializeCredentialPublic($user));
-    }
-
-    #[Route('', name: 'put', methods: ['PUT'])]
-    public function put(Request $request, #[CurrentUser] ?User $user): JsonResponse
-    {
-        if ($user === null) {
-            return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
-        }
-
-        $this->fnsReceiptService->upsertCredential($user, $request->toArray());
 
         return $this->json($this->fnsReceiptService->serializeCredentialPublic($user));
     }

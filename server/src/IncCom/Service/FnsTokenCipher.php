@@ -5,7 +5,7 @@ namespace IncCom\Service;
 use App\Service\TokenCipher;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
-/** AES-256-GCM for FNS master_token. Prod requires INCCOM_FNS_SECRET. */
+/** AES-256-GCM for the FNS refresh token. Prod requires INCCOM_FNS_SECRET. */
 final class FnsTokenCipher
 {
     private readonly TokenCipher $cipher;

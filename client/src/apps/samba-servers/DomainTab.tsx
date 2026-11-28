@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Tabs, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Button, Card, Group, Stack, Tabs, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -405,38 +405,45 @@ function Rows({
 					Нет
 				</Text>
 			) : null}
-			{rows.map((item) => (
-				<Group key={item.dn || item.name} justify="space-between" wrap="nowrap" align="flex-start">
-					<Stack gap={0} style={{ minWidth: 0, flex: 1 }}>
-						<Text size="sm" fw={500}>
-							{(item.displayName ?? '').trim() || item.name}
-							{'enabled' in item && item.enabled === false ? ' · отключён' : ''}
-						</Text>
-						{(item.displayName ?? '').trim() ? (
-							<Text size="xs" c="dimmed">
-								{item.name}
-							</Text>
-						) : null}
-						{item.description ? <Text size="xs">{item.description}</Text> : null}
-						<Text size="xs" c="dimmed">
-							CN: {item.cn || '—'}
-						</Text>
-						<Text size="xs" c="dimmed" style={{ wordBreak: 'break-all' }}>
-							DN: {item.dn || '—'}
-						</Text>
-					</Stack>
-					<Group gap={4} wrap="nowrap">
-						<Button size="xs" variant="subtle" onClick={() => onOpen(item.name)}>
-							Открыть
-						</Button>
-						{onDelete ? (
-							<Button size="xs" variant="subtle" color="red" onClick={() => onDelete(item.name)}>
-								Удалить
-							</Button>
-						) : null}
-					</Group>
-				</Group>
-			))}
+			{rows.map((item) => {
+				const title = (item.displayName ?? '').trim() || item.name;
+				return (
+					<Card
+						key={item.dn || item.name}
+						withBorder
+						padding="sm"
+						style={{ cursor: 'pointer' }}
+						title={item.dn}
+						onClick={() => onOpen(item.name)}
+					>
+						<Group justify="space-between" wrap="nowrap" align="flex-start">
+							<Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
+								<Text size="sm" fw={600} lineClamp={1}>
+									{title}
+									{'enabled' in item && item.enabled === false ? ' · отключён' : ''}
+								</Text>
+								{title !== item.name ? (
+									<Text size="xs" c="dimmed">{item.name}</Text>
+								) : null}
+								{item.description ? <Text size="xs" lineClamp={2}>{item.description}</Text> : null}
+							</Stack>
+							{onDelete ? (
+								<Button
+									size="xs"
+									variant="subtle"
+									color="red"
+									onClick={(event) => {
+										event.stopPropagation();
+										onDelete(item.name);
+									}}
+								>
+									Удалить
+								</Button>
+							) : null}
+						</Group>
+					</Card>
+				);
+			})}
 		</Stack>
 	);
 }

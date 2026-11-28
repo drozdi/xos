@@ -1191,7 +1191,7 @@ MD,
             'inccom' => ['folder' => 'IncCom', 'label' => 'inccom', 'title' => 'IncCom'],
             'calendar' => ['folder' => 'Calendar', 'label' => 'calendar', 'title' => 'Calendar'],
             'todo' => ['folder' => 'Todo', 'label' => 'todo', 'title' => 'Todo'],
-            'habits' => ['folder' => 'Habits', 'label' => 'todo', 'title' => 'Habits'],
+            'habits' => ['folder' => 'Habits', 'label' => 'habits', 'title' => 'Habits'],
             'board' => ['folder' => 'Board', 'label' => 'board', 'title' => 'Board'],
             'pkb' => ['folder' => 'PKB', 'label' => 'pkb', 'title' => 'PKB'],
             'ts' => ['folder' => 'TeamStorm', 'label' => 'system', 'title' => 'TeamStorm'],
@@ -1402,7 +1402,7 @@ MD,
                 'title' => 'IncCom',
                 'notePath' => 'Notes/Apps/IncCom.md',
                 'labels' => ['inccom'],
-                'cardDescription' => "Доходы и расходы, чеки ФНС → позиции.\n\nЗаметка: [[IncCom]] · [[Changelog]] · API `/api/IncCom/`",
+                'cardDescription' => "Доходы и расходы. Чек ФНС: телефон и SMS, сканер QR отдельным окном.\n\nЗаметка: [[IncCom]] · [[Changelog]] · API `/api/IncCom/`",
                 'body' => <<<'MD'
 # IncCom
 
@@ -1410,22 +1410,25 @@ Claimant `inccom` (`can_read` / `can_write`) · `server/src/IncCom/` · `client/
 
 ## Назначение
 
-Счета, категории, транзакции (доход/расход), переводы, товары. QR фискальных полей; проверка чека через OpenAPI ФНС (per-user credentials, `receipt_json` на транзакции).
+Счета, категории, транзакции (доход/расход), переводы, товары. Чек через мобильный API «Проверка чеков»: телефон и SMS, refresh-токен шифруется. Сканер QR — отдельное окно `inccom-qr`. Сумма чека ручная, позиции выбираются из номенклатуры или создаются при сохранении. JSON ФНС показывается кнопкой во всплывающем окне. Счёт по умолчанию — `inccom.defaultAccountId` в user-data.
 
 ## Приложения
 
 | ID | Название |
 |----|----------|
 | `inccom` | Доходы и расходы |
+| `inccom-qr` | Сканер QR, без пункта в «Пуске» |
 
-## Чеки ФНС (Волна 1)
+## Чеки ФНС
 
-- Credentials: `GET/PUT/DELETE /api/IncCom/fns/credentials`
+- Телефон: `POST /api/IncCom/fns/auth/request`, код: `POST /api/IncCom/fns/auth/verify`. Отдельного PUT учётных данных нет
+- `GET /api/IncCom/fns/credentials` отдаёт телефон, `DELETE` сбрасывает привязку
 - Preview: `POST /api/IncCom/receipts/preview`
-- Fetch: `POST …/transactions/{id}/receipt/fetch` (+ `fill_items=true` в body/query)
+- Fetch: `POST …/transactions/{id}/receipt/fetch` сохраняет `receipt_json`
 - Позиции из сохранённого чека: `POST …/transactions/{id}/receipt/apply-items`
-- UI: «Проверить и сохранить чек» (с `fill_items`) и «Заполнить позиции из чека»
-- At rest: `INCCOM_FNS_SECRET` → AES-256-GCM (`enc:v1:`); legacy plaintext принимается до следующего PUT
+- QR: рубли с двумя знаками (`s=4850.00`), `n` из чека. Клиент `irkkt-mobile.nalog.ru`
+- At rest: `INCCOM_FNS_SECRET` → AES-256-GCM. Секрет клиента: `INCCOM_FNS_CLIENT_SECRET`
+- Счёт нового чека: user-data `inccom.defaultAccountId`
 
 ## Мосты
 
@@ -2014,6 +2017,11 @@ Polling `…/changes` + `/api/board/search` — **DONE**.
 
 - IMAP / Open Banking; Board email/Trello — [[AppIdeas]]
 
+## Чеки и счёт по умолчанию
+
+- [[IncCom]]: телефон и SMS (`kkt.nalog`), не OpenAPI и не `proverkacheka`. Окно `inccom-qr`. Сумма ручная, товары из номенклатуры или при сохранении. JSON чека — кнопка и всплывающее окно.
+- Счёт по умолчанию: `inccom.defaultAccountId` в user-data. Кнопка «Добавить чек» на окне счетов не блокирует смену счёта.
+
 ← [[Home]] · [[AppsCatalog]] · [[AppIdeas]]
 MD,
             'Notes/AppIdeas.md' => <<<'MD'
@@ -2118,7 +2126,7 @@ MD,
 | Device | device | device-devices, device-device, device-sub-devices, device-sub-device, device-types, device-type, device-properties, device-property, device-components, device-component, device-softwares, device-software, device-software-types, device-software-type, device-licenses, device-license, device-license-key |
 | Explorer | explorer | explorer, explorer-open-picker, explorer-save-picker, explorer-notepad, explorer-markdown-viewer, explorer-code-viewer, explorer-pdf-viewer, explorer-office-viewer, explorer-diff, explorer-map-viewer, explorer-image-viewer, explorer-archiver, explorer-video-player, explorer-audio-player |
 | SchoolTask | schooltask | schooltask-subjects, schooltask-subject, schooltask-classes, schooltask-class, schooltask-calendars, schooltask-calendar, schooltask-calendar-editor, schooltask-calendar-teacher, schooltask-homeworks |
-| IncCom | inccom | inccom |
+| IncCom | inccom | inccom, inccom-qr |
 | Calendar | calendar | calendar |
 | Todo | todo | todo (окно «Заметки», модуль не в ProtectedAppModules) |
 | Habits | — | habits |

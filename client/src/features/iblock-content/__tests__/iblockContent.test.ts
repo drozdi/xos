@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { insertMarkdownImage } from '@/features/iblock-content/insertMarkdownImage';
 import {
 	formatIngredientRow,
+	formatQuantity,
 	ingredientRowsFromProperty,
+	ingredientScaleFactor,
+	scaleIngredientQty,
 	stringListFromProperty,
 } from '@/features/iblock-content/propertyValues';
 import { slugifyCode } from '@/features/iblock-content/slugifyCode';
@@ -49,6 +52,25 @@ describe('ingredientRowsFromProperty', () => {
 			ingredientRowsFromProperty([{ NAME: 'мука', QTY: 200, UNIT: 'г' }]),
 		).toEqual([{ NAME: 'мука', QTY: 200, UNIT: 'г' }]);
 		expect(formatIngredientRow({ NAME: 'соль', QTY: null, UNIT: 'щепотка' })).toBe('соль — щепотка');
+	});
+});
+
+describe('ingredient scale', () => {
+	it('scales numeric rows from the recipe quantity', () => {
+		expect(ingredientScaleFactor(200, 300)).toBe(1.5);
+		expect(scaleIngredientQty(50, 1.5)).toBe(75);
+		expect(formatQuantity(300)).toBe('300');
+	});
+
+	it('drops the factor when the new amount is empty or zero', () => {
+		expect(ingredientScaleFactor(200, 0)).toBeNull();
+		expect(ingredientScaleFactor(200, null)).toBeNull();
+		expect(scaleIngredientQty(50, null)).toBeNull();
+	});
+
+	it('does not scale a row without a quantity', () => {
+		expect(scaleIngredientQty(null, 1.5)).toBeNull();
+		expect(ingredientScaleFactor(null, 10)).toBeNull();
 	});
 });
 

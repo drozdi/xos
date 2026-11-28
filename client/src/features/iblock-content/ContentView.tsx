@@ -3,6 +3,7 @@ import {
 	Badge,
 	Box,
 	Button,
+	Card,
 	Group,
 	Stack,
 	Text,
@@ -105,6 +106,7 @@ export function ContentView({ data, config, onEdit, onShare }: ContentViewProps)
 	const editor = userLabel(data.updated_by);
 
 	return (
+		<Card withBorder padding="md">
 		<Stack gap="md">
 			<Group justify="space-between" align="flex-start" wrap="wrap">
 				<div>
@@ -178,6 +180,7 @@ export function ContentView({ data, config, onEdit, onShare }: ContentViewProps)
 				<Text style={{ whiteSpace: 'pre-wrap' }}>{data.detail_text}</Text>
 			) : null}
 		</Stack>
+		</Card>
 	);
 }
 

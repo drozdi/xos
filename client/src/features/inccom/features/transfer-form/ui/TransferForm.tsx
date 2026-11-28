@@ -1,4 +1,4 @@
-﻿import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
+import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
 	useTransferCreate,
 	useTransferQuery,
@@ -41,7 +41,7 @@ interface TransferFormValues {
 	outgoingCategoryId: string | null;
 	incomingCategoryId: string | null;
 	amount: number | string;
-	date: Date | null;
+	date: Date | string | null;
 	comment: string;
 }
 
@@ -55,8 +55,9 @@ interface TransferFormProps {
 	onSuccess?: (transfer: ITransfer) => void;
 }
 
-function toIsoDate(value: Date | null): string {
-	return (value ?? new Date()).toISOString();
+function toIsoDate(value: Date | string | null): string {
+	const date = value instanceof Date ? value : value ? new Date(value) : new Date();
+	return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
 }
 
 function toFormDate(value?: string | null): Date | null {

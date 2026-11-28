@@ -35,7 +35,11 @@ final class ReencryptTokenSecretsCommand extends Command
         }
 
         foreach ($this->entityManager->getRepository(UserFnsCredential::class)->findAll() as $credential) {
-            $credential->setMasterToken($this->fnsTokenCipher->encrypt($this->fnsTokenCipher->decrypt($credential->getMasterToken())));
+            $token = $credential->getRefreshToken();
+            if (null === $token || '' === trim($token)) {
+                continue;
+            }
+            $credential->setRefreshToken($this->fnsTokenCipher->encrypt($this->fnsTokenCipher->decrypt($token)));
         }
         foreach ($this->entityManager->getRepository(UserTsCredential::class)->findAll() as $credential) {
             $credential->setPrivateToken($this->tsTokenCipher->encrypt($this->tsTokenCipher->decrypt($credential->getPrivateToken())));

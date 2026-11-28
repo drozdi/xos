@@ -70,7 +70,7 @@ type WorkspaceView = 'editor' | 'graph';
 const RIGHT_PANEL_WIDTH = 240;
 
 function isMarkdownFile(path: string): boolean {
-	return /\.(md|markdown|mdown)$/i.test(path);
+	return /\.(md|mdc|markdown|mdown)$/i.test(path);
 }
 
 function expandFoldersForPath(path: string): string[] {
@@ -501,7 +501,7 @@ export function VaultWorkspacePage({
 							<Text size="sm" c="dimmed">
 								{selectedPath}
 							</Text>
-							<Text c="dimmed">Редактор доступен только для файлов .md</Text>
+							<Text c="dimmed">Редактор доступен только для файлов .md и .mdc</Text>
 						</Stack>
 					) : (
 						<NoteEditorPanel

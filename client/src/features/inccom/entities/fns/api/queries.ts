@@ -6,8 +6,8 @@ import {
 	applyReceiptItems,
 	previewFnsReceipt,
 	requestFnsCredentials,
-	saveFnsCredentials,
-	type FnsCredentialsWrite,
+	requestFnsPhoneCode,
+	verifyFnsPhoneCode,
 	type FnsReceiptPreviewPayload,
 } from './fns';
 
@@ -20,10 +20,17 @@ export function useFnsCredentialsQuery() {
 	});
 }
 
-export function useFnsCredentialsSave() {
+export function useFnsAuthRequest() {
+	return useMutation({
+		mutationFn: (phone: string) => requestFnsPhoneCode(phone),
+	});
+}
+
+export function useFnsAuthVerify() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (data: FnsCredentialsWrite) => saveFnsCredentials(data),
+		mutationFn: (data: { phone: string; code: string }) =>
+			verifyFnsPhoneCode(data.phone, data.code),
 		onSuccess: (data) => {
 			queryClient.setQueryData(fnsCredentialsQueryKey, data);
 		},

@@ -49,9 +49,8 @@ export function NewFromTemplateModal({
 			if (!templatePath || !newPath.trim()) {
 				throw new Error('Выберите шаблон и укажите путь');
 			}
-			const targetPath = newPath.trim().endsWith('.md')
-				? newPath.trim()
-				: `${newPath.trim()}.md`;
+			const trimmedPath = newPath.trim();
+			const targetPath = /\.(md|mdc)$/i.test(trimmedPath) ? trimmedPath : `${trimmedPath}.md`;
 			const { content } = await pkbApi.fileContent(vaultId, templatePath);
 			const slash = targetPath.lastIndexOf('/');
 			if (slash > 0) {

@@ -7,6 +7,7 @@ use IncCom\Entity\TransactionItem;
 use IncCom\Repository\TransactionRepository;
 use IncCom\Security\Voter\TransactionVoter;
 use IncCom\Service\FnsReceiptService;
+use IncCom\Service\ReceiptJsonParser;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -50,6 +51,7 @@ class FnsReceiptController extends AbstractController
         return $this->json([
             'check' => $result['check'],
             'ticket' => $result['ticket'],
+            'items' => $result['items'],
         ]);
     }
 
@@ -74,9 +76,6 @@ class FnsReceiptController extends AbstractController
             } catch (\Throwable) {
                 $body = [];
             }
-            if ($request->query->has('fill_items') && !array_key_exists('fill_items', $body)) {
-                $body['fill_items'] = $request->query->get('fill_items');
-            }
             $result = $this->fnsReceiptService->fetchIntoTransaction($user, $transaction, $body);
         } catch (BadRequestHttpException $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
@@ -87,6 +86,7 @@ class FnsReceiptController extends AbstractController
         return $this->json([
             'check' => $result['check'],
             'ticket' => $result['ticket'],
+            'items' => $result['items'],
             'transaction' => $this->mapTransaction($result['transaction']),
         ]);
     }
@@ -150,9 +150,23 @@ class FnsReceiptController extends AbstractController
             'fd' => $transaction->getFd(),
             'has_receipt' => null !== $transaction->getReceiptJson(),
             'receipt_json' => $transaction->getReceiptJson(),
+            'receipt_items' => $this->receiptItems($transaction),
             'receipt_checked_at' => $transaction->getReceiptCheckedAt()?->format(\DateTimeInterface::ATOM),
             'transferId' => $transaction->getTransfer()?->getId(),
             'items' => $items,
         ];
+    }
+
+    /**
+     * @return list<array{name: string, quantity: string, price: string}>
+     */
+    private function receiptItems(Transaction $transaction): array
+    {
+        $json = $transaction->getReceiptJson();
+        if (!is_array($json) || $json === []) {
+            return [];
+        }
+
+        return (new ReceiptJsonParser())->extractItems($json);
     }
 }

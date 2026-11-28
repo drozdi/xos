@@ -5,12 +5,15 @@ import {
 	Button,
 	Grid,
 	Group,
+	NumberInput,
 	Stack,
 	Text,
 	Title,
 	Tooltip,
+	UnstyledButton,
 } from '@mantine/core';
 import { IconEdit, IconShare } from '@tabler/icons-react';
+import { useState } from 'react';
 
 import { AuthFileImage } from '@/core/api/AuthFileImage';
 import type { IblockElementDetail } from '@/core/api/endpoints/iblockApi';
@@ -20,9 +23,12 @@ import { CONTENT_PROPS } from './contentCatalog';
 import {
 	fileItemsFromProperty,
 	formatIngredientRow,
+	formatQuantity,
 	ingredientRowsFromProperty,
+	ingredientScaleFactor,
 	numberFromProperty,
 	scalarFromProperty,
+	scaleIngredientQty,
 } from './propertyValues';
 
 function userLabel(user: IblockElementDetail['created_by']): string | null {
@@ -43,15 +49,37 @@ export function RecipeView({ data, difficultyLabel, onEdit, onShare }: RecipeVie
 	const coverItems = fileItemsFromProperty(values[CONTENT_PROPS.COVER]).filter(
 		(item) => item.id !== detailImage?.id,
 	);
-	const ingredients = ingredientRowsFromProperty(values[CONTENT_PROPS.INGREDIENTS])
-		.map(formatIngredientRow)
-		.filter(Boolean);
+	const ingredients = ingredientRowsFromProperty(values[CONTENT_PROPS.INGREDIENTS]).filter((row) =>
+		formatIngredientRow(row),
+	);
+	const [editing, setEditing] = useState<number | null>(null);
+	const [draft, setDraft] = useState<number | string>('');
+	const [factor, setFactor] = useState<number | null>(null);
 	const prep = numberFromProperty(values[CONTENT_PROPS.PREP_MIN]);
 	const cook = numberFromProperty(values[CONTENT_PROPS.COOK_MIN]);
 	const servings = numberFromProperty(values[CONTENT_PROPS.SERVINGS]);
 	const difficulty = difficultyLabel || scalarFromProperty(values[CONTENT_PROPS.DIFFICULTY]);
 	const author = userLabel(data.created_by);
 	const editor = userLabel(data.updated_by);
+
+	const openScale = (index: number) => {
+		const qty = ingredients[index]?.QTY;
+		if (qty == null || !(qty > 0)) {
+			return;
+		}
+		setEditing(index);
+		setDraft(qty);
+	};
+
+	const applyScale = () => {
+		if (editing == null) {
+			return;
+		}
+		const base = ingredients[editing]?.QTY ?? null;
+		const next = typeof draft === 'number' ? draft : Number(String(draft).replace(',', '.'));
+		setFactor(ingredientScaleFactor(base, Number.isNaN(next) ? null : next));
+		setEditing(null);
+	};
 
 	return (
 		<Stack gap="md">
@@ -138,11 +166,52 @@ export function RecipeView({ data, difficultyLabel, onEdit, onShare }: RecipeVie
 					</Text>
 					{ingredients.length > 0 ? (
 						<Stack gap={4}>
-							{ingredients.map((line, index) => (
-								<Text key={`ing-${index}`} size="sm">
-									• {line}
-								</Text>
-							))}
+							{ingredients.map((row, index) => {
+								const canScale = row.QTY != null && row.QTY > 0;
+								const scaled = scaleIngredientQty(row.QTY, factor);
+								const scaledText = scaled == null ? '' : [formatQuantity(scaled), row.UNIT.trim()].filter(Boolean).join(' ');
+								if (editing === index) {
+									return (
+										<Group key={`ing-${index}`} gap="xs" wrap="nowrap">
+											<Text size="sm" style={{ flex: 1 }}>{row.NAME.trim()}</Text>
+											<NumberInput
+												aria-label={`Количество: ${row.NAME.trim()}`}
+												value={draft}
+												onChange={setDraft}
+												min={0}
+												w={90}
+												size="xs"
+												onKeyDown={(event) => {
+													if (event.key === 'Enter') {
+														applyScale();
+													}
+													if (event.key === 'Escape') {
+														setEditing(null);
+													}
+												}}
+											/>
+											<Button size="xs" variant="light" onClick={applyScale}>Ок</Button>
+										</Group>
+									);
+								}
+								return (
+									<Group key={`ing-${index}`} justify="space-between" wrap="nowrap" gap="sm">
+										{canScale ? (
+											<UnstyledButton onClick={() => openScale(index)} style={{ textAlign: 'left' }}>
+												<Text size="sm">• {formatIngredientRow(row)}</Text>
+											</UnstyledButton>
+										) : (
+											<Text size="sm">• {formatIngredientRow(row)}</Text>
+										)}
+										{scaledText ? <Text size="sm" fw={600}>{scaledText}</Text> : null}
+									</Group>
+								);
+							})}
+							{factor != null ? (
+								<UnstyledButton onClick={() => { setFactor(null); setEditing(null); }}>
+									<Text size="xs" c="dimmed">Сбросить</Text>
+								</UnstyledButton>
+							) : null}
 						</Stack>
 					) : (
 						<Text size="sm" c="dimmed">

@@ -41,7 +41,7 @@ export function resolveDailyNotePath(
 export function collectMarkdownPaths(nodes: PkbFileTreeNode[]): string[] {
 	const paths: string[] = [];
 	for (const node of nodes) {
-		if (node.type === 'file' && /\.(md|markdown|mdown)$/i.test(node.path)) {
+		if (node.type === 'file' && /\.(md|mdc|markdown|mdown)$/i.test(node.path)) {
 			paths.push(node.path);
 		}
 		if (node.children) {

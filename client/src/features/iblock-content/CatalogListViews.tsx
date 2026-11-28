@@ -74,6 +74,59 @@ interface CatalogCardsProps {
 	onDelete: (row: IblockElementListItem) => void;
 }
 
+export function TextCatalogCards({
+	extra = [],
+	sectionLabel,
+	...props
+}: CatalogCardsProps & {
+	extra?: ContentExtraField[];
+	sectionLabel: (row: IblockElementListItem) => string | null;
+}) {
+	if (props.items.length === 0) {
+		return <Text c="dimmed">Нет записей</Text>;
+	}
+	return (
+		<SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+			{props.items.map((row) => {
+				const section = sectionLabel(row);
+				const excerpt = plainExcerpt(row.preview_text || row.detail_text || '');
+				const facts = extra
+					.map((field) => {
+						const value = catalogPropertyText(row, field);
+						return value === '—' ? null : `${field.label}: ${value}`;
+					})
+					.filter((line): line is string => line != null);
+				return (
+					<Card key={row.id} withBorder padding="sm" style={{ cursor: 'pointer' }} onClick={() => props.onOpen(row)}>
+						<Group justify="space-between" align="flex-start" wrap="nowrap">
+							<Stack gap={4} style={{ minWidth: 0, flex: 1 }}>
+								<Text fw={600} lineClamp={2}>{row.name || row.code}</Text>
+								{section ? <Text size="xs" c="dimmed">{section}</Text> : null}
+								{excerpt !== '—' ? <Text size="sm" c="dimmed" lineClamp={3}>{excerpt}</Text> : null}
+								{facts.length > 0 ? (
+									<Group gap={6}>
+										{facts.map((fact) => (
+											<Badge key={fact} size="sm" variant="light">{fact}</Badge>
+										))}
+									</Group>
+								) : null}
+							</Stack>
+							<CardActions
+								canShare={props.canShareRow(row)}
+								canEdit={props.canEditRow(row)}
+								canDelete={props.canDeleteRow(row)}
+								onShare={() => props.onShare(row)}
+								onEdit={() => props.onEdit(row)}
+								onDelete={() => props.onDelete(row)}
+							/>
+						</Group>
+					</Card>
+				);
+			})}
+		</SimpleGrid>
+	);
+}
+
 export function GalleryCatalogGrid(props: CatalogCardsProps) {
 	if (props.items.length === 0) {
 		return <Text c="dimmed">Нет записей</Text>;

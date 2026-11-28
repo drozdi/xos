@@ -15,7 +15,7 @@ import { LocalRemindersWatcher } from '@/core/notifications/LocalRemindersWatche
 import { DueNotifyWatcher } from '@/core/notifications';
 import { getDesktopStatePersister } from '@/core/settings/desktopStatePersister';
 import { Taskbar } from '@/core/taskbar';
-import { flushPendingWindowPersists, persistAllOpenWindowsNow, WindowManager } from '@/core/windowManager';
+import { WindowManager } from '@/core/windowManager';
 
 /**
  * After auth + settings hydrate: restore open apps from APP.launchHistory + WIN geometry.
@@ -28,10 +28,7 @@ export function Desktop() {
 	useEffect(() => {
 		attachPageLifecycleListeners();
 		const unregisterFlush = registerUnloadFlush(() => {
-			// Latest geometry for all open windows + API flush (not only debounce timers)
-			void persistAllOpenWindowsNow();
-			void flushPendingWindowPersists();
-			void getDesktopStatePersister().flush();
+			getDesktopStatePersister().flushOnPageHide();
 		});
 		return unregisterFlush;
 	}, []);

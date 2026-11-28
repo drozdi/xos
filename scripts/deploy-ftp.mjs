@@ -165,8 +165,16 @@ const user = String(config.user ?? '');
 const password = String(config.password ?? '');
 const remoteRoot = String(config.remote ?? '').trim().replace(/\/+$/, '');
 const port = Number(config.port || 21);
+function asTarget(item) {
+	if (typeof item === 'string') {
+		return { from: item, to: item };
+	}
+	const from = String(item?.from ?? '');
+	return { from, to: String(item?.to ?? from) };
+}
+
 const paths = process.argv.slice(2).filter((item) => item !== '');
-const selected = paths.length > 0 ? paths : (Array.isArray(config.paths) ? config.paths.map(String) : []);
+const selected = paths.length > 0 ? paths.map((item) => ({ from: item, to: item })) : (Array.isArray(config.paths) ? config.paths.map(asTarget) : []);
 
 if (host === '' || user === '' || remoteRoot === '') {
 	fail('В deploy.ftp.json нужны host, user и remote.');
@@ -186,11 +194,17 @@ await run('npm', ['run', 'build:ignore'], path.join(root, 'client'));
 
 const files = [];
 for (const item of selected) {
-	const full = path.resolve(root, item);
+	if (item.from === '') {
+		fail('В paths нужен from.');
+	}
+	const full = path.resolve(root, item.from);
 	try {
-		files.push(...await filesIn(full));
+		for (const file of await filesIn(full)) {
+			const relative = path.relative(full, file).split(path.sep).join('/');
+			files.push({ file, remote: `${remoteRoot}/${item.to}/${relative}`.replace(/\/{2,}/g, '/') });
+		}
 	} catch {
-		fail(`Не найдено: ${item}`);
+		fail(`Не найдено: ${item.from}`);
 	}
 }
 
@@ -218,12 +232,10 @@ async function ensureDir(remoteDir) {
 }
 
 console.log(`Выгрузка ${files.length} файлов на ${host}`);
-for (const file of files) {
-	const relative = path.relative(root, file).split(path.sep).join('/');
-	const remoteFile = `${remoteRoot}/${relative}`;
-	await ensureDir(remoteFile.slice(0, remoteFile.lastIndexOf('/')));
-	await ftp.upload(remoteFile, file);
-	console.log(`  ${relative}`);
+for (const { file, remote } of files) {
+	await ensureDir(remote.slice(0, remote.lastIndexOf('/')));
+	await ftp.upload(remote, file);
+	console.log(`  ${remote}`);
 }
 
 ftp.close();

@@ -2,15 +2,7 @@ import { api } from '@inccom/shared/api';
 
 export interface FnsCredentialsPublic {
 	configured: boolean;
-	server: string | null;
-	username: string | null;
-	master_token_masked: string | null;
-}
-
-export interface FnsCredentialsWrite {
-	server: string;
-	username: string;
-	master_token: string;
+	phone: string | null;
 }
 
 export interface FnsReceiptPreviewPayload {
@@ -20,6 +12,8 @@ export interface FnsReceiptPreviewPayload {
 	fpd?: string | null;
 	amount?: string | number | null;
 	date?: string | null;
+	t?: string | null;
+	n?: string | null;
 	type?: string | null;
 }
 
@@ -35,10 +29,15 @@ export async function requestFnsCredentials(): Promise<FnsCredentialsPublic> {
 	return res.data;
 }
 
-export async function saveFnsCredentials(
-	data: FnsCredentialsWrite,
+export async function requestFnsPhoneCode(phone: string): Promise<void> {
+	await api.post('/fns/auth/request', { phone });
+}
+
+export async function verifyFnsPhoneCode(
+	phone: string,
+	code: string,
 ): Promise<FnsCredentialsPublic> {
-	const res = await api.put<FnsCredentialsPublic>('/fns/credentials', data);
+	const res = await api.post<FnsCredentialsPublic>('/fns/auth/verify', { phone, code });
 	return res.data;
 }
 

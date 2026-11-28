@@ -247,32 +247,30 @@ final class LinkIndexService
     {
         $caseSensitive = false;
 
-        $extension = self::NOTE_EXTENSION;
-
         $exactPath = $this->noteIndexRepository->findOneByVaultAndPath($vault, $targetKey);
 
         if ($exactPath instanceof NoteIndex) {
             return [$exactPath];
         }
 
-        $defaultPath = self::DEFAULT_NOTE_FOLDER.'/'.$targetKey.$extension;
+        foreach ([self::NOTE_EXTENSION, '.mdc'] as $extension) {
+            $defaultPath = self::DEFAULT_NOTE_FOLDER.'/'.$targetKey.$extension;
 
-        $defaultNote = $this->noteIndexRepository->findOneByVaultAndPath($vault, $defaultPath);
+            $defaultNote = $this->noteIndexRepository->findOneByVaultAndPath($vault, $defaultPath);
 
-        if ($defaultNote instanceof NoteIndex) {
-            return [$defaultNote];
-        }
+            if ($defaultNote instanceof NoteIndex) {
+                return [$defaultNote];
+            }
 
-        $byTitle = $this->noteIndexRepository->findByVaultPathEndingWith(
-            $vault,
+            $byTitle = $this->noteIndexRepository->findByVaultPathEndingWith(
+                $vault,
+                $targetKey.$extension,
+                $caseSensitive,
+            );
 
-            $targetKey.$extension,
-
-            $caseSensitive,
-        );
-
-        if ([] !== $byTitle) {
-            return $byTitle;
+            if ([] !== $byTitle) {
+                return $byTitle;
+            }
         }
 
         return $this->noteIndexRepository->findByVaultAndTitle($vault, $targetKey, $caseSensitive);

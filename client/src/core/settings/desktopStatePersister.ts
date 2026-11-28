@@ -1,14 +1,17 @@
 import { notifications } from '@mantine/notifications';
 
+import { apiBaseURL } from '@/core/api/client';
 import {
 	type DesktopStateSnapshot,
 	desktopStateApi,
 } from '@/core/api/endpoints/desktopState';
 import { useAuthStore } from '@/core/auth/authStore';
+import { getAccessToken } from '@/core/auth/tokenStorage';
 import { settingManager } from '@/core/settings/SettingManager';
+import { writeOpenWindowsToLocalStorageSync } from '@/core/windowManager/persistWindow';
 
 import type { SettingCategory } from './adapters/ISettingAdapter';
-import { LocalStorageAdapter } from './adapters/LocalStorageAdapter';
+import { LocalStorageAdapter, SETTINGS_STORAGE_PREFIX } from './adapters/LocalStorageAdapter';
 
 const USER_DESKTOP_STATE_KEYS = ['theme', 'startMenu.pinnedApps'] as const;
 const LAUNCH_HISTORY_KEY = 'launchHistory';
@@ -55,6 +58,43 @@ export function readExplorerLastPathSnapshot(): DesktopStateSnapshot['explorerLa
 	}
 }
 
+function readCategorySync(category: SettingCategory): Record<string, unknown> {
+	const result: Record<string, unknown> = {};
+	if (typeof localStorage === 'undefined') {
+		return result;
+	}
+	const prefix = `${SETTINGS_STORAGE_PREFIX}.${category}.`;
+	for (let i = 0; i < localStorage.length; i++) {
+		const itemKey = localStorage.key(i);
+		if (!itemKey?.startsWith(prefix)) {
+			continue;
+		}
+		const raw = localStorage.getItem(itemKey);
+		if (raw === null) {
+			continue;
+		}
+		try {
+			result[itemKey.slice(prefix.length)] = JSON.parse(raw) as unknown;
+		} catch {
+			// skip invalid entries
+		}
+	}
+	return result;
+}
+
+function buildSnapshotFromLocalSync(): DesktopStateSnapshot {
+	const settings: DesktopStateSnapshot['settings'] = [];
+	for (const category of MANAGED_SETTING_CATEGORIES) {
+		for (const [key, value] of Object.entries(readCategorySync(category))) {
+			settings.push({ category, key, value });
+		}
+	}
+	return {
+		settings,
+		explorerLastPath: readExplorerLastPathSnapshot(),
+	};
+}
+
 async function buildSnapshotFromLocal(): Promise<DesktopStateSnapshot> {
 	const local = new LocalStorageAdapter();
 	const settings: DesktopStateSnapshot['settings'] = [];
@@ -70,6 +110,25 @@ async function buildSnapshotFromLocal(): Promise<DesktopStateSnapshot> {
 		settings,
 		explorerLastPath: readExplorerLastPathSnapshot(),
 	};
+}
+
+function sendDesktopStateKeepalive(snapshot: DesktopStateSnapshot): void {
+	if (typeof fetch === 'undefined') {
+		return;
+	}
+	const token = getAccessToken();
+	const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+	if (token) {
+		headers.Authorization = `Bearer ${token}`;
+	}
+	const base = apiBaseURL.replace(/\/$/, '');
+	void fetch(`${base}/api/desktop-state`, {
+		method: 'PUT',
+		keepalive: true,
+		credentials: 'include',
+		headers,
+		body: JSON.stringify(snapshot),
+	}).catch(() => undefined);
 }
 
 function showSaveErrorToast(): void {
@@ -98,7 +157,7 @@ export class DesktopStatePersister {
 	};
 
 	private readonly onPageHide = (): void => {
-		void this.flush();
+		this.flushOnPageHide();
 	};
 
 	schedule(): void {
@@ -114,6 +173,20 @@ export class DesktopStatePersister {
 			this.debounceTimer = null;
 			void this.flush();
 		}, DESKTOP_STATE_SAVE_DEBOUNCE_MS);
+	}
+
+	/** Tab close: write windows, then PUT with keepalive in this same turn. */
+	flushOnPageHide(): void {
+		if (!isDesktopStateSyncEnabled() || !settingManager.isInitialized()) {
+			return;
+		}
+		writeOpenWindowsToLocalStorageSync();
+		if (this.debounceTimer !== null) {
+			clearTimeout(this.debounceTimer);
+			this.debounceTimer = null;
+		}
+		this.scheduled = false;
+		sendDesktopStateKeepalive(buildSnapshotFromLocalSync());
 	}
 
 	async flush(): Promise<void> {

@@ -33,6 +33,16 @@ describe('parseFiscalQr', () => {
 		expect(result.amount).toBe('99.50');
 	});
 
+	it('keeps operation type and fiscal time from the QR', () => {
+		const result = parseFiscalQr(
+			't=20200727T1117&s=4850.00&fn=9287440300634471&i=13571&fp=3730902192&n=2',
+		);
+
+		expect(result.t).toBe('20200727T1117');
+		expect(result.n).toBe('2');
+		expect(result.amount).toBe('4850.00');
+	});
+
 	it('returns empty object for invalid input', () => {
 		expect(parseFiscalQr('not-a-valid-qr')).toEqual({});
 		expect(parseFiscalQr('???')).toEqual({});

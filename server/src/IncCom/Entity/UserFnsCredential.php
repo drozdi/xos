@@ -22,14 +22,14 @@ class UserFnsCredential
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private User $user;
 
-    #[ORM\Column(name: 'server', length: 512)]
-    private string $server = '';
+    #[ORM\Column(name: 'phone', length: 32)]
+    private string $phone = '';
 
-    #[ORM\Column(name: 'username', length: 255)]
-    private string $username = '';
+    #[ORM\Column(name: 'refresh_token', type: Types::TEXT, nullable: true)]
+    private ?string $refreshToken = null;
 
-    #[ORM\Column(name: 'master_token', type: Types::TEXT)]
-    private string $masterToken = '';
+    #[ORM\Column(name: 'device_id', length: 64)]
+    private string $deviceId = '';
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_MUTABLE)]
     private ?\DateTimeInterface $createdAt = null;
@@ -68,38 +68,38 @@ class UserFnsCredential
         return $this->user;
     }
 
-    public function getServer(): string
+    public function getPhone(): string
     {
-        return $this->server;
+        return $this->phone;
     }
 
-    public function setServer(string $server): self
+    public function setPhone(string $phone): self
     {
-        $this->server = $server;
+        $this->phone = $phone;
 
         return $this;
     }
 
-    public function getUsername(): string
+    public function getRefreshToken(): ?string
     {
-        return $this->username;
+        return $this->refreshToken;
     }
 
-    public function setUsername(string $username): self
+    public function setRefreshToken(?string $refreshToken): self
     {
-        $this->username = $username;
+        $this->refreshToken = $refreshToken;
 
         return $this;
     }
 
-    public function getMasterToken(): string
+    public function getDeviceId(): string
     {
-        return $this->masterToken;
+        return $this->deviceId;
     }
 
-    public function setMasterToken(string $masterToken): self
+    public function setDeviceId(string $deviceId): self
     {
-        $this->masterToken = $masterToken;
+        $this->deviceId = $deviceId;
 
         return $this;
     }

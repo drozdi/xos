@@ -144,6 +144,26 @@ export function ingredientRowsFromProperty(value: PropertyValue | undefined): In
 	});
 }
 
+/** Коэффициент от исходного количества. 0 и пустое значение расчёт сбрасывают. */
+export function ingredientScaleFactor(baseQty: number | null, nextQty: number | null): number | null {
+	if (baseQty == null || !(baseQty > 0) || nextQty == null || !(nextQty > 0)) {
+		return null;
+	}
+	return nextQty / baseQty;
+}
+
+export function scaleIngredientQty(qty: number | null, factor: number | null): number | null {
+	if (qty == null || !(qty > 0) || factor == null || !(factor > 0)) {
+		return null;
+	}
+	return Math.round(qty * factor * 100) / 100;
+}
+
+export function formatQuantity(qty: number): string {
+	const rounded = Math.round(qty * 100) / 100;
+	return String(rounded);
+}
+
 export function formatIngredientRow(row: IngredientRow): string {
 	const amount = [row.QTY != null ? String(row.QTY) : '', row.UNIT.trim()].filter(Boolean).join(' ');
 	if (row.NAME.trim() && amount) {

@@ -195,7 +195,7 @@ class TransactionService
         }
 
         if (array_key_exists('deviceId', $data) || array_key_exists('device_id', $data)) {
-            $raw = $data['deviceId'] ?? $data['device_id'];
+            $raw = array_key_exists('deviceId', $data) ? $data['deviceId'] : $data['device_id'];
             $transaction->setDeviceId(
                 null !== $raw && '' !== $raw && (int) $raw > 0 ? (int) $raw : null,
             );

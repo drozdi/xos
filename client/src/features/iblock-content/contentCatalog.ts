@@ -105,7 +105,7 @@ export interface ContentCatalogConfig {
 		placeholder?: string;
 		options: 'difficulty' | ReadonlyArray<{ value: string; label: string }>;
 	}>;
-	listView?: 'table' | 'gallery' | 'contacts' | 'faq' | 'recipes';
+	listView?: 'table' | 'cards' | 'gallery' | 'contacts' | 'faq' | 'recipes';
 	/** recipe — права приложения рецептов, иначе iblock.element */
 	access?: 'iblock' | 'recipe';
 	sectionPlaceholder?: string;
