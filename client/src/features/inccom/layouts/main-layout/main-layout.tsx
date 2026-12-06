@@ -111,31 +111,49 @@ export function MainLayout() {
 				px="md"
 				style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
 			>
-				<Box
-					h="100%"
-					style={{
-						display: 'grid',
-						gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-						alignItems: 'center',
-						gap: 'var(--mantine-spacing-sm)',
-					}}
-				>
-					<Box style={{ justifySelf: 'start', minWidth: 0 }}>
+				<Box h="100%" style={{ position: 'relative' }}>
+					<Group
+						h="100%"
+						justify="flex-start"
+						align="center"
+						wrap="nowrap"
+						gap="sm"
+						pr={96}
+					>
 						<Template.Slot name="footer">
 							<span />
 						</Template.Slot>
+					</Group>
+					<Box
+						style={{
+							position: 'absolute',
+							inset: 0,
+							display: 'flex',
+							alignItems: 'center',
+							justifyContent: 'center',
+							pointerEvents: 'none',
+							paddingInline: 110,
+						}}
+					>
+						<Box style={{ pointerEvents: 'auto' }}>
+							<Template.Slot name="footer-center" />
+						</Box>
 					</Box>
-					<Template.Slot name="footer-center" />
-					<Box style={{ justifySelf: 'end' }}>
-						<Button
-							color="dark"
-							size="sm"
-							disabled={!back}
-							onClick={() => navigate(-1)}
-						>
-							Назад
-						</Button>
-					</Box>
+					<Button
+						color="dark"
+						size="sm"
+						disabled={!back}
+						onClick={() => navigate(-1)}
+						style={{
+							position: 'absolute',
+							right: 0,
+							top: '50%',
+							zIndex: 1,
+							transform: 'translateY(-50%)',
+						}}
+					>
+						Назад
+					</Button>
 				</Box>
 			</AppShell.Footer>
 		</AppShell>
