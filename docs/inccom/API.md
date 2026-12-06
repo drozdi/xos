@@ -1,8 +1,8 @@
 # API — доходы и расходы
 
-Префикс `/api/IncCom`. Роль `ROLE_INCCOM`.
+Префикс `/api/IncCom`. Роль `ROLE_INCCOM`. Список: `{ items, total, page, size, pages }`.
 
-Клиент ФНС: `https://irkkt-mobile.nalog.ru:8888`. Заголовок `sessionId` после обновления refresh-токена. `Device-Id` — UUID из `inccom_user_fns_credential.device_id`. Сумма в QR: `s=4850.00`, не копейки.
+Клиент ФНС: `https://irkkt-mobile.nalog.ru:8888`. Сумма в QR: `s=4850.00`. Секреты: `INCCOM_FNS_CLIENT_SECRET`, `INCCOM_FNS_SECRET`.
 
 ## Сессия
 
@@ -15,75 +15,64 @@
 | POST | `/api/IncCom/auth/logout` | Выход |
 | POST | `/api/IncCom/token/refresh` | Обновление токена, cookie `xos_app_refresh` |
 
-Стол XOS ходит общим `/api/login`.
+Стол входит общим `/api/login`.
 
 ## Счета и категории
 
 | Метод | Путь | Назначение |
 |-------|------|------------|
-| GET | `/api/IncCom/accounts` | Список, включая чужие счета с доступом |
-| POST | `/api/IncCom/accounts` | Создать |
-| GET | `/api/IncCom/accounts/{id}` | Карточка |
-| PUT, PATCH | `/api/IncCom/accounts/{id}` | Изменить |
-| DELETE | `/api/IncCom/accounts/{id}` | Удалить |
+| GET | `/api/IncCom/accounts` | Список. Фильтры: `type`, `currency` |
+| POST | `/api/IncCom/accounts` | Создать. Автор становится мастером |
+| GET | `/api/IncCom/accounts/{id}` | Карточка. Номер только у мастера |
+| PUT, PATCH | `/api/IncCom/accounts/{id}` | Изменить. Только мастер |
+| DELETE | `/api/IncCom/accounts/{id}` | Удалить, если нет операций |
 | POST | `/api/IncCom/accounts/{id}/users` | Добавить участника |
 | DELETE | `/api/IncCom/accounts/{id}/users/{userId}` | Убрать участника |
-| GET | `/api/IncCom/accounts/{accountId}/categories` | Категории счёта |
-| POST | `/api/IncCom/accounts/{accountId}/categories` | Создать категорию |
-| POST | `/api/IncCom/accounts/{accountId}/categories/copy` | Скопировать категории |
-| PUT, PATCH | `/api/IncCom/accounts/{accountId}/categories/{id}` | Изменить |
-| DELETE | `/api/IncCom/accounts/{accountId}/categories/{id}` | Удалить |
+| GET | `/api/IncCom/accounts/{accountId}/categories` | Категории. Фильтры: `type`, автор |
+| POST | `/api/IncCom/accounts/{accountId}/categories` | Создать |
+| POST | `/api/IncCom/accounts/{accountId}/categories/copy` | Копировать. Дубль имени пропускается |
+| PUT, PATCH | `/api/IncCom/accounts/{accountId}/categories/{id}` | Изменить. Автор или мастер |
+| DELETE | `/api/IncCom/accounts/{accountId}/categories/{id}` | Удалить, если нет операций |
 
-Счёт по умолчанию — не поле счёта. Это ключ user-data `inccom.defaultAccountId`: `PUT /api/user-data` с телом `{ "code": "inccom.defaultAccountId", "value": 12 }`. `value: null` сбрасывает выбор.
+Счёт по умолчанию: `PUT /api/user-data`, код `inccom.defaultAccountId`.
 
 ## Операции и переводы
 
 | Метод | Путь | Назначение |
 |-------|------|------------|
-| GET | `/api/IncCom/transactions` | Список. Фильтры: счёт, тип, даты, категория |
+| GET | `/api/IncCom/transactions` | Список. Счёт, тип, категория, даты, `mcc`, автор |
 | POST | `/api/IncCom/transactions` | Создать |
 | GET | `/api/IncCom/transactions/{id}` | Карточка |
-| PUT, PATCH | `/api/IncCom/transactions/{id}` | Изменить |
-| DELETE | `/api/IncCom/transactions/{id}` | Удалить |
-| POST | `/api/IncCom/transactions/{id}/receipt/fetch` | Забрать чек и сохранить `receipt_json` |
-| POST | `/api/IncCom/transactions/{id}/receipt/apply-items` | Разложить сохранённый чек в строки и пересчитать сумму |
-| GET | `/api/IncCom/transfers` | Переводы |
-| POST | `/api/IncCom/transfers` | Создать |
+| PUT, PATCH | `/api/IncCom/transactions/{id}` | Изменить. Только автор |
+| DELETE | `/api/IncCom/transactions/{id}` | Удалить. Только автор |
+| POST | `/api/IncCom/transactions/{id}/receipt/fetch` | Сохранить чек |
+| POST | `/api/IncCom/transactions/{id}/receipt/apply-items` | Разложить чек в строки |
+| GET | `/api/IncCom/transfers` | Переводы. Счета и даты |
+| POST | `/api/IncCom/transfers` | Создать. Одна валюта у обоих счетов |
 | GET | `/api/IncCom/transfers/{id}` | Карточка |
-| PUT, PATCH | `/api/IncCom/transfers/{id}` | Изменить |
-| DELETE | `/api/IncCom/transfers/{id}` | Удалить |
+| PUT, PATCH | `/api/IncCom/transfers/{id}` | Изменить. Только автор |
+| DELETE | `/api/IncCom/transfers/{id}` | Удалить. Только автор |
 
-Тело расхода:
+Тело расхода: `type`, `accountId`, `categoryId`, `date`, `comment`, `amount`, `isManualAmount`, `items[]` (`itemId` или `name`), `fn`, `fd`, `fp`, `fpd`, `mcc`. Сумма обязательна, если строк нет.
 
-- `type`: `expense` или `income`
-- `accountId`, `categoryId`, `date` (ISO), `comment`
-- `isManualAmount`: при `true` пишется `amount`, сумма строк её не заменяет
-- `items[]`: `itemId` существующего товара либо `name` нового. Новый создаётся при сохранении
-- `fn`, `fd`, `fp`, `fpd`, `mcc` — необязательно
-- `deviceId` — необязательно. Пустое значение не требует ключа `device_id`
-
-Сумма обязательна, если строк нет. Проверка без пакета `symfony/expression-language`.
-
-## Номенклатура и ФНС
+## Товары и ФНС
 
 | Метод | Путь | Назначение |
 |-------|------|------------|
-| GET | `/api/IncCom/items` | Номенклатура |
-| POST | `/api/IncCom/items` | Создать |
+| GET | `/api/IncCom/items` | Товары. Категория и поиск |
+| POST | `/api/IncCom/items` | Создать. Имя уникально у владельца |
 | GET | `/api/IncCom/items/{id}` | Карточка |
 | PUT, PATCH | `/api/IncCom/items/{id}` | Изменить |
-| DELETE | `/api/IncCom/items/{id}` | Удалить |
-| GET | `/api/IncCom/item-categories` | Категории номенклатуры |
+| DELETE | `/api/IncCom/items/{id}` | Удалить, если нет строк |
+| GET | `/api/IncCom/item-categories` | Дерево. Родитель и поиск по словам |
 | POST | `/api/IncCom/item-categories` | Создать |
 | GET | `/api/IncCom/item-categories/{id}` | Карточка |
 | PUT, PATCH | `/api/IncCom/item-categories/{id}` | Изменить |
-| DELETE | `/api/IncCom/item-categories/{id}` | Удалить |
-| GET | `/api/IncCom/fns/credentials` | `{ configured, phone }`. Токен не отдаётся |
-| POST | `/api/IncCom/fns/auth/request` | Тело `{ phone }`. ФНС отвечает `204` без JSON |
-| POST | `/api/IncCom/fns/auth/verify` | Тело `{ phone, code }`. Сохраняет refresh-токен |
+| DELETE | `/api/IncCom/item-categories/{id}` | Удалить, если нет товаров |
+| GET | `/api/IncCom/fns/credentials` | Телефон, без токена |
+| POST | `/api/IncCom/fns/auth/request` | SMS. Тело `{ phone }`. Ответ ФНС `204` |
+| POST | `/api/IncCom/fns/auth/verify` | Код. Тело `{ phone, code }` |
 | DELETE | `/api/IncCom/fns/credentials` | Сбросить привязку |
 | POST | `/api/IncCom/receipts/preview` | Чек без записи в операцию |
 
-Тело предпросмотра и fetch: `fn`, `fd`, `fp`, `fpd`, `amount`, `date`, `t`, `n`, `type`. Ответ: `check`, `ticket`, `items` (название, количество, цена). `429` — ограничение частоты, повторный запрос SMS его продлевает.
-
-Переменные: `INCCOM_FNS_CLIENT_SECRET`, `INCCOM_FNS_SECRET`.
+Тело чека: `fn`, `fd`, `fp`, `fpd`, `amount`, `date`, `t`, `n`, `type`. Ответ: `check`, `ticket`, `items`.

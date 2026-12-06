@@ -1,4 +1,6 @@
-﻿import { FnsSettingsPage } from '@inccom/pages/fns';
+﻿import { BudgetPage } from '@inccom/pages/budget/budget-page';
+import { FnsSettingsPage } from '@inccom/pages/fns';
+import { ReportsPage } from '@inccom/pages/reports/reports-page';
 import { ProtectedRoute } from '@inccom/features/auth/protected-route';
 import {
 	AccountCreatePage,
@@ -10,7 +12,6 @@ import { SignOutPage } from '@inccom/pages/auth/sign-out-page';
 import { SignUpPage } from '@inccom/pages/auth/sign-up-page';
 import { CategoriesAccountPage } from '@inccom/pages/categories/categories-account-page';
 import { CategoriesPage } from '@inccom/pages/categories/categories-page';
-import { ItemCategoriesPage } from '@inccom/pages/item-categories';
 import { ItemFormPage, ItemsListPage } from '@inccom/pages/items';
 import {
 	LegacyTransactionCreateRedirect,
@@ -94,8 +95,9 @@ export function AppRouters() {
 						{ path: ':id', element: <ItemFormPage /> },
 					],
 				},
-				{ path: 'item-categories', element: <ItemCategoriesPage /> },
 				{ path: 'fns', element: <FnsSettingsPage /> },
+				{ path: 'budget', element: <BudgetPage /> },
+				{ path: 'reports', element: <ReportsPage /> },
 				{
 					path: 'categories',
 					element: <Outlet />,

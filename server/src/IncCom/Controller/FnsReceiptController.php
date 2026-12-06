@@ -2,10 +2,13 @@
 
 namespace IncCom\Controller;
 
+use IncCom\Entity\Account;
 use IncCom\Entity\Transaction;
 use IncCom\Entity\TransactionItem;
+use IncCom\Repository\AccountRepository;
 use IncCom\Repository\TransactionRepository;
 use IncCom\Security\Voter\TransactionVoter;
+use IncCom\Service\CategoryCatalog;
 use IncCom\Service\FnsReceiptService;
 use IncCom\Service\ReceiptJsonParser;
 use Main\Entity\User;
@@ -22,6 +25,8 @@ class FnsReceiptController extends AbstractController
     public function __construct(
         private readonly FnsReceiptService $fnsReceiptService,
         private readonly TransactionRepository $transactionRepository,
+        private readonly AccountRepository $accounts,
+        private readonly CategoryCatalog $categories,
     ) {
     }
 
@@ -32,8 +37,9 @@ class FnsReceiptController extends AbstractController
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
 
+        $body = $request->toArray();
         try {
-            $result = $this->fnsReceiptService->preview($user, $request->toArray());
+            $result = $this->fnsReceiptService->preview($user, $body);
         } catch (BadRequestHttpException $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         } catch (\Throwable $e) {
@@ -51,7 +57,7 @@ class FnsReceiptController extends AbstractController
         return $this->json([
             'check' => $result['check'],
             'ticket' => $result['ticket'],
-            'items' => $result['items'],
+            'items' => $this->withCategories($result['items'] ?? [], (int) ($body['accountId'] ?? 0)),
         ]);
     }
 
@@ -86,7 +92,7 @@ class FnsReceiptController extends AbstractController
         return $this->json([
             'check' => $result['check'],
             'ticket' => $result['ticket'],
-            'items' => $result['items'],
+            'items' => $this->withCategories($result['items'] ?? [], (int) $transaction->getAccount()->getId()),
             'transaction' => $this->mapTransaction($result['transaction']),
         ]);
     }
@@ -116,6 +122,27 @@ class FnsReceiptController extends AbstractController
         return $this->json(['transaction' => $this->mapTransaction($transaction)]);
     }
 
+    /**
+     * @param list<array<string, mixed>> $items
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function withCategories(array $items, int $accountId): array
+    {
+        $account = $accountId > 0 ? $this->accounts->find($accountId) : null;
+        if (!$account instanceof Account) {
+            return $items;
+        }
+        foreach ($items as $index => $item) {
+            $name = is_string($item['name'] ?? null) ? $item['name'] : '';
+            $category = $this->categories->suggest($account, $name);
+            $items[$index]['categoryId'] = $category->getId();
+            $items[$index]['source'] = 'receipt';
+        }
+
+        return $items;
+    }
+
     /** @return array<string, mixed> */
     private function mapTransaction(Transaction $transaction): array
     {
@@ -124,8 +151,10 @@ class FnsReceiptController extends AbstractController
             if ($item instanceof TransactionItem) {
                 $items[] = [
                     'id' => $item->getId(),
-                    'itemId' => $item->getItem()->getId(),
-                    'itemName' => $item->getItem()->getName(),
+                    'itemId' => $item->getItem()?->getId(),
+                    'itemName' => $item->getName(),
+                    'categoryId' => $item->getCategory()->getId(),
+                    'source' => $item->getSource(),
                     'quantity' => $item->getQuantity(),
                     'price' => $item->getPrice(),
                     'sum' => $item->getSum(),
@@ -141,7 +170,8 @@ class FnsReceiptController extends AbstractController
             'comment' => $transaction->getComment(),
             'accountId' => $transaction->getAccount()->getId(),
             'authorId' => $transaction->getAuthor()?->getId(),
-            'categoryId' => $transaction->getCategory()?->getId(),
+            'categoryId' => null,
+            'fnsStatus' => $transaction->getFnsStatus(),
             'mcc' => $transaction->getMcc(),
             'isManualAmount' => $transaction->isManualAmount(),
             'fn' => $transaction->getFn(),

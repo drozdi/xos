@@ -58,6 +58,10 @@ export function mapTransactionCategoryFromApi(
 		sort: data.order ?? 100,
 		label: data.name,
 		type: data.type ?? '',
+		keywords: data.keywords ?? null,
+		alias: data.alias ?? null,
+		parentId: data.parentId ?? null,
+		isDefault: data.isDefault ?? false,
 		mcc: 0,
 	};
 }
@@ -69,5 +73,8 @@ export function mapTransactionCategoryToApi(
 	if (data.label !== undefined) {mapped.name = data.label;}
 	if (data.sort !== undefined) {mapped.order = data.sort;}
 	if (data.type !== undefined) {mapped.type = data.type;}
+	if (data.keywords !== undefined) {mapped.keywords = data.keywords;}
+	if (data.alias !== undefined) {mapped.alias = data.alias;}
+	if (data.parentId !== undefined) {mapped.parentId = data.parentId;}
 	return mapped;
 }

@@ -143,26 +143,6 @@ class TransferService
                 $incoming->setComment($comment);
             }
 
-            if ($this->hasCategoryUpdate($data, 'outgoing') && $outgoing !== null) {
-                $outgoing->setCategory(
-                    $this->resolveTransferCategory(
-                        $this->resolveCategoryId($data, 'outgoing'),
-                        $fromAccount,
-                        TransactionType::Expense,
-                    ),
-                );
-            }
-
-            if ($this->hasCategoryUpdate($data, 'incoming') && $incoming !== null) {
-                $incoming->setCategory(
-                    $this->resolveTransferCategory(
-                        $this->resolveCategoryId($data, 'incoming'),
-                        $toAccount,
-                        TransactionType::Income,
-                    ),
-                );
-            }
-
             if (bccomp($oldAmount, $newAmount, 2) !== 0) {
                 $this->balanceService->applyDelta($fromAccount, $oldAmount);
                 $this->balanceService->applyDelta($toAccount, bcsub('0.00', $oldAmount, 2));
@@ -225,7 +205,7 @@ class TransferService
         $transaction->setAmount($amount);
         $transaction->setDate($date);
         $transaction->setComment($comment);
-        $transaction->setCategory($category);
+        unset($category);
         $transaction->setIsManualAmount(true);
         $transaction->setTransfer($transfer);
 
@@ -272,8 +252,7 @@ class TransferService
         mixed $categoryId,
         Account $account,
         TransactionType $expectedType,
-    ): ?Category
-    {
+    ): ?Category {
         if ($categoryId === null || $categoryId === '') {
             return null;
         }
@@ -294,9 +273,7 @@ class TransferService
         }
 
         if ($category->getType() !== $expectedType->value) {
-            throw new \InvalidArgumentException(
-                sprintf('Category must be of type %s.', $expectedType->value),
-            );
+            throw new \InvalidArgumentException(sprintf('Category must be of type %s.', $expectedType->value));
         }
 
         return $category;
@@ -348,9 +325,7 @@ class TransferService
         }
 
         if ($fromAccount->getCurrency() !== $toAccount->getCurrency()) {
-            throw new \InvalidArgumentException(
-                'Transfer is only allowed between accounts with the same currency.',
-            );
+            throw new \InvalidArgumentException('Transfer is only allowed between accounts with the same currency.');
         }
     }
 }

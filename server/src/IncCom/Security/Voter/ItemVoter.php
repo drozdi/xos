@@ -25,12 +25,11 @@ class ItemVoter extends Voter
             return false;
         }
 
-        $owner = match (true) {
-            $subject instanceof Product => $subject->getUser(),
-            $subject instanceof Tag => $subject->getUser(),
-            default => null,
-        };
+        if ($subject instanceof Product) {
+            return true;
+        }
 
-        return $owner !== null && $owner->getId() === $user->getId();
+        return $subject instanceof Tag
+            && $subject->getUser()?->getId() === $user->getId();
     }
 }

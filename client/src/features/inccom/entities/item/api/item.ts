@@ -82,6 +82,12 @@ export async function requestItemList(
 
 	}
 
+	if (params.account) {
+
+		queryParams.account = params.account;
+
+	}
+
 
 
 	const res = await api.get<unknown>('/items', {

@@ -1,0 +1,18 @@
+.form {
+	container-type: inline-size;
+	container-name: expense-form;
+}
+
+.columns {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--mantine-spacing-md);
+	align-items: start;
+}
+
+@container expense-form (min-width: 640px) {
+	.columns {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--mantine-spacing-lg);
+	}
+}

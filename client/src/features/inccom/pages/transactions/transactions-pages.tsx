@@ -17,9 +17,9 @@ import {
 } from '@inccom/shared/lib/transaction-url';
 import { TransactionTableWidget } from '@inccom/widgets';
 import { InccomMonthTools } from './InccomMonthTools';
-import { Group, Select, Stack, Text } from '@mantine/core';
+import { Group, SegmentedControl, Select, Stack } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 export function TransactionsListPage() {
@@ -30,53 +30,33 @@ export function TransactionsListPage() {
 
 	const { data: accountsData, isLoading: isAccountsLoading } = useAccountsQuery();
 	const accountTypes = useEnumsTypeAccount();
-	const accounts = accountsData?.items ?? [];
-
 	const accountOptions = useMemo(
-		() => buildAccountSelectOptions(accounts, accountTypes.findLabelByCode),
-		[accounts, accountTypes.findLabelByCode],
+		() =>
+			buildAccountSelectOptions(
+				accountsData?.items ?? [],
+				accountTypes.findLabelByCode,
+			),
+		[accountsData?.items, accountTypes.findLabelByCode],
 	);
 
 	const queryAccountId = parseAccountIdParam(searchParams.get('accountId'));
-	const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
-		queryAccountId ? String(queryAccountId) : null,
-	);
+	const selectedAccountId =
+		showAccountSelect && queryAccountId !== undefined ? String(queryAccountId) : null;
 
-	useEffect(() => {
-		if (!showAccountSelect || accounts.length === 0) {
-			return;
-		}
-		if (selectedAccountId && accounts.some((a) => String(a.id) === selectedAccountId)) {
-			return;
-		}
-		const fallbackId = accounts[0]?.id;
-		const fallback =
-			queryAccountId != null
-				? String(queryAccountId)
-				: fallbackId != null
-					? String(fallbackId)
-					: null;
-		if (fallback) {
-			setSelectedAccountId(fallback);
-		}
-	}, [showAccountSelect, accounts, selectedAccountId, queryAccountId]);
-
-	useEffect(() => {
-		if (!showAccountSelect || !selectedAccountId) {
-			return;
-		}
-		const current = searchParams.get('accountId');
-		if (current === selectedAccountId) {
-			return;
-		}
+	const onAccountFilterChange = (value: string | null) => {
 		const next = new URLSearchParams(searchParams);
-		next.set('accountId', selectedAccountId);
+		if (value && Number(value) > 0) {
+			next.set('accountId', value);
+		} else {
+			next.delete('accountId');
+		}
 		setSearchParams(next, { replace: true });
-	}, [showAccountSelect, selectedAccountId, searchParams, setSearchParams]);
+	};
 
-	const accountId = routeAccountId ?? (selectedAccountId ? Number(selectedAccountId) : 0);
+	const accountId = routeAccountId ?? queryAccountId;
 
 	const [typeFilter, setTypeFilter] = useState<string | null>(null);
+	const [view, setView] = useState<'goods' | 'categories'>('goods');
 	const [dateFrom, setDateFrom] = useState<Date | string | null>(null);
 	const [dateTo, setDateTo] = useState<Date | string | null>(null);
 
@@ -109,8 +89,9 @@ export function TransactionsListPage() {
 			label="Счёт"
 			data={accountOptions}
 			value={selectedAccountId}
-			onChange={setSelectedAccountId}
+			onChange={onAccountFilterChange}
 			searchable
+			clearable
 			disabled={isAccountsLoading || accountOptions.length === 0}
 			renderOption={renderAccountSelectOption}
 			leftSection={
@@ -119,16 +100,16 @@ export function TransactionsListPage() {
 				/>
 			}
 			leftSectionPointerEvents="none"
-			placeholder={isAccountsLoading ? 'Загрузка…' : 'Выберите счёт'}
+			placeholder={isAccountsLoading ? 'Загрузка…' : 'Все счета'}
 			w={{ base: '100%', sm: 320 }}
 		/>
 	) : null;
 
 	return (
 		<>
-			<Template.Title>История транзакций</Template.Title>
-			<InccomMonthTools accountId={accountId} />
-			<Stack gap="md">
+			<Template.Title>Операции</Template.Title>
+			<Stack gap="md" maw={720}>
+				<InccomMonthTools accountId={accountId ?? 0} />
 				<Stack gap="md" hiddenFrom="sm">
 					{accountSelect}
 					<Select
@@ -184,11 +165,15 @@ export function TransactionsListPage() {
 						w={160}
 					/>
 				</Group>
-				{accountId > 0 ? (
-					<TransactionTableWidget accountId={accountId} filters={filters} />
-				) : (
-					<Text c="dimmed">Выберите счёт для просмотра истории</Text>
-				)}
+				<SegmentedControl
+					value={view}
+					onChange={(value) => setView(value as 'goods' | 'categories')}
+					data={[
+						{ value: 'goods', label: 'По товарам' },
+						{ value: 'categories', label: 'По статьям' },
+					]}
+				/>
+				<TransactionTableWidget accountId={accountId} filters={filters} view={view} />
 			</Stack>
 		</>
 	);

@@ -9,6 +9,7 @@ use Board\Entity\Label;
 use Board\Entity\Workspace;
 use Board\Repository\WorkspaceRepository;
 use Board\Service\BoardManager;
+use Doctrine\ORM\EntityManagerInterface;
 use IBlock\Entity\Block;
 use IBlock\Entity\Element;
 use IBlock\Entity\Property;
@@ -27,6 +28,8 @@ use IBlock\Service\PropertyEnumManager;
 use IBlock\Service\PropertyManager;
 use IBlock\Service\SectionManager;
 use IBlock\Service\TypeManager;
+use IncCom\Entity\Account;
+use IncCom\Entity\Category;
 use Main\Entity\User;
 use Main\Repository\UserRepository;
 use Pkb\Entity\Vault;
@@ -49,6 +52,7 @@ final class SeedXosProjectCommand extends Command
     private const WORKSPACE_NAME = 'XOS';
     private const BOARD_TITLE = 'XOS — roadmap';
     private const VAULT_SLUG = 'xos';
+    private const EXPENSE_ACCOUNT_ID = 1;
 
     private ?User $seedOwner = null;
 
@@ -71,6 +75,7 @@ final class SeedXosProjectCommand extends Command
         private readonly PropertyManager $propertyManager,
         private readonly PropertyEnumManager $propertyEnumManager,
         private readonly ElementManager $elementManager,
+        private readonly EntityManagerInterface $entityManager,
     ) {
         parent::__construct();
     }
@@ -95,6 +100,7 @@ final class SeedXosProjectCommand extends Command
         $board = $this->seedBoard($io, $user, $force, $vault);
         $content = $this->seedContentCatalog($io, $user);
         $this->syncAppIdeas($io, $user);
+        $articles = $this->seedExpenseArticles($io);
 
         $io->success([
             $vault ? sprintf('Vault «XOS» slug=%s id=%d', self::VAULT_SLUG, $vault->getId()) : 'Vault пропущен',
@@ -102,9 +108,50 @@ final class SeedXosProjectCommand extends Command
             $content
                 ? sprintf('IBlock content: type=#%d notes=#%d recipes=#%d', $content['type_id'], $content['notes_id'], $content['recipes_id'])
                 : 'IBlock content пропущен',
+            $articles,
         ]);
 
         return Command::SUCCESS;
+    }
+
+    private function seedExpenseArticles(SymfonyStyle $io): string
+    {
+        $io->section('IncCom expense articles');
+        $account = $this->entityManager->find(Account::class, self::EXPENSE_ACCOUNT_ID);
+        if (!$account instanceof Account) {
+            $io->warning('Счёт id=1 не найден — статьи расхода пропущены.');
+
+            return 'Статьи расхода пропущены';
+        }
+
+        $milk = $this->upsertExpenseArticle($account, 'Молочка', 'кефир, молоко', null);
+        $this->upsertExpenseArticle($account, 'Кефир', null, $milk);
+        $this->entityManager->flush();
+        $io->text('Счёт 1: статьи расхода «Молочка», «Кефир»');
+
+        return 'Счёт 1: статьи расхода «Молочка», «Кефир»';
+    }
+
+    private function upsertExpenseArticle(Account $account, string $label, ?string $keywords, ?Category $parent): Category
+    {
+        $category = $this->entityManager->getRepository(Category::class)->findOneBy([
+            'account' => $account,
+            'type' => 'expense',
+            'label' => $label,
+        ]);
+        if (!$category instanceof Category) {
+            $category = new Category();
+            $category->setAccount($account);
+            $category->setType('expense');
+            $category->setLabel($label);
+            $category->setSort(100);
+            $this->entityManager->persist($category);
+        }
+        $category->setKeywords($keywords);
+        $category->setParent($parent);
+        $category->setDefault(false);
+
+        return $category;
     }
 
     /**
@@ -1410,7 +1457,7 @@ Claimant `inccom` (`can_read` / `can_write`) · `server/src/IncCom/` · `client/
 
 ## Назначение
 
-Счета, категории, транзакции (доход/расход), переводы, товары. Чек через мобильный API «Проверка чеков»: телефон и SMS, refresh-токен шифруется. Сканер QR — отдельное окно `inccom-qr`. Сумма чека ручная, позиции выбираются из номенклатуры или создаются при сохранении. JSON ФНС показывается кнопкой во всплывающем окне. Счёт по умолчанию — `inccom.defaultAccountId` в user-data.
+Совместный учёт по модели [inc-com](https://github.com/drozdi/inc-com): мастер и участники, остаток на счёте, категории операций, личные товары, переводы одной валюты. Чужую операцию не правит даже мастер. Чек — мобильный API «Проверка чеков»: телефон и SMS, refresh-токен шифруется. Сканер QR — отдельное окно `inccom-qr`. Сумма чека ручная, позиции выбираются из номенклатуры или создаются при сохранении. JSON ФНС показывается кнопкой во всплывающем окне. Счёт по умолчанию — `inccom.defaultAccountId` в user-data.
 
 ## Приложения
 

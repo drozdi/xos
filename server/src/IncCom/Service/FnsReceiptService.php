@@ -236,12 +236,15 @@ class FnsReceiptService
 
         $message = $ticket['statusDescription'] ?? null;
 
+        $items = is_array($ticket) ? (new ReceiptJsonParser())->extractItems($ticket) : [];
+
         return [
             'check' => [
                 'code' => isset($ticket['status']) ? (int) $ticket['status'] : 200,
                 'message' => is_string($message) ? $message : null,
             ],
             'ticket' => $ticket,
+            'items' => $items,
         ];
     }
 

@@ -4,9 +4,12 @@ const balanceFormatOptions: Intl.NumberFormatOptions = {
 };
 
 /** Формат баланса: тысячи через пробел, дробная часть через запятую (10 000,00) */
-export function formatBalance(amount: number | string = 0): string {
+export function formatBalance(amount: number | string | null | undefined = 0): string {
+	if (amount == null || amount === '') {
+		return '0,00';
+	}
 	const value = typeof amount === 'string' ? Number(amount) : amount;
-	if (Number.isNaN(value)) {
+	if (!Number.isFinite(value)) {
 		return '0,00';
 	}
 	return value.toLocaleString('ru-RU', balanceFormatOptions);

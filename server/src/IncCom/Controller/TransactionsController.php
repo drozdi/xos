@@ -348,9 +348,17 @@ class TransactionsController extends AbstractController
                 $items[] = [
                     'id' => $item->getId(),
 
-                    'itemId' => $item->getItem()->getId(),
+                    'itemId' => $item->getItem()?->getId(),
 
-                    'itemName' => $item->getItem()->getName(),
+                    'itemName' => $item->getItem()?->getName() ?? $item->getName(),
+
+                    'name' => $item->getName(),
+
+                    'categoryId' => $item->getCategory()->getId(),
+
+                    'source' => $item->getSource(),
+
+                    'note' => $item->getNote(),
 
                     'quantity' => $item->getQuantity(),
 
@@ -378,7 +386,13 @@ class TransactionsController extends AbstractController
 
             'authorId' => $transaction->getAuthor()?->getId(),
 
-            'categoryId' => $transaction->getCategory()?->getId(),
+            'categoryId' => null,
+
+            'receiptQr' => $transaction->getReceiptQr(),
+
+            'sellerName' => $transaction->getSellerName(),
+
+            'fnsStatus' => $transaction->getFnsStatus(),
 
             'mcc' => $transaction->getMcc(),
 

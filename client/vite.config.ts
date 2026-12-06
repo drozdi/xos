@@ -94,11 +94,12 @@ export default defineConfig(({ mode }) => ({
 			}),
 	].filter(Boolean),
 	resolve: {
-		alias: {
-			'@': path.resolve(__dirname, 'src'),
-			'@inccom': path.resolve(__dirname, 'src/features/inccom'),
-			'#dev/vitest/render': path.resolve(__dirname, 'src/test/render.tsx'),
-		},
+		alias: [
+			{ find: '@', replacement: path.resolve(__dirname, 'src') },
+			{ find: '@inccom', replacement: path.resolve(__dirname, 'src/features/inccom') },
+			{ find: '#dev/vitest/render', replacement: path.resolve(__dirname, 'src/test/render.tsx') },
+			{ find: /^rrule$/, replacement: path.resolve(__dirname, 'src/shims/rrule.ts') },
+		],
 	},
 	define: {
 		'process.env.NODE_ENV': JSON.stringify(mode === 'production' ? 'production' : 'development'),

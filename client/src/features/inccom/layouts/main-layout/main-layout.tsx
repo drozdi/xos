@@ -7,6 +7,7 @@ import { Title } from '@inccom/shared/ui';
 import {
 	ActionIcon,
 	AppShell,
+	Box,
 	Burger,
 	Button,
 	Container,
@@ -74,8 +75,8 @@ export function MainLayout() {
 						<Title order={1} size="h3" fw="400">
 							<Template.Slot name="title" />
 						</Title>
+						<Template.Slot name="header" />
 					</Group>
-					<Template.Slot name="header" />
 					{isStandalone ? (
 						<Group>
 							<PersonalLink />
@@ -106,20 +107,36 @@ export function MainLayout() {
 					</Container>
 				</ScrollArea>
 			</AppShell.Main>
-			<AppShell.Footer px="xs">
-				<Group justify="space-between" gap="xs">
-					<Template.Slot name="footer">
-						<div />
-					</Template.Slot>
-					<Button
-						color="dark"
-						size="sm"
-						disabled={!back}
-						onClick={() => navigate(-1)}
-					>
-						Назад
-					</Button>
-				</Group>
+			<AppShell.Footer
+				px="md"
+				style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+			>
+				<Box
+					h="100%"
+					style={{
+						display: 'grid',
+						gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+						alignItems: 'center',
+						gap: 'var(--mantine-spacing-sm)',
+					}}
+				>
+					<Box style={{ justifySelf: 'start', minWidth: 0 }}>
+						<Template.Slot name="footer">
+							<span />
+						</Template.Slot>
+					</Box>
+					<Template.Slot name="footer-center" />
+					<Box style={{ justifySelf: 'end' }}>
+						<Button
+							color="dark"
+							size="sm"
+							disabled={!back}
+							onClick={() => navigate(-1)}
+						>
+							Назад
+						</Button>
+					</Box>
+				</Box>
 			</AppShell.Footer>
 		</AppShell>
 	);

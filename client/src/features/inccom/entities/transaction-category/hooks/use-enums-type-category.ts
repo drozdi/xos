@@ -1,8 +1,8 @@
 import { type ComboboxItem } from '@mantine/core';
 
 const data: Record<string, string> = {
-	expense: 'Расход',
-	income: 'Доход',
+	expense: 'Статьи расхода',
+	income: 'Статьи дохода',
 };
 
 function findLabelByCode(type: string): string {

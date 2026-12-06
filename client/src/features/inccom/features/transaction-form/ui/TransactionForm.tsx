@@ -1,7 +1,6 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
 	useFnsCredentialsQuery,
-	useFnsReceiptApplyItems,
 	useFnsReceiptFetch,
 	useFnsReceiptPreview,
 } from '@inccom/entities/fns';
@@ -26,10 +25,13 @@ import {
 	calculateExpenseAmount,
 	confirmNegativeBalance,
 	getBalanceAfterDebit,
+	getManualAmountDiscrepancy,
+	sumExpenseLineAmounts,
 	willBalanceGoNegative,
 } from '@inccom/shared/lib/negative-balance';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
+import { formatBalance } from '@inccom/shared/utils/number-format';
 import { userDataApi } from '@/core/api/endpoints/userData';
 import { useAppManager } from '@/core/appManager/useAppManager';
 import {
@@ -41,8 +43,10 @@ import {
 	Button,
 	Code,
 	Group,
+	Modal,
 	NumberInput,
 	Select,
+	SimpleGrid,
 	Stack,
 	Switch,
 	Text,
@@ -52,7 +56,9 @@ import { DateTimePicker } from '@mantine/dates';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Template } from '@inccom/layouts';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
+import classes from './transaction-form.module.css';
 
 interface TransactionFormValues {
 	type: TransactionType;
@@ -70,7 +76,16 @@ interface TransactionFormValues {
 	fiscalT: string;
 	fiscalN: string;
 	mcc: string;
-	items: Array<{ itemId: number; quantity: string; price: string }>;
+	items: Array<{
+		itemId: number;
+		name?: string;
+		itemName?: string;
+		categoryId?: number;
+		source?: 'receipt' | 'manual';
+		sum?: string;
+		quantity: string;
+		price: string;
+	}>;
 }
 
 interface TransactionFormProps {
@@ -123,7 +138,8 @@ export function TransactionForm({
 		},
 		validate: {
 			accountId: isNotEmpty('Выберите счёт'),
-			categoryId: isNotEmpty('Выберите категорию'),
+			categoryId: (value, values) =>
+				values.type === 'expense' || value ? null : 'Выберите категорию',
 			date: (value) => (value ? null : 'Укажите дату'),
 			amount: (value, values) => {
 				if (!isExpense || values.isManualAmount) {
@@ -149,8 +165,8 @@ export function TransactionForm({
 	const fnsCredentialsQuery = useFnsCredentialsQuery();
 	const previewReceiptMutation = useFnsReceiptPreview();
 	const fetchReceiptMutation = useFnsReceiptFetch();
-	const applyItemsMutation = useFnsReceiptApplyItems();
 	const [previewTicket, setPreviewTicket] = useState<unknown>(null);
+	const [receiptOpened, setReceiptOpened] = useState(false);
 	const fnsConfigured = Boolean(fnsCredentialsQuery.data?.configured);
 
 	const accountOptions = useMemo(
@@ -198,11 +214,8 @@ export function TransactionForm({
 			(option) => option.value === currentCategoryId,
 		);
 
-		if (!isCurrentValid) {
-			const firstCategory = categoryOptions[0];
-			if (firstCategory) {
-				form.setFieldValue('categoryId', firstCategory.value);
-			}
+		if (!isCurrentValid && currentCategoryId !== null) {
+			form.setFieldValue('categoryId', null);
 		}
 	}, [accountId, categoryOptions, isCategoriesFetching]);
 
@@ -226,12 +239,22 @@ export function TransactionForm({
 				fiscalT: '',
 				fiscalN: '1',
 				mcc: transactionData.mcc ?? '',
-				items: transactionData.items.map((item) => ({
-					itemId: item.itemId,
-					quantity: item.quantity,
-					price: item.price,
-				})),
+				items: transactionData.items.length
+					? transactionData.items.map((item) => ({
+							itemId: item.itemId,
+							itemName: item.itemName,
+							quantity: item.quantity,
+							price: item.price,
+						}))
+					: (transactionData.receipt_items ?? []).map((item) => ({
+							itemId: 0,
+							name: item.name,
+							itemName: item.name,
+							quantity: item.quantity,
+							price: item.price,
+						})),
 			});
+			setPreviewTicket(transactionData.receipt_json ?? null);
 			return;
 		}
 
@@ -281,6 +304,7 @@ export function TransactionForm({
 		if (data.date) {form.setFieldValue('date', toFormDate(data.date));}
 		form.setFieldValue('fiscalT', data.t ?? '');
 		form.setFieldValue('fiscalN', data.n ?? '1');
+		form.setFieldValue('isManualAmount', true);
 	}
 
 	function buildReceiptPayload() {
@@ -300,39 +324,64 @@ export function TransactionForm({
 			t: values.fiscalT || null,
 			n: values.fiscalN || '1',
 			type,
+			accountId: values.accountId ? Number(values.accountId) : null,
 		};
 	}
 
-	async function handleApplyReceiptItems() {
-		if (!id) {
-			return;
+	function applyReceiptLines(result: { items?: unknown; ticket?: unknown }) {
+		const raw = Array.isArray(result.items) ? result.items : [];
+		const lines = raw.flatMap((row) => {
+			if (!row || typeof row !== 'object') {
+				return [];
+			}
+			const item = row as {
+				itemId?: number;
+				itemName?: string;
+				name?: string;
+				quantity?: string;
+				price?: string;
+				categoryId?: number;
+				source?: 'receipt' | 'manual';
+				sum?: string;
+			};
+			const name = item.itemName || item.name || '';
+			return [{
+				itemId: item.itemId && item.itemId > 0 ? item.itemId : 0,
+				name,
+				itemName: name,
+				categoryId: item.categoryId,
+				source: 'receipt' as const,
+				quantity: String(item.quantity ?? '1'),
+				price: String(item.price ?? '0'),
+				sum: item.sum,
+			}];
+		});
+		if (lines.length) {
+			form.setFieldValue('items', lines);
 		}
-		try {
-			await applyItemsMutation.mutateAsync(id);
-			notification.success('Чек', 'Позиции заполнены из чека');
-		} catch (error) {
-			notification.error('Ошибка', getErrorMessage(error));
+		if (result.ticket && typeof result.ticket === 'object') {
+			setPreviewTicket(result.ticket);
 		}
+		setReceiptOpened(true);
 	}
 
 	async function handleCheckReceipt() {
+		if (previewTicket || transactionData?.has_receipt) {
+			return;
+		}
 		if (!fnsConfigured) {
 			notification.error('ФНС', 'Сначала подтвердите телефон в настройках ФНС');
 			return;
 		}
 		try {
-			if (id) {
-				const result = await fetchReceiptMutation.mutateAsync({
-					transactionId: id,
-					payload: { ...buildReceiptPayload(), fill_items: true },
-				});
-				setPreviewTicket(result.ticket);
-				notification.success('Чек', 'Чек проверен, сохранён и позиции заполнены');
-			} else {
-				const result = await previewReceiptMutation.mutateAsync(buildReceiptPayload());
-				setPreviewTicket(result.ticket);
-				notification.success('Чек', 'Чек получен (сохранится после создания расхода)');
-			}
+			const result = id
+				? await fetchReceiptMutation.mutateAsync({
+						transactionId: id,
+						payload: buildReceiptPayload(),
+					})
+				: await previewReceiptMutation.mutateAsync(buildReceiptPayload());
+			applyReceiptLines(result);
+			notification.success('Чек', 'Чек получен, товары заполнены');
 		} catch (error) {
 			notification.error('Ошибка ФНС', getErrorMessage(error));
 		}
@@ -359,16 +408,26 @@ export function TransactionForm({
 			payload.fd = values.fd || null;
 			payload.mcc = values.mcc.trim() || null;
 
+			payload.items = values.items
+				.filter((item) => item.categoryId || item.itemId > 0 || Boolean(item.name?.trim() || item.itemName?.trim()))
+				.map((item) => ({
+					itemId: item.itemId,
+					categoryId: item.categoryId,
+					source: item.source ?? 'manual',
+					name: item.name?.trim() || item.itemName?.trim() || '',
+					quantity: item.quantity,
+					price: Number(item.price).toFixed(2),
+					sum: item.sum ?? Number(item.price || 0).toFixed(2),
+				}));
 			if (values.isManualAmount) {
 				payload.amount = Number(values.amount).toFixed(2);
-			} else {
-				payload.items = values.items
-					.filter((item) => item.itemId > 0)
-					.map((item) => ({
-						itemId: item.itemId,
-						quantity: item.quantity,
-						price: Number(item.price).toFixed(2),
-					}));
+			}
+			if (
+				previewTicket &&
+				typeof previewTicket === 'object' &&
+				!transactionData?.has_receipt
+			) {
+				payload.receiptJson = previewTicket as Record<string, unknown>;
 			}
 		} else {
 			payload.amount = Number(values.amount).toFixed(2);
@@ -432,39 +491,47 @@ export function TransactionForm({
 	}
 
 	const loading = createMutation.isPending || updateMutation.isPending;
+	const receiptLoading =
+		previewReceiptMutation.isPending || fetchReceiptMutation.isPending;
 	const isManualAmount = form.values.isManualAmount;
+	const hasReceipt = Boolean(previewTicket) || Boolean(transactionData?.has_receipt);
+	const lineTotal = sumExpenseLineAmounts(form.values.items);
+	const amountDiscrepancy = getManualAmountDiscrepancy(
+		form.values.amount,
+		form.values.items,
+	);
 
 	const accountIdProps = form.getInputProps('accountId');
 	const categoryIdProps = form.getInputProps('categoryId');
 
-	return (
-		<>
-			<form onSubmit={form.onSubmit(handleSubmit)}>
-				<Stack>
-				<Select
-					label="Счёт"
-					data={accountOptions}
-					{...accountIdProps}
-					searchable
-					required
-					renderOption={renderAccountSelectOption}
-					leftSection={
-						<AccountColorDot
-							color={getAccountOptionColor(
-								accountOptions,
-								form.values.accountId,
-							)}
-						/>
-					}
-					leftSectionPointerEvents="none"
-					placeholder={
-						isAccountsLoading && !accountOptions.length
-							? 'Загрузка…'
-							: 'Выберите счёт'
-					}
-					nothingFoundMessage="Счета не найдены"
-					w="100%"
-				/>
+	const operationFields = (
+		<Stack gap="xs">
+			<Text fw={600} size="sm">Операция</Text>
+			<Select
+				label="Счёт"
+				data={accountOptions}
+				{...accountIdProps}
+				searchable
+				required
+				renderOption={renderAccountSelectOption}
+				leftSection={
+					<AccountColorDot
+						color={getAccountOptionColor(
+							accountOptions,
+							form.values.accountId,
+						)}
+					/>
+				}
+				leftSectionPointerEvents="none"
+				placeholder={
+					isAccountsLoading && !accountOptions.length
+						? 'Загрузка…'
+						: 'Выберите счёт'
+				}
+				nothingFoundMessage="Счета не найдены"
+				w="100%"
+			/>
+			{isExpense ? null : (
 				<Select
 					label="Категория"
 					data={categoryOptions}
@@ -477,140 +544,177 @@ export function TransactionForm({
 					nothingFoundMessage="Категории не найдены"
 					w="100%"
 				/>
-				<DateTimePicker
-					label="Дата"
-					{...form.getInputProps('date')}
+			)}
+			<DateTimePicker
+				label="Дата"
+				{...form.getInputProps('date')}
+				required
+				w="100%"
+			/>
+			{isExpense ? (
+				<>
+					<Switch
+						label="Ручной ввод суммы"
+						{...form.getInputProps('isManualAmount', { type: 'checkbox' })}
+					/>
+					{isManualAmount ? (
+						<NumberInput
+							label="Сумма"
+							decimalScale={2}
+							min={0}
+							{...form.getInputProps('amount')}
+							required
+							w="100%"
+						/>
+					) : (
+						<Text size="sm" c="dimmed">
+							Итог берётся из суммы позиций
+						</Text>
+					)}
+				</>
+			) : (
+				<NumberInput
+					label="Сумма"
+					decimalScale={2}
+					min={0}
+					{...form.getInputProps('amount')}
 					required
 					w="100%"
 				/>
-				{isExpense ? (
-					<>
-						<Group>
-							<Button variant="light" onClick={openQrScanner}>
-								Сканировать QR
-							</Button>
-							<Button
-								variant="light"
-								onClick={() => void handleCheckReceipt()}
-								loading={
-									previewReceiptMutation.isPending || fetchReceiptMutation.isPending
-								}
-								disabled={!fnsConfigured}
-							>
-								{id ? 'Проверить и сохранить чек' : 'Проверить чек'}
-							</Button>
-						</Group>
-						{!fnsConfigured ? (
-							<Text size="sm" c="dimmed">
-								Чтобы проверять чеки, подтвердите телефон в{' '}
-								<Text span component={Link} to="/fns" c="blue">
-									настройках
-								</Text>
-								.
+			)}
+			{isExpense ? (
+				<>
+					<Text size="sm">Сумма строк: {formatBalance(lineTotal)}</Text>
+					{isManualAmount ? (
+						<>
+							<Text size="sm">Расхождение: {formatBalance(amountDiscrepancy)}</Text>
+							<Text size="sm">
+								В учёт пойдёт ручная сумма {formatBalance(Number(form.values.amount) || 0)}
 							</Text>
-						) : null}
-						{transactionData?.has_receipt ? (
-							<Stack gap="xs">
-								<Alert color="green" title="Чек загружен">
-									{transactionData.receipt_checked_at
-										? `Сохранён: ${transactionData.receipt_checked_at}`
-										: 'Данные чека есть в транзакции'}
-								</Alert>
-								<Button
-									variant="light"
-									onClick={() => void handleApplyReceiptItems()}
-									loading={applyItemsMutation.isPending}
-									disabled={!id}
-								>
-									Заполнить позиции из чека
-								</Button>
-							</Stack>
-						) : null}
-						{previewTicket ? (
-							<Stack gap={4}>
-								<Text size="sm" fw={500}>
-									Ответ ФНС
-								</Text>
-								<Code block style={{ maxHeight: 180, overflow: 'auto' }}>
-									{JSON.stringify(previewTicket, null, 2)}
-								</Code>
-							</Stack>
-						) : null}
-						<TextInput
-							label="ФН"
-							{...form.getInputProps('fn')}
-							w="100%"
-						/>
-						<TextInput
-							label="ФП"
-							{...form.getInputProps('fp')}
-							w="100%"
-						/>
-						<TextInput
-							label="ФД"
-							{...form.getInputProps('fd')}
-							w="100%"
-						/>
-						<TextInput
-							label="MCC"
-							description="Необязательно"
-							placeholder="Код категории мерчанта"
-							{...form.getInputProps('mcc')}
-							w="100%"
-						/>
-						<Switch
-							label="Ручной ввод суммы"
-							{...form.getInputProps('isManualAmount', { type: 'checkbox' })}
-						/>
-						{isManualAmount ? (
-							<NumberInput
-								label="Сумма"
-								decimalScale={2}
-								min={0}
-								{...form.getInputProps('amount')}
-								required
-								w="100%"
-							/>
-						) : (
-							<TransactionItemsEditor
-								items={form.values.items}
-								onChange={(items) => form.setFieldValue('items', items)}
-								disabled={loading}
-							/>
-						)}
-					</>
-				) : (
-					<NumberInput
-						label="Сумма"
-						decimalScale={2}
-						min={0}
-						{...form.getInputProps('amount')}
-						required
-						w="100%"
-					/>
-				)}
-				<TextInput
-					label="Комментарий"
-					{...form.getInputProps('comment')}
+						</>
+					) : null}
+				</>
+			) : (
+				<NumberInput
+					label="ID устройства (Device)"
+					description="Мягкая связь с каталогом устройств"
+					min={1}
+					allowDecimal={false}
+					{...form.getInputProps('deviceId')}
 					w="100%"
 				/>
-				{isExpense ? null : (
-					<NumberInput
-						label="ID устройства (Device)"
-						description="Мягкая связь с каталогом устройств"
-						min={1}
-						allowDecimal={false}
-						{...form.getInputProps('deviceId')}
+			)}
+		</Stack>
+	);
+
+	const receiptFields = (
+		<Stack gap="xs">
+			<Text fw={600} size="sm">Чек</Text>
+			<SimpleGrid cols={2} spacing="xs">
+				<TextInput label="ФН" {...form.getInputProps('fn')} />
+				<TextInput label="ФПД" {...form.getInputProps('fpd')} />
+				<TextInput label="ФП" {...form.getInputProps('fp')} />
+				<TextInput label="ФД" {...form.getInputProps('fd')} />
+			</SimpleGrid>
+			<TextInput
+				label="MCC"
+				placeholder="Код категории мерчанта"
+				{...form.getInputProps('mcc')}
+			/>
+			{!fnsConfigured ? (
+				<Text size="sm" c="dimmed">
+					Чтобы проверять чеки, подтвердите телефон в{' '}
+					<Text span component={Link} to="/fns" c="blue">
+						настройках
+					</Text>
+					.
+				</Text>
+			) : null}
+			{hasReceipt ? (
+				<Alert color="green" py={6}>
+					Чек загружен, повторный запрос в ФНС недоступен
+				</Alert>
+			) : null}
+		</Stack>
+	);
+
+	return (
+		<>
+			<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit(handleSubmit)}>
+				<Stack>
+					{isExpense ? (
+						<div className={classes.columns}>
+							{operationFields}
+							{receiptFields}
+						</div>
+					) : (
+						operationFields
+					)}
+					{isExpense ? (
+						<TransactionItemsEditor
+							items={form.values.items}
+							categories={categoryOptions}
+							accountId={accountId}
+							onChange={(items) => form.setFieldValue('items', items)}
+							disabled={loading}
+						/>
+					) : null}
+					<TextInput
+						label="Комментарий"
+						{...form.getInputProps('comment')}
 						w="100%"
 					/>
-				)}
-				<Group>
-					<Button type="submit" loading={loading} color="green">
-						{id ? 'Сохранить' : 'Создать'}
-					</Button>
-				</Group>
 				</Stack>
 			</form>
+			{isExpense ? (
+				<Template slot="footer-center">
+					<Group gap="xs" wrap="nowrap" justify="center">
+						<Button type="button" size="sm" variant="light" onClick={openQrScanner}>
+							Сканировать
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant="light"
+							onClick={() => void handleCheckReceipt()}
+							loading={receiptLoading}
+							disabled={!fnsConfigured || hasReceipt}
+						>
+							Получить
+						</Button>
+						<Button
+							type="button"
+							size="sm"
+							variant="default"
+							onClick={() => setReceiptOpened(true)}
+							disabled={!hasReceipt}
+						>
+							Ответ
+						</Button>
+					</Group>
+				</Template>
+			) : null}
+			<Template.Footer>
+				<Button
+					type="submit"
+					form="transaction-form"
+					size="sm"
+					loading={loading}
+					color="green"
+				>
+					{id ? 'Сохранить' : 'Создать'}
+				</Button>
+			</Template.Footer>
+			<Modal
+				opened={receiptOpened}
+				onClose={() => setReceiptOpened(false)}
+				title="Ответ ФНС"
+				size="lg"
+			>
+				<Code block style={{ maxHeight: 480, overflow: 'auto' }}>
+					{previewTicket ? JSON.stringify(previewTicket, null, 2) : ''}
+				</Code>
+			</Modal>
 		</>
 	);
 }

@@ -1,20 +1,16 @@
-﻿import {
+﻿import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
+import {
 	useItemDelete,
 	useItemsQuery,
 } from '@inccom/entities/item';
 import type { IItem } from '@inccom/entities/item/model/types';
 import {
-	ITEM_CATEGORIES_ALL_PARAMS,
-	useItemCategoriesQuery,
-} from '@inccom/entities/item-category';
-import {
-	buildCategoriesById,
-	buildCategoryLabel,
-} from '@inccom/entities/item-category/lib/category-options';
-import { ItemCategoryFilterSelect } from '@inccom/features/item-filter';
+	buildAccountSelectOptions,
+	renderAccountSelectOption,
+} from '@inccom/shared/lib/format-account-select-label';
 import { Template } from '@inccom/layouts';
 import { DataColumn, TableData, TableSearch } from '@inccom/shared/ui/table';
-import { Anchor, Button, Group, Stack } from '@mantine/core';
+import { Anchor, Button, Group, Select, Stack } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
 import { TbPencil, TbTrash } from 'react-icons/tb';
 import { Link, useNavigate } from 'react-router-dom';
@@ -25,47 +21,26 @@ function formatEmptyValue(value: string | null | undefined): string {
 
 export function ItemsListPage() {
 	const navigate = useNavigate();
-	const [categoryId, setCategoryId] = useState<number | null>(null);
+	const [accountId, setAccountId] = useState<string | null>(null);
 	const [search, setSearch] = useState('');
+	const accountsQuery = useAccountsQuery();
+	const accountTypes = useEnumsTypeAccount();
+	const accountOptions = useMemo(
+		() => buildAccountSelectOptions(accountsQuery.data?.items ?? [], accountTypes.findLabelByCode),
+		[accountsQuery.data?.items, accountTypes.findLabelByCode],
+	);
 	const queryParams = useMemo(
 		() => ({
 			limit: 100,
 			offset: 0,
-			...(categoryId !== null ? { category: categoryId } : {}),
+			...(accountId ? { account: Number(accountId) } : {}),
 			...(search.trim() ? { search: search.trim() } : {}),
 		}),
-		[categoryId, search],
+		[accountId, search],
 	);
 	const { data, isLoading } = useItemsQuery(queryParams);
-	const { data: categoriesData } = useItemCategoriesQuery(ITEM_CATEGORIES_ALL_PARAMS);
 	const deleteMutation = useItemDelete();
 	const items = data?.items ?? [];
-
-	const categoryLabelsById = useMemo(() => {
-		const categories = categoriesData?.items ?? [];
-		const categoriesById = buildCategoriesById(categories);
-		const labels = new Map<number, string>();
-
-		for (const category of categories) {
-			labels.set(category.id, buildCategoryLabel(category, categoriesById));
-		}
-
-		return labels;
-	}, [categoriesData?.items]);
-
-	const formatItemCategories = useCallback(
-		(categoryIds: number[]) => {
-			if (!categoryIds.length) {
-				return '—';
-			}
-
-			return categoryIds
-				.map((id) => categoryLabelsById.get(id))
-				.filter(Boolean)
-				.join(', ');
-		},
-		[categoryLabelsById],
-	);
 
 	const handleDelete = useCallback(
 		async (id: number) => {
@@ -95,7 +70,7 @@ export function ItemsListPage() {
 		[handleDelete, navigate],
 	);
 
-	const hasFilters = categoryId !== null || search.trim().length > 0;
+	const hasFilters = accountId !== null || search.trim().length > 0;
 	const emptyText = hasFilters ? 'Товары не найдены' : 'Товаров нет';
 
 	return (
@@ -111,9 +86,16 @@ export function ItemsListPage() {
 							maw={320}
 							w="100%"
 						/>
-						<ItemCategoryFilterSelect
-							value={categoryId}
-							onChange={setCategoryId}
+						<Select
+							label="Счёт"
+							data={accountOptions}
+							value={accountId}
+							onChange={setAccountId}
+							renderOption={renderAccountSelectOption}
+							searchable
+							clearable
+							placeholder="Все счета"
+							w={280}
 						/>
 					</Group>
 					<Button component={Link} to="/items/new">
@@ -142,13 +124,15 @@ export function ItemsListPage() {
 							</Anchor>
 						)}
 					/>
+					{accountId ? (
 					<DataColumn<IItem>
-						field="categoryIds"
-						header="Категории"
+						field="categoryLabel"
+						header="Статья"
 						sortable={false}
 						resizable
-						body={(item) => formatItemCategories(item.categoryIds)}
+						body={(item) => item.categoryLabel?.trim() || '—'}
 					/>
+					) : null}
 					<DataColumn<IItem>
 						field="unit"
 						header="Ед. изм."

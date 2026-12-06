@@ -1,0 +1,28 @@
+.card {
+	border: 1px solid var(--mantine-color-gray-3);
+	border-radius: var(--mantine-radius-md);
+	background: var(--mantine-color-body);
+	transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.card:hover {
+	border-color: var(--mantine-color-blue-4);
+	box-shadow: 0 0 0 1px var(--mantine-color-blue-2);
+}
+
+.cardDefault {
+	border-color: var(--mantine-color-blue-6);
+}
+
+.cardDefault:hover {
+	border-color: var(--mantine-color-blue-7);
+}
+
+.hint {
+	opacity: 0;
+}
+
+.card:hover .hint,
+.hintVisible {
+	opacity: 1;
+}

@@ -15,12 +15,23 @@ export function calculateExpenseAmount(
 		return roundMoney(Number(amount) || 0);
 	}
 
+	return sumExpenseLineAmounts(items);
+}
+
+export function sumExpenseLineAmounts(items: ExpenseAmountItem[]): number {
 	return roundMoney(
 		items.reduce(
 			(sum, item) => sum + Number(item.quantity) * Number(item.price),
 			0,
 		),
 	);
+}
+
+export function getManualAmountDiscrepancy(
+	amount: number | string,
+	items: ExpenseAmountItem[],
+): number {
+	return roundMoney(roundMoney(Number(amount) || 0) - sumExpenseLineAmounts(items));
 }
 
 export function getBalanceAfterDebit(

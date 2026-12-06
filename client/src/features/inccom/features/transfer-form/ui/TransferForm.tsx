@@ -8,6 +8,7 @@ import {
 } from '@inccom/entities/transfer';
 import type { ICategory } from '@inccom/entities/transaction-category/model/types';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
+import { Template } from '@inccom/layouts';
 import { notification } from '@inccom/shared/notification';
 import {
 	AccountColorDot,
@@ -25,7 +26,6 @@ import { balanceInputProps } from '@inccom/shared/utils/number-format';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import {
 	Button,
-	Group,
 	NumberInput,
 	Select,
 	Stack,
@@ -325,7 +325,8 @@ export function TransferForm({
 	const toAccountProps = form.getInputProps('toAccountId');
 
 	return (
-		<form onSubmit={form.onSubmit(handleSubmit)}>
+		<>
+		<form id="transfer-form" onSubmit={form.onSubmit(handleSubmit)}>
 			<Stack>
 				<Select
 					label="Счёт списания"
@@ -443,12 +444,19 @@ export function TransferForm({
 					{...form.getInputProps('comment')}
 					w="100%"
 				/>
-				<Group>
-					<Button type="submit" loading={loading} color="green">
-						{id ? 'Сохранить' : 'Создать'}
-					</Button>
-				</Group>
 			</Stack>
 		</form>
+		<Template.Footer>
+			<Button
+				type="submit"
+				form="transfer-form"
+				size="sm"
+				loading={loading}
+				color="green"
+			>
+				{id ? 'Сохранить' : 'Создать'}
+			</Button>
+		</Template.Footer>
+		</>
 	);
 }

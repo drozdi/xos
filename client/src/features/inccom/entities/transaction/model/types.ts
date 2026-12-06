@@ -16,6 +16,10 @@ export interface ITransactionItem {
 	id?: number;
 	itemId: number;
 	itemName?: string;
+	name?: string;
+	categoryId?: number | null;
+	source?: 'receipt' | 'manual';
+	note?: string | null;
 	quantity: string;
 	price: string;
 	sum?: string;
@@ -60,6 +64,10 @@ export interface ITransactionFilters {
 export interface ITransactionCreateItem {
 	itemId: number;
 	name?: string;
+	itemName?: string;
+	categoryId?: number;
+	source?: 'receipt' | 'manual';
+	sum?: string;
 	quantity: string;
 	price: string;
 }
@@ -78,5 +86,6 @@ export interface ITransactionPayload {
 	fp?: string | null;
 	fd?: string | null;
 	mcc?: string | null;
+	receiptJson?: Record<string, unknown> | null;
 	items?: ITransactionCreateItem[];
 }

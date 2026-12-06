@@ -15,6 +15,7 @@ export interface FnsReceiptPreviewPayload {
 	t?: string | null;
 	n?: string | null;
 	type?: string | null;
+	accountId?: number | null;
 }
 
 export interface FnsReceiptResult {

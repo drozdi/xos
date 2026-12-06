@@ -7,4 +7,8 @@ export interface ApiTransactionCategory {
 	createdById?: number;
 	createdAt?: string;
 	updatedAt?: string;
+	keywords?: string | null;
+	alias?: string | null;
+	parentId?: number | null;
+	isDefault?: boolean;
 }

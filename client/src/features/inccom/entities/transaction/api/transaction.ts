@@ -110,6 +110,8 @@ function mapTransactionPayload(
 
 		'mcc',
 
+		'receiptJson',
+
 	] as const) {
 
 		if (data[key] !== undefined) {
@@ -128,11 +130,17 @@ function mapTransactionPayload(
 
 			itemId: item.itemId,
 
-			name: item.itemId > 0 ? undefined : item.name,
+			categoryId: item.categoryId,
+
+			source: item.source,
+
+			name: item.name ?? item.itemName,
 
 			quantity: item.quantity,
 
 			price: item.price,
+
+			sum: item.sum,
 
 		}));
 

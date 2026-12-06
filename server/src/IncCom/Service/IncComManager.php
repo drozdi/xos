@@ -2,11 +2,6 @@
 
 namespace IncCom\Service;
 
-use AbstractManager;
-
-use Main\Entity\User;
-use Main\Repository\UserRepository;
-
 use IncCom\Entity\Account;
 use IncCom\Entity\Category;
 use IncCom\Entity\Product;
@@ -17,34 +12,13 @@ use IncCom\Repository\AccountRepository;
 use IncCom\Repository\CategoryRepository;
 use IncCom\Repository\ProductRepository;
 use IncCom\Repository\TagRepository;
-
-use Symfony\Component\DependencyInjection\ParameterBag\ContainerBagInterface;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\HttpKernel\HttpKernelInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
-use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
-use Symfony\Component\Validator\Constraint;
-use Symfony\Component\Validator\Validator\ValidatorInterface;
-use Symfony\Component\Validator\Validator\TraceableValidator;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
-use Symfony\Component\Serializer\SerializerInterface;
-use Doctrine\ORM\EntityManagerInterface;
-
-use Symfony\Component\DependencyInjection\ReverseContainer;
-use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\DependencyInjection\ContainerAwareTrait;
-use Symfony\Component\DependencyInjection\ContainerAwareInterface;
-use Symfony\Contracts\Service\ServiceSubscriberInterface;
-
+use Main\Entity\User;
+use Main\Repository\UserRepository;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
-use Symfony\Component\Validator\ConstraintViolation;
-use Symfony\Component\Validator\ConstraintViolationListInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-
-class IncComManager extends AbstractManager  {
+class IncComManager extends \AbstractManager
+{
     public function __construct(
         ValidatorInterface $Validator,
         private readonly BalanceService $balanceService,
@@ -52,6 +26,7 @@ class IncComManager extends AbstractManager  {
         private readonly TransferService $transferService,
         private readonly CategoryCopyService $categoryCopyService,
         private readonly DeletionGuardService $deletionGuardService,
+        private readonly CategoryCatalog $categoryCatalog,
     ) {
         parent::__construct($Validator);
     }
@@ -95,25 +70,32 @@ class IncComManager extends AbstractManager  {
     {
         return $this->getTransferService();
     }
-    public function getUserRepository (): ?UserRepository {
+
+    public function getUserRepository(): ?UserRepository
+    {
         return $this->getEntityManager()->getRepository(User::class);
-        //return $this->container->getService(UserRepository::class);
+        // return $this->container->getService(UserRepository::class);
     }
-    public function getAccountRepository (): ?AccountRepository {
+
+    public function getAccountRepository(): ?AccountRepository
+    {
         return $this->getEntityManager()->getRepository(Account::class);
-        //return $this->container->getService(UserRepository::class);
+        // return $this->container->getService(UserRepository::class);
     }
 
-    public function getCategoryRepository (): ?CategoryRepository {
+    public function getCategoryRepository(): ?CategoryRepository
+    {
         return $this->getEntityManager()->getRepository(Category::class);
-        //return $this->container->getService(UserRepository::class);
+        // return $this->container->getService(UserRepository::class);
     }
 
-    public function getProductRepository (): ?ProductRepository {
+    public function getProductRepository(): ?ProductRepository
+    {
         return $this->getEntityManager()->getRepository(Product::class);
     }
 
-    public function getTagRepository (): ?TagRepository {
+    public function getTagRepository(): ?TagRepository
+    {
         return $this->getEntityManager()->getRepository(Tag::class);
     }
 
@@ -188,6 +170,9 @@ class IncComManager extends AbstractManager  {
 
     public function deleteCategoryEntity(Category $category): void
     {
+        if ($category->isDefault()) {
+            throw new \LogicException('Default category cannot be deleted.');
+        }
         $this->getDeletionGuardService()->assertCategoryDeletable($category);
         $this->getCategoryRepository()->remove($category, true);
     }
@@ -205,20 +190,16 @@ class IncComManager extends AbstractManager  {
     }
 
     /**
-     * @param mixed|null $account
-     * @param array|null $arAccount
-     *
      * @throws ValidationFailedException
-     *
-     * @return Account
      */
-    public function account (mixed $account = null, ?array $arAccount = null): Account {
+    public function account(mixed $account = null, ?array $arAccount = null): Account
+    {
         if (is_int($account) && $account > 0) {
             $account = $this->getAccountRepository()->find($account);
         } elseif (is_array($account)) {
             $account = $this->getAccountRepository()->findOneBy($account);
         }
-        if (!($account instanceof Account)) {
+        if (!$account instanceof Account) {
             $account = new Account();
         }
         if (empty($arAccount)) {
@@ -252,11 +233,11 @@ class IncComManager extends AbstractManager  {
             $account->setNumber($arAccount['number']);
         }
         if (array_key_exists('owner_id', $arAccount)) {
-            $account->setMaster($this->getUserRepository()->find((int)$arAccount['owner_id']));
+            $account->setMaster($this->getUserRepository()->find((int) $arAccount['owner_id']));
         } elseif (array_key_exists('owner', $arAccount) && $arAccount['owner'] instanceof User) {
             $account->setMaster($arAccount['owner']);
         } elseif (array_key_exists('master_id', $arAccount)) {
-            $account->setMaster($this->getUserRepository()->find((int)$arAccount['master_id']));
+            $account->setMaster($this->getUserRepository()->find((int) $arAccount['master_id']));
         } elseif (array_key_exists('master', $arAccount) && $arAccount['master'] instanceof User) {
             $account->setMaster($arAccount['master']);
         }
@@ -266,25 +247,22 @@ class IncComManager extends AbstractManager  {
             throw new ValidationFailedException($arAccount, $errors);
         }
         $this->getAccountRepository()->save($account, true);
+        $this->categoryCatalog->ensureDefaults($account);
 
         return $account;
     }
 
     /**
-     * @param mixed|null $category
-     * @param array|null $arCategory
-     *
      * @throws ValidationFailedException
-     *
-     * @return Category
      */
-    public function category (mixed $category = null, ?array $arCategory = null): Category {
+    public function category(mixed $category = null, ?array $arCategory = null): Category
+    {
         if (is_int($category) && $category > 0) {
             $category = $this->getCategoryRepository()->find($category);
         } elseif (is_array($category)) {
             $category = $this->getCategoryRepository()->findOneBy($category);
         }
-        if (!($category instanceof Category)) {
+        if (!$category instanceof Category) {
             $category = new Category();
         }
         if (empty($arCategory)) {
@@ -296,18 +274,28 @@ class IncComManager extends AbstractManager  {
         if (array_key_exists('sort', $arCategory)) {
             $category->setSort($arCategory['sort']);
         }
-        if (array_key_exists('type', $arCategory)) {
+        if (array_key_exists('type', $arCategory) && !$category->isDefault()) {
             $category->setType($arCategory['type']);
         }
+        if (array_key_exists('keywords', $arCategory)) {
+            $category->setKeywords(is_string($arCategory['keywords']) ? $arCategory['keywords'] : null);
+        }
+        if (array_key_exists('alias', $arCategory)) {
+            $category->setAlias(is_string($arCategory['alias']) ? $arCategory['alias'] : null);
+        }
+        if (array_key_exists('parent_id', $arCategory)) {
+            $parent = $arCategory['parent_id'] ? $this->getCategoryRepository()->find((int) $arCategory['parent_id']) : null;
+            $category->setParent($parent instanceof Category ? $parent : null);
+        }
         if (array_key_exists('account_id', $arCategory)) {
-            $category->setAccount($this->getAccountRepository()->find((int)$arCategory['account_id']));
+            $category->setAccount($this->getAccountRepository()->find((int) $arCategory['account_id']));
         } elseif (array_key_exists('account', $arCategory) && $arCategory['account'] instanceof Account) {
             $category->setAccount($arCategory['account']);
         }
         if (array_key_exists('owner_id', $arCategory)) {
-            $category->setCreatedBy($this->getUserRepository()->find((int)$arCategory['owner_id']));
+            $category->setCreatedBy($this->getUserRepository()->find((int) $arCategory['owner_id']));
         } elseif (array_key_exists('created_by_id', $arCategory)) {
-            $category->setCreatedBy($this->getUserRepository()->find((int)$arCategory['created_by_id']));
+            $category->setCreatedBy($this->getUserRepository()->find((int) $arCategory['created_by_id']));
         } elseif (array_key_exists('owner', $arCategory) && $arCategory['owner'] instanceof User) {
             $category->setCreatedBy($arCategory['owner']);
         } elseif (array_key_exists('created_by', $arCategory) && $arCategory['created_by'] instanceof User) {
