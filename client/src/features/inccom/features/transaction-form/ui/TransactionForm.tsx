@@ -48,15 +48,13 @@ import {
 	Select,
 	SimpleGrid,
 	Stack,
-	Switch,
 	Text,
 	TextInput,
 } from '@mantine/core';
 import { DateTimePicker } from '@mantine/dates';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Template } from '@inccom/layouts';
+import { Link, useSearchParams } from 'react-router-dom';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
 import classes from './transaction-form.module.css';
 
@@ -116,6 +114,8 @@ export function TransactionForm({
 }: TransactionFormProps) {
 	const isExpense = type === 'expense';
 	const launchApp = useAppManager((state) => state.launchApp);
+	const [searchParams] = useSearchParams();
+	const scanRequested = useRef(false);
 
 	const form = useForm<TransactionFormValues>({
 		initialValues: {
@@ -126,7 +126,7 @@ export function TransactionForm({
 			date: new Date(),
 			comment: '',
 			deviceId: '',
-			isManualAmount: false,
+			isManualAmount: true,
 			fn: '',
 			fpd: '',
 			fp: '',
@@ -141,12 +141,7 @@ export function TransactionForm({
 			categoryId: (value, values) =>
 				values.type === 'expense' || value ? null : 'Выберите категорию',
 			date: (value) => (value ? null : 'Укажите дату'),
-			amount: (value, values) => {
-				if (!isExpense || values.isManualAmount) {
-					return Number(value) > 0 ? null : 'Укажите сумму';
-				}
-				return null;
-			},
+			amount: (value) => (Number(value) > 0 ? null : 'Укажите сумму'),
 		},
 	});
 
@@ -214,10 +209,17 @@ export function TransactionForm({
 			(option) => option.value === currentCategoryId,
 		);
 
-		if (!isCurrentValid && currentCategoryId !== null) {
-			form.setFieldValue('categoryId', null);
+		if (isCurrentValid) {
+			return;
 		}
-	}, [accountId, categoryOptions, isCategoriesFetching]);
+		const fallback = (categoriesData?.items ?? []).find(
+			(category) => category.type === type && category.isDefault,
+		);
+		form.setFieldValue(
+			'categoryId',
+			fallback ? String(fallback.id) : (categoryOptions[0]?.value ?? null),
+		);
+	}, [accountId, categoriesData?.items, categoryOptions, isCategoriesFetching, type]);
 
 	useEffect(() => {
 		if (transactionData?.id && id) {
@@ -286,6 +288,18 @@ export function TransactionForm({
 	applyQrDataRef.current = applyQrData;
 
 	useEffect(() => subscribeQrScan((data) => applyQrDataRef.current(data)), []);
+
+	useEffect(() => {
+		if (searchParams.get('scan') !== '1' || scanRequested.current) {
+			return;
+		}
+		scanRequested.current = true;
+		void launchApp('inccom-qr', {
+			title: 'Сканер QR',
+			skipHistory: true,
+			instanceKey: 'scan',
+		});
+	}, [launchApp, searchParams]);
 
 	function openQrScanner() {
 		void launchApp('inccom-qr', {
@@ -401,14 +415,15 @@ export function TransactionForm({
 		};
 
 		if (isExpense) {
-			payload.isManualAmount = values.isManualAmount;
+			payload.isManualAmount = true;
+			payload.amount = Number(values.amount).toFixed(2);
 			payload.fn = values.fn || null;
 			payload.fpd = values.fpd || null;
 			payload.fp = values.fp || null;
 			payload.fd = values.fd || null;
 			payload.mcc = values.mcc.trim() || null;
 
-			payload.items = values.items
+			const filledItems = values.items
 				.filter((item) => item.categoryId || item.itemId > 0 || Boolean(item.name?.trim() || item.itemName?.trim()))
 				.map((item) => ({
 					itemId: item.itemId,
@@ -419,9 +434,21 @@ export function TransactionForm({
 					price: Number(item.price).toFixed(2),
 					sum: item.sum ?? Number(item.price || 0).toFixed(2),
 				}));
-			if (values.isManualAmount) {
-				payload.amount = Number(values.amount).toFixed(2);
-			}
+			const categoryLabel =
+				categoryOptions.find((option) => option.value === values.categoryId)?.label ?? '';
+			payload.items = filledItems.length
+				? filledItems
+				: [
+						{
+							itemId: 0,
+							categoryId: values.categoryId ? Number(values.categoryId) : undefined,
+							source: 'manual' as const,
+							name: categoryLabel,
+							quantity: '1',
+							price: Number(values.amount).toFixed(2),
+							sum: Number(values.amount).toFixed(2),
+						},
+					];
 			if (
 				previewTicket &&
 				typeof previewTicket === 'object' &&
@@ -493,7 +520,6 @@ export function TransactionForm({
 	const loading = createMutation.isPending || updateMutation.isPending;
 	const receiptLoading =
 		previewReceiptMutation.isPending || fetchReceiptMutation.isPending;
-	const isManualAmount = form.values.isManualAmount;
 	const hasReceipt = Boolean(previewTicket) || Boolean(transactionData?.has_receipt);
 	const lineTotal = sumExpenseLineAmounts(form.values.items);
 	const amountDiscrepancy = getManualAmountDiscrepancy(
@@ -504,9 +530,20 @@ export function TransactionForm({
 	const accountIdProps = form.getInputProps('accountId');
 	const categoryIdProps = form.getInputProps('categoryId');
 
+	const [requisitesOpen, setRequisitesOpen] = useState(false);
+
 	const operationFields = (
 		<Stack gap="xs">
-			<Text fw={600} size="sm">Операция</Text>
+			<NumberInput
+				label="Сумма"
+				size="lg"
+				decimalScale={2}
+				min={0}
+				{...form.getInputProps('amount')}
+				required
+				w="100%"
+				data-autofocus
+			/>
 			<Select
 				label="Счёт"
 				data={accountOptions}
@@ -532,69 +569,6 @@ export function TransactionForm({
 				w="100%"
 			/>
 			{isExpense ? null : (
-				<Select
-					label="Категория"
-					data={categoryOptions}
-					key={`category-${accountId}`}
-					{...categoryIdProps}
-					searchable
-					required
-					disabled={accountId <= 0}
-					placeholder={accountId <= 0 ? 'Сначала выберите счёт' : 'Выберите категорию'}
-					nothingFoundMessage="Категории не найдены"
-					w="100%"
-				/>
-			)}
-			<DateTimePicker
-				label="Дата"
-				{...form.getInputProps('date')}
-				required
-				w="100%"
-			/>
-			{isExpense ? (
-				<>
-					<Switch
-						label="Ручной ввод суммы"
-						{...form.getInputProps('isManualAmount', { type: 'checkbox' })}
-					/>
-					{isManualAmount ? (
-						<NumberInput
-							label="Сумма"
-							decimalScale={2}
-							min={0}
-							{...form.getInputProps('amount')}
-							required
-							w="100%"
-						/>
-					) : (
-						<Text size="sm" c="dimmed">
-							Итог берётся из суммы позиций
-						</Text>
-					)}
-				</>
-			) : (
-				<NumberInput
-					label="Сумма"
-					decimalScale={2}
-					min={0}
-					{...form.getInputProps('amount')}
-					required
-					w="100%"
-				/>
-			)}
-			{isExpense ? (
-				<>
-					<Text size="sm">Сумма строк: {formatBalance(lineTotal)}</Text>
-					{isManualAmount ? (
-						<>
-							<Text size="sm">Расхождение: {formatBalance(amountDiscrepancy)}</Text>
-							<Text size="sm">
-								В учёт пойдёт ручная сумма {formatBalance(Number(form.values.amount) || 0)}
-							</Text>
-						</>
-					) : null}
-				</>
-			) : (
 				<NumberInput
 					label="ID устройства (Device)"
 					description="Мягкая связь с каталогом устройств"
@@ -604,26 +578,68 @@ export function TransactionForm({
 					w="100%"
 				/>
 			)}
+			<Select
+				label="Статья"
+					data={categoryOptions}
+					key={`category-${accountId}`}
+					{...categoryIdProps}
+					searchable
+					required
+					disabled={accountId <= 0}
+					placeholder={accountId <= 0 ? 'Сначала выберите счёт' : 'Без категории'}
+					nothingFoundMessage="Статьи не найдены"
+					w="100%"
+				/>
+			<DateTimePicker
+				label="Дата"
+				{...form.getInputProps('date')}
+				required
+				w="100%"
+			/>
+			<TextInput
+				label="Комментарий"
+				{...form.getInputProps('comment')}
+				w="100%"
+			/>
+			{isExpense && form.values.items.length > 0 && amountDiscrepancy !== 0 ? (
+				<Text size="sm" c="yellow.8">
+					Сумма позиций {formatBalance(lineTotal)} · введено {formatBalance(Number(form.values.amount) || 0)}.
+					Расхождение {formatBalance(amountDiscrepancy)} — в учёт пойдёт введённая сумма.
+				</Text>
+			) : null}
 		</Stack>
 	);
 
 	const receiptFields = (
 		<Stack gap="xs">
 			<Text fw={600} size="sm">Чек</Text>
-			<SimpleGrid cols={2} spacing="xs">
-				<TextInput label="ФН" {...form.getInputProps('fn')} />
-				<TextInput label="ФПД" {...form.getInputProps('fpd')} />
-				<TextInput label="ФП" {...form.getInputProps('fp')} />
-				<TextInput label="ФД" {...form.getInputProps('fd')} />
-			</SimpleGrid>
-			<TextInput
-				label="MCC"
-				placeholder="Код категории мерчанта"
-				{...form.getInputProps('mcc')}
-			/>
+			<Group gap="xs" wrap="wrap">
+				<Button type="button" size="sm" variant="light" onClick={openQrScanner}>
+					Сканировать QR
+				</Button>
+				<Button
+					type="button"
+					size="sm"
+					variant="light"
+					onClick={() => void handleCheckReceipt()}
+					loading={receiptLoading}
+					disabled={!fnsConfigured || hasReceipt}
+				>
+					Получить позиции из ФНС
+				</Button>
+				<Button
+					type="button"
+					size="sm"
+					variant="default"
+					onClick={() => setReceiptOpened(true)}
+					disabled={!hasReceipt}
+				>
+					Показать ответ ФНС
+				</Button>
+			</Group>
 			{!fnsConfigured ? (
 				<Text size="sm" c="dimmed">
-					Чтобы проверять чеки, подтвердите телефон в{' '}
+					Чтобы получать позиции, подтвердите телефон в{' '}
 					<Text span component={Link} to="/fns" c="blue">
 						настройках
 					</Text>
@@ -632,8 +648,29 @@ export function TransactionForm({
 			) : null}
 			{hasReceipt ? (
 				<Alert color="green" py={6}>
-					Чек загружен, повторный запрос в ФНС недоступен
+					Позиции загружены. Повторный запрос в ФНС недоступен.
 				</Alert>
+			) : null}
+			<Button
+				type="button"
+				variant="subtle"
+				size="compact-sm"
+				px={0}
+				onClick={() => setRequisitesOpen((opened) => !opened)}
+			>
+				{requisitesOpen ? 'Скрыть реквизиты чека' : 'Реквизиты чека'}
+			</Button>
+			{requisitesOpen ? (
+				<SimpleGrid cols={2} spacing="xs">
+					<TextInput label="ФН" {...form.getInputProps('fn')} />
+					<TextInput label="ФП" {...form.getInputProps('fp')} />
+					<TextInput label="ФД" {...form.getInputProps('fd')} />
+					<TextInput
+						label="MCC"
+						placeholder="Код категории мерчанта"
+						{...form.getInputProps('mcc')}
+					/>
+				</SimpleGrid>
 			) : null}
 		</Stack>
 	);
@@ -651,60 +688,24 @@ export function TransactionForm({
 						operationFields
 					)}
 					{isExpense ? (
-						<TransactionItemsEditor
-							items={form.values.items}
-							categories={categoryOptions}
-							accountId={accountId}
-							onChange={(items) => form.setFieldValue('items', items)}
-							disabled={loading}
-						/>
+						<>
+							<Text fw={600} size="sm">Состав покупки</Text>
+							<TransactionItemsEditor
+								items={form.values.items}
+								categories={categoryOptions}
+								accountId={accountId}
+								onChange={(items) => form.setFieldValue('items', items)}
+								disabled={loading}
+							/>
+						</>
 					) : null}
-					<TextInput
-						label="Комментарий"
-						{...form.getInputProps('comment')}
-						w="100%"
-					/>
-				</Stack>
-			</form>
-			{isExpense ? (
-				<Template slot="footer-center">
-					<Group gap="xs" wrap="nowrap" justify="center">
-						<Button type="button" size="sm" variant="light" onClick={openQrScanner}>
-							Сканировать
-						</Button>
-						<Button
-							type="button"
-							size="sm"
-							variant="light"
-							onClick={() => void handleCheckReceipt()}
-							loading={receiptLoading}
-							disabled={!fnsConfigured || hasReceipt}
-						>
-							Получить
-						</Button>
-						<Button
-							type="button"
-							size="sm"
-							variant="default"
-							onClick={() => setReceiptOpened(true)}
-							disabled={!hasReceipt}
-						>
-							Ответ
+					<Group>
+						<Button type="submit" loading={loading} color="green">
+							{id ? 'Сохранить' : 'Создать'}
 						</Button>
 					</Group>
-				</Template>
-			) : null}
-			<Template.Footer>
-				<Button
-					type="submit"
-					form="transaction-form"
-					size="sm"
-					loading={loading}
-					color="green"
-				>
-					{id ? 'Сохранить' : 'Создать'}
-				</Button>
-			</Template.Footer>
+				</Stack>
+			</form>
 			<Modal
 				opened={receiptOpened}
 				onClose={() => setReceiptOpened(false)}

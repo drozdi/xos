@@ -4,7 +4,7 @@ import { AccountListWidget, BalanceSummaryWidget } from '@inccom/widgets';
 export function AccountsListPage() {
 	return (
 		<>
-			<Template.Title>Счета</Template.Title>
+			<Template.Title>Обзор</Template.Title>
 			<BalanceSummaryWidget />
 			<AccountListWidget />
 		</>

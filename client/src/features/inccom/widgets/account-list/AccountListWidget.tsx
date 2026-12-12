@@ -6,6 +6,7 @@
 	type IAccount,
 } from '@inccom/entities/account';
 import { userDataApi } from '@/core/api/endpoints/userData';
+import { confirmAction } from '@/core/confirm/confirmAction';
 import {
 	DEFAULT_ACCOUNT_CODE,
 	parseDefaultAccountId,
@@ -17,7 +18,6 @@ import { getErrorMessage } from '@inccom/shared/utils/error';
 import { formatBalance } from '@inccom/shared/utils/number-format';
 import {
 	ActionIcon,
-	Button,
 	Group,
 	Loader,
 	Menu,
@@ -26,7 +26,7 @@ import {
 	ThemeIcon,
 } from '@mantine/core';
 import { useEffect, useState } from 'react';
-import { TbCircle, TbDots, TbPlus, TbReceipt } from 'react-icons/tb';
+import { TbCircle, TbDots, TbPlus, TbStar, TbStarFilled } from 'react-icons/tb';
 import { Link } from 'react-router-dom';
 
 const TYPE_ORDER = ['cash', 'debit', 'credit', 'saving', 'deposit', 'other'];
@@ -68,17 +68,15 @@ function AccountCard({
 			gap="sm"
 			px="sm"
 			py={10}
-			onClick={() => onMakeDefault(account)}
-			role="button"
-			tabIndex={0}
-			onKeyDown={(event) => {
-				if (event.key === 'Enter' || event.key === ' ') {
-					event.preventDefault();
-					onMakeDefault(account);
-				}
-			}}
 		>
-			<Group gap="sm" wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+			<Group
+				gap="sm"
+				wrap="nowrap"
+				style={{ flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}
+				renderRoot={(props) => (
+					<Link {...props} to={`/accounts/${account.id}/transactions`} />
+				)}
+			>
 				<ThemeIcon
 					size={36}
 					radius="xl"
@@ -93,13 +91,7 @@ function AccountCard({
 					</Text>
 					<Text size="xs" c="dimmed" lineClamp={1}>
 						{typeLabel}
-					</Text>
-					<Text
-						className={`${classes.hint} ${isDefault ? classes.hintVisible : ''}`}
-						size="xs"
-						c={isDefault ? 'blue' : 'dimmed'}
-					>
-						{isDefault ? 'По умолчанию' : 'Не по умолчанию'}
+						{isDefault ? ' · По умолчанию' : ''}
 					</Text>
 				</Stack>
 			</Group>
@@ -107,6 +99,18 @@ function AccountCard({
 				{formatBalance(account.balance)}
 				{account.currency ? ` ${account.currency}` : ''}
 			</Text>
+			<ActionIcon
+				variant="subtle"
+				color={isDefault ? 'yellow' : 'gray'}
+				aria-label={
+					isDefault
+						? `Счёт «${account.label}» выбран по умолчанию`
+						: `Сделать «${account.label}» счётом по умолчанию`
+				}
+				onClick={() => onMakeDefault(account)}
+			>
+				{isDefault ? <TbStarFilled /> : <TbStar />}
+			</ActionIcon>
 			<Menu withinPortal position="bottom-end" shadow="sm">
 				<Menu.Target>
 					<ActionIcon
@@ -120,19 +124,16 @@ function AccountCard({
 				</Menu.Target>
 				<Menu.Dropdown>
 					<Menu.Item
-						onClick={(event) => {
-							event.stopPropagation();
-							onMakeDefault(account);
-						}}
-					>
-						{isDefault ? 'Уже по умолчанию' : 'Сделать по умолчанию'}
-					</Menu.Item>
-					<Menu.Item
 						component={Link}
 						to={`/accounts/${account.id}/transactions`}
-						onClick={(event) => event.stopPropagation()}
 					>
-						Операции
+						Открыть журнал
+					</Menu.Item>
+					<Menu.Item component={Link} to={`/accounts/${account.id}`}>
+						Настройки счёта
+					</Menu.Item>
+					<Menu.Item component={Link} to={`/accounts/${account.id}/categories`}>
+						Статьи
 					</Menu.Item>
 					<Menu.Item
 						component={Link}
@@ -198,7 +199,17 @@ export function AccountListWidget() {
 			});
 	}
 
-	async function handleDelete(account: IAccount) {
+	function handleDelete(account: IAccount) {
+		confirmAction({
+			title: 'Удаление счёта',
+			message: `Удалить счёт «${account.label}»? Счёт с операциями удалить нельзя.`,
+			confirmLabel: 'Удалить',
+			confirmColor: 'red',
+			onConfirm: () => removeAccount(account),
+		});
+	}
+
+	async function removeAccount(account: IAccount) {
 		await deleteMutation.mutateAsync(account.id);
 		if (defaultId === account.id) {
 			setDefaultId(undefined);
@@ -227,18 +238,6 @@ export function AccountListWidget() {
 
 	return (
 		<Stack gap="md" maw={720}>
-			<Group justify="space-between" align="center">
-				<Text size="sm" c="dimmed">
-					Клик по карточке выбирает счёт для чека
-				</Text>
-				<Button
-					component={Link}
-					to={transactionNewUrl('expense', defaultId)}
-					leftSection={<TbReceipt size={16} />}
-				>
-					Добавить чек
-				</Button>
-			</Group>
 			{TYPE_ORDER.map((type) => {
 				const rows = groups.get(type);
 				if (!rows?.length) {

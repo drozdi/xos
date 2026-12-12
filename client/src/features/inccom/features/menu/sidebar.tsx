@@ -1,17 +1,12 @@
 ﻿import { Box, Group, ThemeIcon, Tooltip } from '@mantine/core';
-import { transactionNewUrl, transferNewUrl } from '@inccom/shared/lib/transaction-url';
 import { useCallback } from 'react';
 import {
-	TbArrowBigDownLines,
-	TbArrowBigUpLines,
-	TbArrowsExchange,
 	TbCategory,
 	TbChartPie,
-	TbWallet,
 	TbHistory,
-	TbListDetails,
+	TbHome,
 	TbReceipt,
-	TbTable,
+	TbWallet,
 } from 'react-icons/tb';
 import { Link, useLocation, type Location } from 'react-router-dom';
 import classes from './sidebar.module.css';
@@ -26,69 +21,21 @@ interface NavItem {
 
 const navItems: NavItem[] = [
 	{
-		label: 'Счета',
-		icon: <TbTable />,
+		label: 'Обзор',
+		icon: <TbHome />,
 		path: '/accounts',
-		isActive: (location) => {
-			if (location.pathname.includes('/transactions')) {
-				return false;
-			}
-			return (
-				location.pathname === '/accounts' ||
-				location.pathname.startsWith('/accounts/')
-			);
-		},
+		isActive: (location) =>
+			location.pathname === '/accounts' ||
+			(/^\/accounts\/\d+$/.test(location.pathname) &&
+				!location.pathname.includes('/transactions')),
 	},
 	{
-		label: 'Операции',
+		label: 'Журнал',
 		icon: <TbHistory />,
 		path: '/transactions',
-		isActive: (location) => {
-			if (
-				location.pathname === '/transactions/new' ||
-				/^\/transactions\/\d+\/edit$/.test(location.pathname)
-			) {
-				return false;
-			}
-			return (
-				location.pathname === '/transactions' ||
-				/\/accounts\/\d+\/transactions/.test(location.pathname)
-			);
-		},
-	},
-	{
-		label: 'Доход',
-		icon: <TbArrowBigUpLines />,
-		path: transactionNewUrl('income'),
 		isActive: (location) =>
-			location.pathname === '/transactions/new' &&
-			location.search.includes('type=income'),
-	},
-	{
-		label: 'Расход',
-		icon: <TbArrowBigDownLines />,
-		path: transactionNewUrl('expense'),
-		isActive: (location) =>
-			location.pathname === '/transactions/new' &&
-			location.search.includes('type=expense'),
-	},
-	{
-		label: 'Перевод',
-		icon: <TbArrowsExchange />,
-		path: transferNewUrl(),
-		isActive: (location) => location.pathname === '/transfers/new',
-	},
-	{
-		label: 'Товары',
-		icon: <TbListDetails />,
-		path: '/items',
-		matchPrefix: true,
-	},
-	{
-		label: 'Статьи',
-		icon: <TbCategory />,
-		path: '/categories',
-		matchPrefix: true,
+			location.pathname === '/transactions' ||
+			/\/accounts\/\d+\/transactions/.test(location.pathname),
 	},
 	{
 		label: 'Бюджет',
@@ -101,7 +48,15 @@ const navItems: NavItem[] = [
 		path: '/reports',
 	},
 	{
-		label: 'ФНС',
+		label: 'Справочники',
+		icon: <TbCategory />,
+		path: '/categories',
+		isActive: (location) =>
+			location.pathname.startsWith('/categories') ||
+			location.pathname.startsWith('/items'),
+	},
+	{
+		label: 'Настройки',
 		icon: <TbReceipt />,
 		path: '/fns',
 	},

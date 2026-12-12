@@ -4,20 +4,21 @@ import { MainMenu } from '@inccom/features/menu/sidebar';
 import { useBreakpoint } from '@inccom/shared/hooks';
 import { $setting, useSettingDisclosure } from '@inccom/shared/setting';
 import { Title } from '@inccom/shared/ui';
+import { transactionNewUrl, transferNewUrl } from '@inccom/shared/lib/transaction-url';
 import {
 	ActionIcon,
 	AppShell,
-	Box,
 	Burger,
 	Button,
 	Container,
 	Divider,
 	Group,
+	Menu,
 	ScrollArea,
 } from '@mantine/core';
 import { useMemo } from 'react';
-import { TbArrowBarLeft, TbArrowBarRight } from 'react-icons/tb';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { TbArrowBarLeft, TbArrowBarRight, TbArrowLeft, TbPlus } from 'react-icons/tb';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 
 import { Template } from './store';
 import { ThemeBtn } from './components/theme-btn';
@@ -37,15 +38,17 @@ export function MainLayout() {
 	const [desktopOpened, { toggle: toggleDesktop }] = useSettingDisclosure(
 		$setting,
 		'layout.desktop',
-		false,
+		true,
 	);
+	const { has: hasTemplate } = Template.use();
+	const hasFormActions = hasTemplate('footer');
 
 	return (
 		<AppShell
 			mode="static"
 			layout="alt"
 			header={{ height: 52 }}
-			footer={{ height: 48 }}
+			footer={{ height: hasFormActions ? 48 : 0 }}
 			navbar={{
 				width: desktopOpened ? 280 : 64,
 				breakpoint: 'sm',
@@ -72,19 +75,49 @@ export function MainLayout() {
 							{desktopOpened ? <TbArrowBarLeft /> : <TbArrowBarRight />}
 						</ActionIcon>
 						<Divider orientation="vertical" />
+						{back ? (
+							<ActionIcon
+								variant="subtle"
+								aria-label="Назад"
+								onClick={() => navigate(-1)}
+							>
+								<TbArrowLeft />
+							</ActionIcon>
+						) : null}
 						<Title order={1} size="h3" fw="400">
 							<Template.Slot name="title" />
 						</Title>
 						<Template.Slot name="header" />
 					</Group>
-					{isStandalone ? (
-						<Group>
-							<PersonalLink />
-							<ThemeBtn />
-						</Group>
-					) : (
-						<span />
-					)}
+					<Group gap="sm" wrap="nowrap">
+						<Menu position="bottom-end" withinPortal>
+							<Menu.Target>
+								<Button size="sm" leftSection={<TbPlus size={16} />}>
+									Добавить
+								</Button>
+							</Menu.Target>
+							<Menu.Dropdown>
+								<Menu.Item component={Link} to={transactionNewUrl('expense')}>
+									Расход
+								</Menu.Item>
+								<Menu.Item component={Link} to={transactionNewUrl('income')}>
+									Доход
+								</Menu.Item>
+								<Menu.Item component={Link} to={transferNewUrl()}>
+									Перевод
+								</Menu.Item>
+								<Menu.Item component={Link} to={`${transactionNewUrl('expense')}&scan=1`}>
+									Сканировать чек
+								</Menu.Item>
+							</Menu.Dropdown>
+						</Menu>
+						{isStandalone ? (
+							<>
+								<PersonalLink />
+								<ThemeBtn />
+							</>
+						) : null}
+					</Group>
 				</Group>
 			</AppShell.Header>
 			<AppShell.Navbar>
@@ -107,55 +140,16 @@ export function MainLayout() {
 					</Container>
 				</ScrollArea>
 			</AppShell.Main>
-			<AppShell.Footer
-				px="md"
-				style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
-			>
-				<Box h="100%" style={{ position: 'relative' }}>
-					<Group
-						h="100%"
-						justify="flex-start"
-						align="center"
-						wrap="nowrap"
-						gap="sm"
-						pr={96}
-					>
-						<Template.Slot name="footer">
-							<span />
-						</Template.Slot>
+			{hasFormActions ? (
+				<AppShell.Footer
+					px="md"
+					style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+				>
+					<Group h="100%" align="center">
+						<Template.Slot name="footer" />
 					</Group>
-					<Box
-						style={{
-							position: 'absolute',
-							inset: 0,
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							pointerEvents: 'none',
-							paddingInline: 110,
-						}}
-					>
-						<Box style={{ pointerEvents: 'auto' }}>
-							<Template.Slot name="footer-center" />
-						</Box>
-					</Box>
-					<Button
-						color="dark"
-						size="sm"
-						disabled={!back}
-						onClick={() => navigate(-1)}
-						style={{
-							position: 'absolute',
-							right: 0,
-							top: '50%',
-							zIndex: 1,
-							transform: 'translateY(-50%)',
-						}}
-					>
-						Назад
-					</Button>
-				</Box>
-			</AppShell.Footer>
+				</AppShell.Footer>
+			) : null}
 		</AppShell>
 	);
 }
