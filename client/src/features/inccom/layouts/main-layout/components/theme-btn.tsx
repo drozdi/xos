@@ -10,7 +10,7 @@ export function ThemeBtn() {
 		<ActionIcon
 			onClick={() => setColorScheme(computedColorScheme === 'light' ? 'dark' : 'light')}
 			variant='default'
-			aria-label='Toggle color scheme'
+			aria-label='Переключить тему'
 			size='xl'
 			radius='100%'
 		>

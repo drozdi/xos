@@ -1,11 +1,11 @@
 ﻿import { Box, Group, ThemeIcon, Tooltip } from '@mantine/core';
 import { useCallback } from 'react';
 import {
-	TbCategory,
+	TbBook,
 	TbChartPie,
 	TbHistory,
 	TbHome,
-	TbReceipt,
+	TbSettings,
 	TbWallet,
 } from 'react-icons/tb';
 import { Link, useLocation, type Location } from 'react-router-dom';
@@ -49,7 +49,7 @@ const navItems: NavItem[] = [
 	},
 	{
 		label: 'Справочники',
-		icon: <TbCategory />,
+		icon: <TbBook />,
 		path: '/categories',
 		isActive: (location) =>
 			location.pathname.startsWith('/categories') ||
@@ -57,7 +57,7 @@ const navItems: NavItem[] = [
 	},
 	{
 		label: 'Настройки',
-		icon: <TbReceipt />,
+		icon: <TbSettings />,
 		path: '/fns',
 	},
 ];

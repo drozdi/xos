@@ -36,12 +36,13 @@ import { modals } from '@mantine/modals';
 import { useQueries } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { TbTrash } from 'react-icons/tb';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 interface TransactionTableWidgetProps {
 	accountId?: number;
 	filters?: Omit<ITransactionFilters, 'accountId'>;
 	view?: 'goods' | 'categories';
+	transfersOnly?: boolean;
 }
 
 interface JournalAccount {
@@ -288,7 +289,7 @@ function amountTone(type: ITransaction['type'], isTransfer: boolean): string {
 	if (isTransfer) {
 		return 'var(--mantine-color-gray-7)';
 	}
-	return isExpenseType(type) ? '#e03131' : '#2b8a3e';
+	return isExpenseType(type) ? 'var(--mantine-color-red-7)' : 'var(--mantine-color-teal-7)';
 }
 
 function TransactionAmountCell({
@@ -357,7 +358,15 @@ function categoryLabelFor(
 
 function DeleteOperationButton({ onDelete }: { onDelete: () => void }) {
 	return (
-		<ActionIcon variant="subtle" color="gray" aria-label="Удалить" onClick={onDelete}>
+		<ActionIcon
+			variant="subtle"
+			color="gray"
+			aria-label="Удалить"
+			onClick={(event) => {
+				event.stopPropagation();
+				onDelete();
+			}}
+		>
 			<TbTrash size={16} />
 		</ActionIcon>
 	);
@@ -372,10 +381,12 @@ function TransactionJournalRow({
 	currentUserId,
 	findTypeLabel,
 	view,
+	categoryMap,
 	onDelete,
 }: {
 	transaction: ITransaction;
 	view: 'goods' | 'categories';
+	categoryMap: Map<number, string>;
 	categoryLabel: string | null;
 	accountColor?: string;
 	accountLabel?: string | null;
@@ -390,7 +401,12 @@ function TransactionJournalRow({
 		? formatTransferActionLabel(transaction.type)
 		: operationKindLabel(transaction.type);
 	const grouped = view === 'categories'
-		? [...new Set((transaction.items ?? []).map((item) => item.name || item.itemName).filter(Boolean))].join(', ')
+		? [...new Set(
+			(transaction.items ?? []).map((item) => {
+				const article = item.categoryId != null ? categoryMap.get(item.categoryId) : undefined;
+				return article || item.name;
+			}).filter(Boolean),
+		)].join(', ')
 		: '';
 	const title = grouped || comment || categoryLabel || kindTitle;
 	const subtitle = [
@@ -518,6 +534,7 @@ export function TransactionTableWidget({
 	accountId,
 	filters = {},
 	view = 'goods',
+	transfersOnly = false,
 }: TransactionTableWidgetProps) {
 	const hasAccount = accountId !== undefined && accountId > 0;
 	const { data: accountsData, isLoading: accountsLoading } = useAccountsQuery();
@@ -570,8 +587,11 @@ export function TransactionTableWidget({
 		for (const result of results) {
 			merged.push(...(result.data?.items ?? []));
 		}
-		return merged;
-	}, [results]);
+		if (!transfersOnly) {
+			return merged;
+		}
+		return merged.filter((item) => item.transferId != null);
+	}, [results, transfersOnly]);
 
 	const dayGroups = useMemo(
 		() => groupTransactionsByLocalDay(transactions, !hasAccount),
@@ -579,6 +599,7 @@ export function TransactionTableWidget({
 	);
 
 	const isLoading = accountsLoading || results.some((result) => result.isLoading);
+	const navigate = useNavigate();
 
 	function askDelete(entry: JournalEntry) {
 		const transferId =
@@ -618,7 +639,14 @@ export function TransactionTableWidget({
 	}
 
 	if (dayGroups.length === 0) {
-		return <Text c="dimmed">Транзакций нет</Text>;
+		return (
+			<Stack align="flex-start" gap="xs">
+				<Text c="dimmed">В этом периоде операций нет</Text>
+				<Anchor component={Link} to="/transactions/new?type=expense">
+					Добавить расход
+				</Anchor>
+			</Stack>
+		);
 	}
 
 	return (
@@ -628,11 +656,23 @@ export function TransactionTableWidget({
 					const net = dayNetAmount(group.entries);
 					return (
 						<Stack key={group.key} gap={0}>
-							<Group justify="space-between" px="sm" py={6} bg="gray.0" wrap="nowrap">
+							<Group
+								justify="space-between"
+								px="sm"
+								py={6}
+								wrap="nowrap"
+								style={{ background: 'var(--mantine-color-default-hover)' }}
+							>
 								<Text size="xs" c="dimmed">
 									{group.label}
 								</Text>
-								<Text size="xs" fw={600} style={{ color: net < 0 ? '#e03131' : '#2b8a3e' }}>
+								<Text
+									size="xs"
+									fw={600}
+									style={{
+										color: net < 0 ? 'var(--mantine-color-red-7)' : 'var(--mantine-color-teal-7)',
+									}}
+								>
 									{net < 0 ? '−' : '+'}
 									{formatBalance(Math.abs(net))}
 								</Text>
@@ -649,8 +689,18 @@ export function TransactionTableWidget({
 										}
 										px="sm"
 										style={{
+											cursor: 'pointer',
 											borderTop:
-												index === 0 ? undefined : '1px solid var(--mantine-color-gray-2)',
+												index === 0 ? undefined : '1px solid var(--mantine-color-default-border)',
+										}}
+										onClick={() => {
+											const target =
+												entry.kind === 'transaction'
+													? entry.transaction.transferId
+														? `/transfers/${entry.transaction.transferId}/edit`
+														: `/transactions/${entry.transaction.id}/edit`
+													: `/transfers/${entry.outgoing.transferId ?? entry.outgoing.id}/edit`;
+											navigate(target);
 										}}
 									>
 										{entry.kind === 'transaction' ? (
@@ -671,6 +721,7 @@ export function TransactionTableWidget({
 												currentUserId={userData?.id}
 												findTypeLabel={accountTypes.findLabelByCode}
 												view={view}
+												categoryMap={categoryMap}
 												onDelete={() => askDelete(entry)}
 											/>
 										) : (

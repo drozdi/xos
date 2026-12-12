@@ -16,7 +16,6 @@ import {
 	transferNewUrl,
 } from '@inccom/shared/lib/transaction-url';
 import { TransactionTableWidget } from '@inccom/widgets';
-import { InccomMonthTools } from './InccomMonthTools';
 import { Group, SegmentedControl, Select, Stack } from '@mantine/core';
 import { DatePickerInput } from '@mantine/dates';
 import { useMemo, useState } from 'react';
@@ -107,73 +106,52 @@ export function TransactionsListPage() {
 
 	return (
 		<>
-			<Template.Title>Операции</Template.Title>
-			<Stack gap="md" maw={720}>
-				<InccomMonthTools accountId={accountId ?? 0} />
-				<Stack gap="md" hiddenFrom="sm">
+			<Template.Title>Журнал</Template.Title>
+			<Stack gap="md" maw={960}>
+				<Group wrap="wrap" align="flex-end">
 					{accountSelect}
 					<Select
 						label="Тип"
 						placeholder="Все"
 						clearable
 						data={[
-							{ value: 'income', label: 'Доход' },
 							{ value: 'expense', label: 'Расход' },
+							{ value: 'income', label: 'Доход' },
+							{ value: 'transfer', label: 'Переводы' },
 						]}
 						value={typeFilter}
 						onChange={setTypeFilter}
+						w={{ base: '100%', sm: 160 }}
 					/>
 					<DatePickerInput
 						label="С"
 						clearable
 						value={dateFrom}
 						onChange={setDateFrom}
+						w={{ base: '100%', sm: 160 }}
 					/>
 					<DatePickerInput
 						label="По"
 						clearable
 						value={dateTo}
 						onChange={setDateTo}
-					/>
-				</Stack>
-				<Group wrap="wrap" align="flex-end" visibleFrom="sm">
-					{accountSelect}
-					<Select
-						label="Тип"
-						placeholder="Все"
-						clearable
-						data={[
-							{ value: 'income', label: 'Доход' },
-							{ value: 'expense', label: 'Расход' },
-						]}
-						value={typeFilter}
-						onChange={setTypeFilter}
-						w={160}
-					/>
-					<DatePickerInput
-						label="С"
-						clearable
-						value={dateFrom}
-						onChange={setDateFrom}
-						w={160}
-					/>
-					<DatePickerInput
-						label="По"
-						clearable
-						value={dateTo}
-						onChange={setDateTo}
-						w={160}
+						w={{ base: '100%', sm: 160 }}
 					/>
 				</Group>
 				<SegmentedControl
 					value={view}
 					onChange={(value) => setView(value as 'goods' | 'categories')}
 					data={[
-						{ value: 'goods', label: 'По товарам' },
-						{ value: 'categories', label: 'По статьям' },
+						{ value: 'goods', label: 'Товары' },
+						{ value: 'categories', label: 'Статьи' },
 					]}
 				/>
-				<TransactionTableWidget accountId={accountId} filters={filters} view={view} />
+				<TransactionTableWidget
+					accountId={accountId}
+					filters={filters}
+					view={view}
+					transfersOnly={typeFilter === 'transfer'}
+				/>
 			</Stack>
 		</>
 	);

@@ -296,7 +296,7 @@ export function TransactionItemsEditor({
 	return (
 		<Stack gap="sm">
 			<Group justify="space-between">
-				<Text fw={500}>Позиции чека</Text>
+				<Text fw={500}>Позиции</Text>
 				<Button
 					size="xs"
 					variant="light"
@@ -309,7 +309,7 @@ export function TransactionItemsEditor({
 			</Group>
 			{items.length === 0 ? (
 				<Text size="sm" c="dimmed">
-					Добавьте товары или включите ручной ввод суммы
+					Позиции не обязательны. Без них расход запишется одной суммой по выбранной статье
 				</Text>
 			) : (
 				items.map((item, index) => (

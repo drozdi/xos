@@ -14,7 +14,7 @@ const manifest: AppManifest = {
 	icon: IncComIcon,
 	component: IncComApp,
 	defaultSize: { width: 1200, height: 800 },
-	minSize: { width: 900, height: 600 },
+	minSize: { width: 480, height: 600 },
 	wmGroup: 'inccom',
 	startMenuGroup: 'inccom',
 	taskbarGroup: 'inccom',

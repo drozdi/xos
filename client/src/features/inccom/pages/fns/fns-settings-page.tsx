@@ -4,11 +4,13 @@ import {
 	useFnsCredentialsDelete,
 	useFnsCredentialsQuery,
 } from '@inccom/entities/fns';
+import { PersonalForm } from '@inccom/features/lk/personal-form';
 import { Template } from '@inccom/layouts';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
-import { Alert, Button, Group, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Group, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import { isNotEmpty, useForm } from '@mantine/form';
+import { useSearchParams } from 'react-router-dom';
 
 export function FnsSettingsPage() {
 	const credentialsQuery = useFnsCredentialsQuery();
@@ -70,11 +72,32 @@ export function FnsSettingsPage() {
 
 	const configured = Boolean(credentialsQuery.data?.configured);
 	const phone = credentialsQuery.data?.phone;
+	const [searchParams, setSearchParams] = useSearchParams();
+	const section = searchParams.get('section') === 'profile' ? 'profile' : 'receipts';
 
 	return (
 		<>
-			<Template.Title>ФНС / проверка чеков</Template.Title>
+			<Template.Title>Настройки</Template.Title>
 			<Stack gap="md" maw={520}>
+				<SegmentedControl
+					value={section}
+					onChange={(value) => {
+						const next = new URLSearchParams(searchParams);
+						if (value === 'profile') {
+							next.set('section', 'profile');
+						} else {
+							next.delete('section');
+						}
+						setSearchParams(next, { replace: true });
+					}}
+					data={[
+						{ value: 'profile', label: 'Профиль' },
+						{ value: 'receipts', label: 'Проверка чеков' },
+					]}
+				/>
+				{section === 'profile' ? <PersonalForm /> : null}
+				{section === 'receipts' ? (
+			<Stack gap="md">
 				<Text size="sm" c="dimmed">
 					Подтвердите телефон из приложения «Проверка чеков». Пароль не хранится: после SMS
 					остаётся только токен обновления сессии.
@@ -125,6 +148,8 @@ export function FnsSettingsPage() {
 						</Button>
 					) : null}
 				</Stack>
+			</Stack>
+				) : null}
 			</Stack>
 		</>
 	);

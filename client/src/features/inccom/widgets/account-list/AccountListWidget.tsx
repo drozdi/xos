@@ -91,8 +91,12 @@ function AccountCard({
 					</Text>
 					<Text size="xs" c="dimmed" lineClamp={1}>
 						{typeLabel}
-						{isDefault ? ' · По умолчанию' : ''}
 					</Text>
+					{isDefault ? (
+						<Text size="xs" c="blue">
+							По умолчанию
+						</Text>
+					) : null}
 				</Stack>
 			</Group>
 			<Text fw={600} size="sm" style={{ flexShrink: 0 }}>
@@ -129,18 +133,11 @@ function AccountCard({
 					>
 						Открыть журнал
 					</Menu.Item>
-					<Menu.Item component={Link} to={`/accounts/${account.id}`}>
-						Настройки счёта
-					</Menu.Item>
-					<Menu.Item component={Link} to={`/accounts/${account.id}/categories`}>
-						Статьи
-					</Menu.Item>
 					<Menu.Item
 						component={Link}
 						to={transactionNewUrl('expense', account.id)}
-						onClick={(event) => event.stopPropagation()}
 					>
-						Добавить чек
+						Расход
 					</Menu.Item>
 					<Menu.Item
 						component={Link}
@@ -155,6 +152,12 @@ function AccountCard({
 						onClick={(event) => event.stopPropagation()}
 					>
 						Перевод
+					</Menu.Item>
+					<Menu.Item component={Link} to={`/accounts/${account.id}/categories`}>
+						Статьи
+					</Menu.Item>
+					<Menu.Item component={Link} to={`/accounts/${account.id}`}>
+						Настройки счёта
 					</Menu.Item>
 					<Menu.Item
 						c="red"

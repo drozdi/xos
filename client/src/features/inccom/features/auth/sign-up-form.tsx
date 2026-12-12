@@ -60,7 +60,7 @@ export const SignUpForm = () => {
 
 			storeUserProfile.setUserData(res.user);
 
-			navigate('/analytics', { replace: true });
+			navigate('/accounts', { replace: true });
 
 		}
 

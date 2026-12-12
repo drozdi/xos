@@ -215,10 +215,7 @@ export function TransactionForm({
 		const fallback = (categoriesData?.items ?? []).find(
 			(category) => category.type === type && category.isDefault,
 		);
-		form.setFieldValue(
-			'categoryId',
-			fallback ? String(fallback.id) : (categoryOptions[0]?.value ?? null),
-		);
+		form.setFieldValue('categoryId', fallback ? String(fallback.id) : null);
 	}, [accountId, categoriesData?.items, categoryOptions, isCategoriesFetching, type]);
 
 	useEffect(() => {
@@ -294,6 +291,7 @@ export function TransactionForm({
 			return;
 		}
 		scanRequested.current = true;
+		setReceiptOpen(true);
 		void launchApp('inccom-qr', {
 			title: 'Сканер QR',
 			skipHistory: true,
@@ -319,6 +317,7 @@ export function TransactionForm({
 		form.setFieldValue('fiscalT', data.t ?? '');
 		form.setFieldValue('fiscalN', data.n ?? '1');
 		form.setFieldValue('isManualAmount', true);
+		setReceiptOpen(true);
 	}
 
 	function buildReceiptPayload() {
@@ -376,7 +375,8 @@ export function TransactionForm({
 		if (result.ticket && typeof result.ticket === 'object') {
 			setPreviewTicket(result.ticket);
 		}
-		setReceiptOpened(true);
+		setReceiptOpen(true);
+		setItemsOpen(true);
 	}
 
 	async function handleCheckReceipt() {
@@ -531,6 +531,9 @@ export function TransactionForm({
 	const categoryIdProps = form.getInputProps('categoryId');
 
 	const [requisitesOpen, setRequisitesOpen] = useState(false);
+	const [receiptOpen, setReceiptOpen] = useState(false);
+	const [itemsOpen, setItemsOpen] = useState(false);
+	const [extraOpen, setExtraOpen] = useState(false);
 
 	const operationFields = (
 		<Stack gap="xs">
@@ -568,16 +571,6 @@ export function TransactionForm({
 				nothingFoundMessage="Счета не найдены"
 				w="100%"
 			/>
-			{isExpense ? null : (
-				<NumberInput
-					label="ID устройства (Device)"
-					description="Мягкая связь с каталогом устройств"
-					min={1}
-					allowDecimal={false}
-					{...form.getInputProps('deviceId')}
-					w="100%"
-				/>
-			)}
 			<Select
 				label="Статья"
 					data={categoryOptions}
@@ -601,6 +594,29 @@ export function TransactionForm({
 				{...form.getInputProps('comment')}
 				w="100%"
 			/>
+			{isExpense ? null : (
+				<>
+					<Button
+						type="button"
+						variant="subtle"
+						size="compact-sm"
+						px={0}
+						onClick={() => setExtraOpen((opened) => !opened)}
+					>
+						{extraOpen ? 'Скрыть дополнительно' : 'Дополнительно'}
+					</Button>
+					{extraOpen ? (
+						<NumberInput
+							label="ID устройства"
+							description="Необязательная связь с каталогом устройств"
+							min={1}
+							allowDecimal={false}
+							{...form.getInputProps('deviceId')}
+							w="100%"
+						/>
+					) : null}
+				</>
+			)}
 			{isExpense && form.values.items.length > 0 && amountDiscrepancy !== 0 ? (
 				<Text size="sm" c="yellow.8">
 					Сумма позиций {formatBalance(lineTotal)} · введено {formatBalance(Number(form.values.amount) || 0)}.
@@ -610,9 +626,16 @@ export function TransactionForm({
 		</Stack>
 	);
 
-	const receiptFields = (
+	const receiptStatus = hasReceipt ? 'позиции загружены' : form.values.fn ? 'QR прочитан' : 'нет чека';
+
+	const receiptFields = receiptOpen ? (
 		<Stack gap="xs">
-			<Text fw={600} size="sm">Чек</Text>
+			<Group justify="space-between">
+				<Text fw={600} size="sm">Чек · {receiptStatus}</Text>
+				<Button type="button" variant="subtle" size="compact-sm" onClick={() => setReceiptOpen(false)}>
+					Свернуть
+				</Button>
+			</Group>
 			<Group gap="xs" wrap="wrap">
 				<Button type="button" size="sm" variant="light" onClick={openQrScanner}>
 					Сканировать QR
@@ -673,35 +696,44 @@ export function TransactionForm({
 				</SimpleGrid>
 			) : null}
 		</Stack>
+	) : (
+		<Button type="button" variant="subtle" px={0} onClick={() => setReceiptOpen(true)}>
+			Чек ▸ {receiptStatus}
+		</Button>
 	);
 
 	return (
 		<>
 			<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit(handleSubmit)}>
 				<Stack>
+					{operationFields}
+					{isExpense ? receiptFields : null}
 					{isExpense ? (
-						<div className={classes.columns}>
-							{operationFields}
-							{receiptFields}
-						</div>
-					) : (
-						operationFields
-					)}
-					{isExpense ? (
-						<>
-							<Text fw={600} size="sm">Состав покупки</Text>
-							<TransactionItemsEditor
-								items={form.values.items}
-								categories={categoryOptions}
-								accountId={accountId}
-								onChange={(items) => form.setFieldValue('items', items)}
-								disabled={loading}
-							/>
-						</>
+						itemsOpen ? (
+							<Stack gap="xs">
+								<Group justify="space-between">
+									<Text fw={600} size="sm">Состав покупки</Text>
+									<Button type="button" variant="subtle" size="compact-sm" onClick={() => setItemsOpen(false)}>
+										Свернуть
+									</Button>
+								</Group>
+								<TransactionItemsEditor
+									items={form.values.items}
+									categories={categoryOptions}
+									accountId={accountId}
+									onChange={(items) => form.setFieldValue('items', items)}
+									disabled={loading}
+								/>
+							</Stack>
+						) : (
+							<Button type="button" variant="subtle" px={0} onClick={() => setItemsOpen(true)}>
+								Состав покупки ▸
+							</Button>
+						)
 					) : null}
 					<Group>
 						<Button type="submit" loading={loading} color="green">
-							{id ? 'Сохранить' : 'Создать'}
+							Сохранить
 						</Button>
 					</Group>
 				</Stack>
