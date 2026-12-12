@@ -48,33 +48,35 @@ class TransactionsController extends AbstractController
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
 
-        if (!$request->query->has('account')) {
-            return $this->json([
-                'error' => 'Validation failed',
-
-                'violations' => ['account' => 'Account is required'],
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        $accountId = (int) $request->query->get('account');
-
-        if ($accountId <= 0) {
-            return $this->json([
-                'error' => 'Validation failed',
-
-                'violations' => ['account' => 'Invalid account'],
-            ], Response::HTTP_BAD_REQUEST);
-        }
-
-        $account = $this->findAccountOr404($accountId);
-
-        $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
-
         $page = max(1, (int) $request->query->get('page', 1));
 
         $size = $this->paginationService->normalizeSize((int) $request->query->get('size', PaginationService::DEFAULT_SIZE));
 
-        $filters = ['account' => $accountId];
+        $filters = [];
+
+        if ($request->query->has('account')) {
+            $accountId = (int) $request->query->get('account');
+
+            if ($accountId <= 0) {
+                return $this->json([
+                    'error' => 'Validation failed',
+
+                    'violations' => ['account' => 'Invalid account'],
+                ], Response::HTTP_BAD_REQUEST);
+            }
+
+            $account = $this->findAccountOr404($accountId);
+
+            $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+
+            $filters['account'] = $accountId;
+        } else {
+            $filters['accounts'] = $this->accountRepository->findAccessibleIds($user->getId());
+        }
+
+        if ($request->query->has('kind')) {
+            $filters['kind'] = (string) $request->query->get('kind');
+        }
 
         if ($request->query->has('type')) {
             $filters['type'] = $request->query->get('type');

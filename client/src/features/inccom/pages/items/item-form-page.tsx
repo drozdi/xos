@@ -1,6 +1,5 @@
 ﻿import { useItemCreate, useItemQuery, useItemUpdate } from '@inccom/entities/item';
 import { defaultItem } from '@inccom/entities/item/model/defaults';
-import { ItemCategoryMultiSelect } from '@inccom/features/item-filter';
 import { Template } from '@inccom/layouts';
 import {
 	Button,
@@ -82,12 +81,6 @@ export function ItemFormPage() {
 					{...form.getInputProps('description')}
 				/>
 				<TextInput label="Ед. изм." {...form.getInputProps('unit')} />
-				<ItemCategoryMultiSelect
-					itemName={form.values.name}
-					value={form.values.categoryIds}
-					onChange={(categoryIds) => form.setFieldValue('categoryIds', categoryIds)}
-					error={form.errors.categoryIds as string | undefined}
-				/>
 				<Group>
 					<Button
 						onClick={() => form.onSubmit(handleSubmit)()}

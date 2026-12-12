@@ -168,11 +168,13 @@ export async function requestTransactionList(
 
 		size,
 
-		account: params.accountId,
-
 	};
 
+	if (params.accountId && params.accountId > 0) {
+		queryParams.account = params.accountId;
+	}
 
+	if (params.kind) {queryParams.kind = params.kind;}
 
 	if (params.type) {queryParams.type = params.type;}
 

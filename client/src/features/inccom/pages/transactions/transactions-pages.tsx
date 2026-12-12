@@ -1,5 +1,4 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
-import type { TransactionType } from '@inccom/entities/transaction';
 import { TransactionForm } from '@inccom/features/transaction-form';
 import { TransferForm } from '@inccom/features/transfer-form';
 import { Template } from '@inccom/layouts';
@@ -61,12 +60,12 @@ export function TransactionsListPage() {
 
 	const filters = useMemo(() => {
 		const result: {
-			type?: TransactionType;
+			kind?: 'income' | 'expense' | 'transfer';
 			dateFrom?: string;
 			dateTo?: string;
 		} = {};
-		if (typeFilter === 'income' || typeFilter === 'expense') {
-			result.type = typeFilter;
+		if (typeFilter === 'income' || typeFilter === 'expense' || typeFilter === 'transfer') {
+			result.kind = typeFilter;
 		}
 		if (dateFrom) {
 			const from = dateFrom instanceof Date ? dateFrom : new Date(dateFrom);
@@ -150,7 +149,6 @@ export function TransactionsListPage() {
 					accountId={accountId}
 					filters={filters}
 					view={view}
-					transfersOnly={typeFilter === 'transfer'}
 				/>
 			</Stack>
 		</>
@@ -162,17 +160,19 @@ export function TransactionCreatePage() {
 	const navigate = useNavigate();
 	const type = parseTransactionType(searchParams.get('type'));
 	const defaultAccountId = parseAccountIdParam(searchParams.get('accountId'));
-	const isIncome = type === 'income';
-
 	return (
 		<>
-			<Template.Title>{isIncome ? 'Новый доход' : 'Новый расход'}</Template.Title>
+			<Template.Title>Новая операция</Template.Title>
 			<TransactionForm
 				type={type}
 				defaultAccountId={defaultAccountId}
-				onSuccess={(transaction) =>
-					navigate(`/accounts/${transaction.accountId}/transactions`)
-				}
+				onSuccess={(transaction) => {
+					if ((window.history.state?.idx ?? 0) > 0) {
+						navigate(-1);
+						return;
+					}
+					navigate(`/accounts/${transaction.accountId}/transactions`);
+				}}
 			/>
 		</>
 	);

@@ -45,6 +45,7 @@ import {
 	Group,
 	Modal,
 	NumberInput,
+	SegmentedControl,
 	Select,
 	SimpleGrid,
 	Stack,
@@ -54,7 +55,7 @@ import {
 import { DateTimePicker } from '@mantine/dates';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
 import classes from './transaction-form.module.css';
 
@@ -114,7 +115,8 @@ export function TransactionForm({
 }: TransactionFormProps) {
 	const isExpense = type === 'expense';
 	const launchApp = useAppManager((state) => state.launchApp);
-	const [searchParams] = useSearchParams();
+	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
 	const scanRequested = useRef(false);
 
 	const form = useForm<TransactionFormValues>({
@@ -254,6 +256,13 @@ export function TransactionForm({
 						})),
 			});
 			setPreviewTicket(transactionData.receipt_json ?? null);
+			setItemsOpen(
+				transactionData.items.length > 0 ||
+					(transactionData.receipt_items?.length ?? 0) > 0,
+			);
+			if (transactionData.has_receipt || transactionData.fn) {
+				setReceiptOpen(true);
+			}
 			return;
 		}
 
@@ -463,7 +472,7 @@ export function TransactionForm({
 		return payload;
 	}
 
-	async function handleSubmit(values: TransactionFormValues) {
+	async function handleSubmit(values: TransactionFormValues, stay = false) {
 		const payload = buildPayload(values);
 
 		if (isExpense) {
@@ -508,8 +517,16 @@ export function TransactionForm({
 				: await createMutation.mutateAsync(payload);
 
 			notification.success(
-				id ? 'Транзакция обновлена' : 'Транзакция создана',
+				id ? 'Операция сохранена' : type === 'income' ? 'Доход сохранён' : 'Расход сохранён',
 			);
+			if (stay) {
+				form.setFieldValue('amount', 0);
+				form.setFieldValue('comment', '');
+				form.setFieldValue('items', []);
+				setItemsOpen(false);
+				setReceiptOpen(false);
+				return;
+			}
 			onSuccess?.(result);
 		} catch (e: unknown) {
 			const error = getErrorMessage(e, 'Не удалось сохранить транзакцию');
@@ -535,8 +552,44 @@ export function TransactionForm({
 	const [itemsOpen, setItemsOpen] = useState(false);
 	const [extraOpen, setExtraOpen] = useState(false);
 
+	const selectedAccount = (accountsData?.items ?? []).find(
+		(account) => String(account.id) === form.values.accountId,
+	);
+	const currencyLabel = selectedAccount?.currency || '₽';
+
+	function switchOperationType(next: string) {
+		if (next === 'transfer') {
+			const params = new URLSearchParams();
+			if (form.values.accountId) {
+				params.set('fromAccountId', form.values.accountId);
+			}
+			if (form.values.comment) {
+				params.set('comment', form.values.comment);
+			}
+			if (Number(form.values.amount) > 0) {
+				params.set('amount', String(form.values.amount));
+			}
+			navigate(`/transfers/new?${params.toString()}`);
+			return;
+		}
+		const params = new URLSearchParams(searchParams);
+		params.set('type', next);
+		setSearchParams(params);
+	}
+
 	const operationFields = (
 		<Stack gap="xs">
+			{!id ? (
+				<SegmentedControl
+					value={type}
+					onChange={switchOperationType}
+					data={[
+						{ value: 'expense', label: 'Расход' },
+						{ value: 'income', label: 'Доход' },
+						{ value: 'transfer', label: 'Перевод' },
+					]}
+				/>
+			) : null}
 			<NumberInput
 				label="Сумма"
 				size="lg"
@@ -546,6 +599,8 @@ export function TransactionForm({
 				required
 				w="100%"
 				data-autofocus
+				rightSection={<Text size="sm">{currencyLabel}</Text>}
+				rightSectionWidth={48}
 			/>
 			<Select
 				label="Счёт"
@@ -589,6 +644,28 @@ export function TransactionForm({
 				required
 				w="100%"
 			/>
+			<Group gap="xs">
+				<Button
+					type="button"
+					size="xs"
+					variant="light"
+					onClick={() => form.setFieldValue('date', new Date())}
+				>
+					Сегодня
+				</Button>
+				<Button
+					type="button"
+					size="xs"
+					variant="default"
+					onClick={() => {
+						const yesterday = new Date();
+						yesterday.setDate(yesterday.getDate() - 1);
+						form.setFieldValue('date', yesterday);
+					}}
+				>
+					Вчера
+				</Button>
+			</Group>
 			<TextInput
 				label="Комментарий"
 				{...form.getInputProps('comment')}
@@ -704,7 +781,7 @@ export function TransactionForm({
 
 	return (
 		<>
-			<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit(handleSubmit)}>
+						<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit((values) => handleSubmit(values))}>
 				<Stack>
 					{operationFields}
 					{isExpense ? receiptFields : null}
@@ -734,6 +811,23 @@ export function TransactionForm({
 					<Group>
 						<Button type="submit" loading={loading} color="green">
 							Сохранить
+						</Button>
+						{!id ? (
+							<Button
+								type="button"
+								variant="light"
+								loading={loading}
+								onClick={() => {
+									form.onSubmit((values) => {
+										void handleSubmit(values, true);
+									})();
+								}}
+							>
+								Сохранить и добавить ещё
+							</Button>
+						) : null}
+						<Button type="button" variant="default" onClick={() => navigate(-1)}>
+							Отмена
 						</Button>
 					</Group>
 				</Stack>

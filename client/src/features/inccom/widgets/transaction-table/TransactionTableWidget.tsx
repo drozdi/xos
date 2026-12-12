@@ -33,7 +33,7 @@ import {
 	UnstyledButton,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
-import { useQueries } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { TbTrash } from 'react-icons/tb';
 import { Link, useNavigate } from 'react-router-dom';
@@ -42,7 +42,6 @@ interface TransactionTableWidgetProps {
 	accountId?: number;
 	filters?: Omit<ITransactionFilters, 'accountId'>;
 	view?: 'goods' | 'categories';
-	transfersOnly?: boolean;
 }
 
 interface JournalAccount {
@@ -534,23 +533,18 @@ export function TransactionTableWidget({
 	accountId,
 	filters = {},
 	view = 'goods',
-	transfersOnly = false,
 }: TransactionTableWidgetProps) {
 	const hasAccount = accountId !== undefined && accountId > 0;
 	const { data: accountsData, isLoading: accountsLoading } = useAccountsQuery();
-	const accountIds = useMemo(() => {
-		if (hasAccount) {
-			return [accountId];
-		}
-		return (accountsData?.items ?? []).map((account) => account.id);
-	}, [hasAccount, accountId, accountsData?.items]);
-
-	const results = useQueries({
-		queries: accountIds.map((id) => ({
-			queryKey: ['transactions', { accountId: id, limit: 100, offset: 0, ...filters }],
-			queryFn: () =>
-				requestTransactionList({ accountId: id, limit: 100, offset: 0, ...filters }),
-		})),
+	const listParams = {
+		...(hasAccount ? { accountId } : {}),
+		limit: 100,
+		offset: 0,
+		...filters,
+	};
+	const result = useQuery({
+		queryKey: ['transactions', listParams],
+		queryFn: () => requestTransactionList(listParams),
 	});
 
 	const deleteTransaction = useTransactionDelete();
@@ -582,23 +576,17 @@ export function TransactionTableWidget({
 		return map;
 	}, [accountsData?.items]);
 
-	const transactions = useMemo(() => {
-		const merged: ITransaction[] = [];
-		for (const result of results) {
-			merged.push(...(result.data?.items ?? []));
-		}
-		if (!transfersOnly) {
-			return merged;
-		}
-		return merged.filter((item) => item.transferId != null);
-	}, [results, transfersOnly]);
+	const transactions = useMemo(
+		() => result.data?.items ?? [],
+		[result.data?.items],
+	);
 
 	const dayGroups = useMemo(
 		() => groupTransactionsByLocalDay(transactions, !hasAccount),
 		[transactions, hasAccount],
 	);
 
-	const isLoading = accountsLoading || results.some((result) => result.isLoading);
+	const isLoading = accountsLoading || result.isLoading;
 	const navigate = useNavigate();
 
 	function askDelete(entry: JournalEntry) {

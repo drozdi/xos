@@ -51,8 +51,9 @@ export interface ITransaction {
 }
 
 export interface ITransactionFilters {
-	accountId: number;
+	accountId?: number;
 	type?: TransactionType;
+	kind?: 'all' | 'income' | 'expense' | 'transfer' | 'regular';
 	category?: number;
 	dateFrom?: string;
 	dateTo?: string;

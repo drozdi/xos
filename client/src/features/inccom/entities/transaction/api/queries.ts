@@ -58,7 +58,7 @@ export function useTransactionsQuery(
 
 		queryFn: () => requestTransactionList(params),
 
-		enabled: params.accountId > 0,
+		enabled: params.accountId === undefined || params.accountId > 0,
 
 		...options,
 

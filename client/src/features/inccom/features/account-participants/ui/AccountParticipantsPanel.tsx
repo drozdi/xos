@@ -1,4 +1,5 @@
-﻿import {
+﻿import { confirmAction } from '@/core/confirm/confirmAction';
+import {
 	useAccountAddUser,
 	useAccountRemoveUser,
 } from '@inccom/entities/account';
@@ -52,8 +53,14 @@ export function AccountParticipantsPanel({
 		form.reset();
 	}
 
-	async function handleRemove(userId: number) {
-		await removeMutation.mutateAsync({ id: accountId, userId });
+	function handleRemove(userId: number, label: string) {
+		confirmAction({
+			title: 'Удаление участника',
+			message: `Участник «${label}» потеряет доступ к счёту. Его операции останутся.`,
+			confirmLabel: 'Удалить',
+			confirmColor: 'red',
+			onConfirm: () => removeMutation.mutateAsync({ id: accountId, userId }),
+		});
 	}
 
 	return (
@@ -66,7 +73,7 @@ export function AccountParticipantsPanel({
 						<ActionIcon
 							color="red"
 							variant="subtle"
-							onClick={() => handleRemove(participant.id)}
+							onClick={() => handleRemove(participant.id, formatParticipantLabel(participant))}
 							loading={removeMutation.isPending}
 						>
 							<TbTrash />

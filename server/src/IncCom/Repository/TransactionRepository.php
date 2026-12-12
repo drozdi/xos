@@ -5,6 +5,7 @@ namespace IncCom\Repository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use IncCom\Entity\Transaction;
+use IncCom\Entity\TransactionItem;
 
 /**
  * @extends \AbstractRepository<Transaction>
@@ -42,12 +43,41 @@ class TransactionRepository extends \AbstractRepository
             }
         }
 
+        if (!empty($filters['accounts']) && is_array($filters['accounts'])) {
+            $accountIds = array_values(array_filter(array_map(intval(...), $filters['accounts']), static fn (int $id): bool => $id > 0));
+            unset($filters['accounts']);
+            if ($accountIds === []) {
+                $query->andWhere('1 = 0');
+            } else {
+                $query->andWhere($query->expr()->in("IDENTITY({$n}.account)", ':txnAccountIds'));
+                $query->setParameter('txnAccountIds', $accountIds);
+            }
+        }
+
+        if (!empty($filters['kind'])) {
+            $kind = (string) $filters['kind'];
+            unset($filters['kind']);
+            if ('transfer' === $kind) {
+                $query->andWhere($n.'.transfer IS NOT NULL');
+            } elseif ('income' === $kind || 'expense' === $kind) {
+                $query->andWhere($n.'.type = :txnKindType');
+                $query->andWhere($n.'.transfer IS NULL');
+                $query->setParameter('txnKindType', $kind);
+            } elseif ('regular' === $kind) {
+                $query->andWhere($n.'.transfer IS NULL');
+            }
+        }
+
         if (array_key_exists('category', $filters)) {
             $categoryId = (int) $filters['category'];
             unset($filters['category']);
             if ($categoryId > 0) {
-                $query->andWhere($query->expr()->eq("IDENTITY({$n}.category)", ':txnCategoryId'));
-                $query->setParameter('txnCategoryId', $categoryId);
+                $query->andWhere(sprintf(
+                    'EXISTS (SELECT 1 FROM %s txnItemFilter WHERE txnItemFilter.transaction = %s AND IDENTITY(txnItemFilter.category) = :txnItemCategoryId)',
+                    TransactionItem::class,
+                    $n,
+                ));
+                $query->setParameter('txnItemCategoryId', $categoryId);
             }
         }
 

@@ -9,6 +9,7 @@ import {
 import type { ICategory } from '@inccom/entities/transaction-category/model/types';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
 import { Template } from '@inccom/layouts';
+import { useSearchParams } from 'react-router-dom';
 import { notification } from '@inccom/shared/notification';
 import {
 	AccountColorDot,
@@ -73,6 +74,8 @@ export function TransferForm({
 	defaultFromAccountId,
 	onSuccess,
 }: TransferFormProps) {
+	const [searchParams] = useSearchParams();
+	const presetAmount = Number(searchParams.get('amount'));
 	const form = useForm<TransferFormValues>({
 		initialValues: {
 			fromAccountId: defaultFromAccountId
@@ -81,9 +84,9 @@ export function TransferForm({
 			toAccountId: null,
 			outgoingCategoryId: null,
 			incomingCategoryId: null,
-			amount: 0,
+			amount: Number.isFinite(presetAmount) && presetAmount > 0 ? presetAmount : 0,
 			date: new Date(),
-			comment: '',
+			comment: searchParams.get('comment') ?? '',
 		},
 		validate: {
 			fromAccountId: isNotEmpty('Выберите счёт списания'),
@@ -392,7 +395,7 @@ export function TransferForm({
 					w="100%"
 				/>
 				<Select
-					label="Категория списания"
+					label="Статья списания"
 					data={outgoingCategoryOptions}
 					{...form.getInputProps('outgoingCategoryId')}
 					searchable
@@ -409,7 +412,7 @@ export function TransferForm({
 					w="100%"
 				/>
 				<Select
-					label="Категория зачисления"
+					label="Статья зачисления"
 					data={incomingCategoryOptions}
 					{...form.getInputProps('incomingCategoryId')}
 					searchable
