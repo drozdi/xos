@@ -33,7 +33,7 @@ export function CategotyAdd({
 				alias,
 			});
 			setNewLabel('');
-			setKeywords('');
+			setKeywords([]);
 			setAlias('');
 		} catch (error) {
 			notification.error('Ошибка', getErrorMessage(error));

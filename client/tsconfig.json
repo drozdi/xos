@@ -12,7 +12,6 @@
 		"jsx": "react-jsx",
 		"skipLibCheck": true,
 		"noEmit": true,
-		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"],
 			"@inccom/*": ["./src/features/inccom/*"]

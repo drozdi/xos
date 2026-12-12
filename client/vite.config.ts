@@ -95,10 +95,10 @@ export default defineConfig(({ mode }) => ({
 	].filter(Boolean),
 	resolve: {
 		alias: [
-			{ find: '@', replacement: path.resolve(__dirname, 'src') },
-			{ find: '@inccom', replacement: path.resolve(__dirname, 'src/features/inccom') },
-			{ find: '#dev/vitest/render', replacement: path.resolve(__dirname, 'src/test/render.tsx') },
-			{ find: /^rrule$/, replacement: path.resolve(__dirname, 'src/shims/rrule.ts') },
+			{ find: '@', replacement: path.resolve(import.meta.dirname, 'src') },
+			{ find: '@inccom', replacement: path.resolve(import.meta.dirname, 'src/features/inccom') },
+			{ find: '#dev/vitest/render', replacement: path.resolve(import.meta.dirname, 'src/test/render.tsx') },
+			{ find: /^rrule$/, replacement: path.resolve(import.meta.dirname, 'src/shims/rrule.ts') },
 		],
 	},
 	define: {
@@ -106,7 +106,7 @@ export default defineConfig(({ mode }) => ({
 		'process.env.DRAGGABLE_DEBUG': JSON.stringify(''),
 	},
 	test: {
-		globals: false,
+		globals: true,
 		environment: 'node',
 		include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
 		setupFiles: ['src/test/setup.ts'],

@@ -146,6 +146,14 @@ interface ICategory {
 
 	type: string;
 
+	keywords?: string | null;
+
+	alias?: string | null;
+
+	parentId?: number | null;
+
+	isDefault?: boolean;
+
 	mcc: number;
 
 }

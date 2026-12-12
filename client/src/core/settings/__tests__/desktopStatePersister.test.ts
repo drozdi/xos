@@ -155,7 +155,7 @@ describe('DesktopStatePersister', () => {
 		await settingManager.set('APP', 'launchHistory', history);
 		expect(saveDesktopState).not.toHaveBeenCalled();
 
-		window.dispatchEvent({ type: 'pagehide' });
+		window.dispatchEvent(new Event('pagehide'));
 
 		expect(saveDesktopState).not.toHaveBeenCalled();
 		expect(fetchMock).toHaveBeenCalledTimes(1);
