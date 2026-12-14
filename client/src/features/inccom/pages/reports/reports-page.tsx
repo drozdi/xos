@@ -5,8 +5,9 @@ import {
 	renderAccountSelectOption,
 } from '@inccom/shared/lib/format-account-select-label';
 import { Template } from '@inccom/layouts';
-import { Group, Select, Stack } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { Alert, Button, Group, Select, Stack, Text } from '@mantine/core';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
 	Bar,
 	BarChart,
@@ -49,21 +50,38 @@ export function ReportsPage() {
 	const [kind, setKind] = useState('expense');
 	const [from, setFrom] = useState(() => `${new Date().toISOString().slice(0, 7)}-01`);
 	const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
+	const [groupBy, setGroupBy] = useState('month');
 	const [report, setReport] = useState<ReportResponse | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const navigate = useNavigate();
 
 	async function load(nextAccount = accountId) {
-		if (!nextAccount) {
-			return;
+		setError(null);
+		try {
+			const response = await api.get<ReportResponse>('/reports/summary', {
+				params: {
+					...(nextAccount ? { accountId: nextAccount } : {}),
+					from,
+					to,
+					type: kind,
+					groupBy,
+				},
+			});
+			setReport(response.data);
+		} catch {
+			setError('Не удалось загрузить данные');
 		}
-		const response = await api.get<ReportResponse>('/reports/summary', {
-			params: { accountId: nextAccount, from, to, type: kind },
-		});
-		setReport(response.data);
 	}
+
+	useEffect(() => {
+		void load();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [accountId, kind, from, to, groupBy]);
 
 	const categories = (report?.categories ?? []).map((row) => ({
 		name: row.label,
 		value: Number(row.total),
+		categoryId: row.categoryId,
 	}));
 	const months = (report?.months ?? []).map((row) => ({
 		month: row.month,
@@ -84,10 +102,9 @@ export function ReportsPage() {
 						label="Счёт"
 						data={options}
 						value={accountId}
-						onChange={(value) => {
-							setAccountId(value);
-							void load(value);
-						}}
+						clearable
+						placeholder="Все счета"
+						onChange={setAccountId}
 						renderOption={renderAccountSelectOption}
 						searchable
 						w={280}
@@ -104,13 +121,44 @@ export function ReportsPage() {
 					/>
 					<input type="date" value={from} onChange={(event) => setFrom(event.currentTarget.value)} />
 					<input type="date" value={to} onChange={(event) => setTo(event.currentTarget.value)} />
-					<button type="button" onClick={() => void load()}>
-						Показать
-					</button>
+					<Select
+						label="Группировка"
+						data={[
+							{ value: 'month', label: 'Месяцы' },
+							{ value: 'day', label: 'Дни' },
+						]}
+						value={groupBy}
+						onChange={(value) => setGroupBy(value ?? 'month')}
+						w={140}
+					/>
+					<Button onClick={() => void load()}>Повторить</Button>
 				</Group>
+				{error ? (
+					<Alert color="red" title="Не удалось загрузить данные">
+						<Button variant="white" onClick={() => void load()}>Повторить</Button>
+					</Alert>
+				) : null}
+				{!error && categories.length === 0 ? <Text c="dimmed">Нет данных за период</Text> : null}
 				<ResponsiveContainer width="100%" height={240}>
 					<PieChart>
-						<Pie data={categories} dataKey="value" nameKey="name" outerRadius={80}>
+						<Pie
+							data={categories}
+							dataKey="value"
+							nameKey="name"
+							outerRadius={80}
+							onClick={(_, index) => {
+								const row = categories[index];
+								if (!row) {
+									return;
+								}
+								navigate('/transactions', {
+									state: {
+										categoryId: row.categoryId,
+										accountId: accountId ? Number(accountId) : undefined,
+									},
+								});
+							}}
+						>
 							{categories.map((row, index) => (
 								<Cell key={row.name} fill={COLORS[index % COLORS.length]} />
 							))}

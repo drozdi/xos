@@ -34,10 +34,13 @@ class BudgetController extends AbstractController
         $private = filter_var($request->query->get('private', false), FILTER_VALIDATE_BOOLEAN);
         $month = new \DateTime((string) $request->query->get('month', 'today'));
         $result = $this->budgets->read($account, $month, $private, $user);
+        $from = $this->budgets->monthStart($month);
+        $to = (clone $from)->modify('last day of this month')->setTime(23, 59, 59);
 
         return $this->json([
             'effectiveFrom' => $result['budget']?->getEffectiveFrom()->format('Y-m-d'),
             'items' => $result['items'],
+            'facts' => $this->budgets->facts($account, $from, $to),
         ]);
     }
 

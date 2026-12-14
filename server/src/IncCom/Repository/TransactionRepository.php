@@ -34,6 +34,35 @@ class TransactionRepository extends \AbstractRepository
         }
         unset($filters['owner'], $filters['author']);
 
+        if (array_key_exists('authorNot', $filters)) {
+            $excludedAuthor = (int) $filters['authorNot'];
+            unset($filters['authorNot']);
+            if ($excludedAuthor > 0) {
+                $query->andWhere($query->expr()->orX(
+                    $n.'.author IS NULL',
+                    $query->expr()->neq('IDENTITY('.$n.'.author)', ':txnAuthorNot'),
+                ));
+                $query->setParameter('txnAuthorNot', $excludedAuthor);
+            }
+        }
+
+        if (array_key_exists('q', $filters)) {
+            $search = mb_strtolower(trim((string) $filters['q']));
+            unset($filters['q']);
+            if ('' !== $search) {
+                $query->leftJoin($n.'.items', 'txnSearchItem');
+                $query->leftJoin('txnSearchItem.item', 'txnSearchProduct');
+                $query->andWhere($query->expr()->orX(
+                    'LOWER(COALESCE('.$n.'.comment, \'\')) LIKE :txnSearch',
+                    'LOWER(COALESCE('.$n.'.sellerName, \'\')) LIKE :txnSearch',
+                    'LOWER(COALESCE(txnSearchItem.name, \'\')) LIKE :txnSearch',
+                    'LOWER(COALESCE(txnSearchProduct.label, \'\')) LIKE :txnSearch',
+                ));
+                $query->setParameter('txnSearch', '%'.$search.'%');
+                $query->distinct();
+            }
+        }
+
         if (array_key_exists('account', $filters)) {
             $accountId = (int) $filters['account'];
             unset($filters['account']);
@@ -104,6 +133,65 @@ class TransactionRepository extends \AbstractRepository
         }
 
         return parent::filter($query, $filters, $n);
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     *
+     * @return list<array{currency: string, income: string, expense: string, net: string, transferIn: string, transferOut: string}>
+     */
+    public function summarize(array $filters): array
+    {
+        $idsQuery = $this->getQueryBuilder($filters, [], 0, 0, 'en');
+        $idsQuery->resetDQLPart('orderBy');
+        $idsQuery->select('DISTINCT en.id AS id');
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $idsQuery->getQuery()->getScalarResult());
+        if ($ids === []) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('txn')
+            ->select('account.currency AS currency')
+            ->addSelect('txn.type AS type')
+            ->addSelect('txn.amount AS amount')
+            ->addSelect('IDENTITY(txn.transfer) AS transferId')
+            ->innerJoin('txn.account', 'account')
+            ->andWhere('txn.id IN (:summaryIds)')
+            ->setParameter('summaryIds', $ids)
+            ->getQuery()
+            ->getArrayResult();
+
+        $buckets = [];
+        foreach ($rows as $row) {
+            $currency = (string) ($row['currency'] ?: 'RUB');
+            if (!isset($buckets[$currency])) {
+                $buckets[$currency] = [
+                    'currency' => $currency,
+                    'income' => '0.00',
+                    'expense' => '0.00',
+                    'net' => '0.00',
+                    'transferIn' => '0.00',
+                    'transferOut' => '0.00',
+                ];
+            }
+            $amount = number_format((float) $row['amount'], 2, '.', '');
+            $isTransfer = null !== $row['transferId'] && '' !== (string) $row['transferId'];
+            $type = $row['type'];
+            $typeValue = $type instanceof \BackedEnum ? $type->value : (string) $type;
+            if ($isTransfer) {
+                $key = 'income' === $typeValue ? 'transferIn' : 'transferOut';
+            } else {
+                $key = 'income' === $typeValue ? 'income' : 'expense';
+            }
+            $buckets[$currency][$key] = bcadd($buckets[$currency][$key], $amount, 2);
+        }
+
+        foreach ($buckets as &$bucket) {
+            $bucket['net'] = bcsub($bucket['income'], $bucket['expense'], 2);
+        }
+        unset($bucket);
+
+        return array_values($buckets);
     }
 
     public function save(Transaction $entity, bool $flush = false): void

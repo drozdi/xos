@@ -5,13 +5,12 @@ namespace IncCom\Service;
 use IncCom\Entity\Account;
 use IncCom\Entity\Category;
 use IncCom\Entity\Product;
-use IncCom\Entity\Tag;
 use IncCom\Entity\Transaction;
+use IncCom\Entity\TransactionItem;
 use IncCom\Entity\Transfer;
 use IncCom\Repository\AccountRepository;
 use IncCom\Repository\CategoryRepository;
 use IncCom\Repository\ProductRepository;
-use IncCom\Repository\TagRepository;
 use Main\Entity\User;
 use Main\Repository\UserRepository;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
@@ -94,11 +93,6 @@ class IncComManager extends \AbstractManager
         return $this->getEntityManager()->getRepository(Product::class);
     }
 
-    public function getTagRepository(): ?TagRepository
-    {
-        return $this->getEntityManager()->getRepository(Tag::class);
-    }
-
     /**
      * @param array<string, mixed> $data
      */
@@ -162,18 +156,59 @@ class IncComManager extends \AbstractManager
         );
     }
 
+    public function reassignAccountAuthor(Account $account, User $from, User $to): void
+    {
+        $this->getEntityManager()->createQuery(
+            'UPDATE '.Transaction::class.' operation SET operation.author = :master WHERE operation.account = :account AND operation.author = :author'
+        )->setParameter('master', $to)->setParameter('account', $account)->setParameter('author', $from)->execute();
+
+        $this->getEntityManager()->createQuery(
+            'UPDATE '.Transfer::class.' transfer SET transfer.author = :master WHERE transfer.author = :author AND (transfer.fromAccount = :account OR transfer.toAccount = :account)'
+        )->setParameter('master', $to)->setParameter('author', $from)->setParameter('account', $account)->execute();
+    }
+
     public function deleteAccountEntity(Account $account): void
     {
         $this->getDeletionGuardService()->assertAccountDeletable($account);
         $this->getAccountRepository()->remove($account, true);
     }
 
-    public function deleteCategoryEntity(Category $category): void
+    public function deleteCategoryEntity(Category $category, ?int $replaceWithId = null): void
     {
         if ($category->isDefault()) {
-            throw new \LogicException('Default category cannot be deleted.');
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_DEFAULT', 'Статью «Без категории» удалить нельзя.', status: 422);
         }
-        $this->getDeletionGuardService()->assertCategoryDeletable($category);
+        $children = (int) $this->getEntityManager()->createQueryBuilder()
+            ->select('COUNT(child.id)')
+            ->from(Category::class, 'child')
+            ->where('child.parent = :parent')
+            ->setParameter('parent', $category)
+            ->getQuery()
+            ->getSingleScalarResult();
+        if ($children > 0) {
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_HAS_CHILDREN', 'Сначала удалите вложенные статьи.', status: 422);
+        }
+        $usage = $this->getDeletionGuardService()->countCategoryUsage($category);
+        if ($usage > 0) {
+            if (null === $replaceWithId || $replaceWithId <= 0) {
+                throw new \IncCom\Exception\UserMessageException('CATEGORY_IN_USE', sprintf('Статья используется в %d операциях.', $usage), ['count' => $usage]);
+            }
+            $replacement = $this->getCategoryRepository()->find($replaceWithId);
+            if (
+                !$replacement instanceof Category
+                || $replacement->getId() === $category->getId()
+                || $replacement->getAccount()?->getId() !== $category->getAccount()?->getId()
+                || $replacement->getType() !== $category->getType()
+            ) {
+                throw new \IncCom\Exception\UserMessageException('REPLACE_INVALID', 'Выберите статью того же счёта и типа.', status: 422);
+            }
+            $this->getEntityManager()->createQuery(
+                'UPDATE '.TransactionItem::class.' item SET item.category = :replacement WHERE item.category = :source'
+            )->setParameter('replacement', $replacement)->setParameter('source', $category)->execute();
+            $this->getEntityManager()->createQuery(
+                'UPDATE '.\IncCom\Entity\AccountProduct::class.' link SET link.category = :replacement WHERE link.category = :source'
+            )->setParameter('replacement', $replacement)->setParameter('source', $category)->execute();
+        }
         $this->getCategoryRepository()->remove($category, true);
     }
 
@@ -181,12 +216,6 @@ class IncComManager extends \AbstractManager
     {
         $this->getDeletionGuardService()->assertItemDeletable($product);
         $this->getProductRepository()->remove($product, true);
-    }
-
-    public function deleteTagEntity(Tag $tag): void
-    {
-        $this->getDeletionGuardService()->assertItemCategoryDeletable($tag);
-        $this->getTagRepository()->remove($tag, true);
     }
 
     /**

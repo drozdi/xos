@@ -12,7 +12,8 @@ import type { ISettingAdapter } from './adapters/ISettingAdapter';
 let apiErrorToastShown = false;
 
 function apiSettingsEnabled(): boolean {
-	return import.meta.env.VITE_USE_API_SETTINGS === 'true';
+	const flag = import.meta.env.VITE_USE_API_SETTINGS;
+	return flag !== 'false' && flag !== '0';
 }
 
 export interface CreateSettingAdapterOptions {
@@ -75,8 +76,10 @@ export async function createSettingAdapter(
 	}
 
 	const api = new ApiAdapter();
-	const snapshot = options.preloadedSnapshot;
-	const hydrated = snapshot !== undefined;
+	const hydrated = options.preloadedSnapshot !== undefined;
+	const snapshot = hydrated
+		? await adoptLocalOpenApps(local, options.preloadedSnapshot!)
+		: undefined;
 
 	if (hydrated && snapshot) {
 		api.preload(snapshot.settings);
@@ -92,6 +95,32 @@ export async function createSettingAdapter(
 			showApiFallbackToast();
 		},
 	});
+}
+
+/** First login on this browser: server has no session yet, keep windows already stored locally. */
+async function adoptLocalOpenApps(
+	local: LocalStorageAdapter,
+	snapshot: DesktopStateSnapshot,
+): Promise<DesktopStateSnapshot> {
+	const knowsSession = snapshot.settings.some(
+		(item) => item.category === 'APP' && item.key === 'launchHistory',
+	);
+	if (knowsSession) {
+		return snapshot;
+	}
+	const history = await local.get('APP', 'launchHistory');
+	if (!Array.isArray(history) || history.length === 0) {
+		return snapshot;
+	}
+	const now = new Date().toISOString();
+	const extra: UserSettingDto[] = [
+		{ category: 'APP', key: 'launchHistory', value: history, updatedAt: now },
+	];
+	const windows = await local.getAll('WIN');
+	for (const [key, value] of Object.entries(windows)) {
+		extra.push({ category: 'WIN', key, value, updatedAt: now });
+	}
+	return { ...snapshot, settings: [...snapshot.settings, ...extra] };
 }
 
 export function resetSettingAdapterState(): void {

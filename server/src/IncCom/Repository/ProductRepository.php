@@ -24,22 +24,7 @@ class ProductRepository extends \AbstractRepository
 
     protected function filter($query, array $filters = [], string $n = 'en'): QueryBuilder
     {
-        unset($filters['user']);
-        $accountId = !empty($filters['account']) ? (int) $filters['account'] : 0;
-        $categoryId = !empty($filters['category']) ? (int) $filters['category'] : 0;
-        unset($filters['account'], $filters['category']);
-
-        if ($accountId > 0 || $categoryId > 0) {
-            $query->innerJoin(AccountProduct::class, 'accountProductLink', 'WITH', 'accountProductLink.product = '.$n);
-            if ($accountId > 0) {
-                $query->andWhere('IDENTITY(accountProductLink.account) = :productAccountId');
-                $query->setParameter('productAccountId', $accountId);
-            }
-            if ($categoryId > 0) {
-                $query->andWhere('IDENTITY(accountProductLink.category) = :productCategoryId');
-                $query->setParameter('productCategoryId', $categoryId);
-            }
-        }
+        unset($filters['user'], $filters['account'], $filters['category']);
 
         if (!empty($filters['search']) && is_string($filters['search'])) {
             $search = '%'.addcslashes($filters['search'], '%_').'%';

@@ -2,7 +2,6 @@
 
 namespace IncCom\Service;
 
-use AbstractRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use IncCom\DTO\PaginatedResponse;
@@ -14,17 +13,16 @@ class PaginationService
 {
     public const DEFAULT_SIZE = 15;
 
-    public const MAX_SIZE = 100;
+    public const MAX_SIZE = 2000;
 
     /**
      * Paginate a QueryBuilder or repository-backed query.
      *
-     * @param QueryBuilder|AbstractRepository $source
-     * @param array<string, mixed>            $filters Used when $source is a repository
-     * @param array<int, array{key: string, order: string}> $sort Used when $source is a repository
+     * @param array<string, mixed>                          $filters Used when $source is a repository
+     * @param array<int, array{key: string, order: string}> $sort    Used when $source is a repository
      */
     public function paginate(
-        QueryBuilder|AbstractRepository $source,
+        QueryBuilder|\AbstractRepository $source,
         int $page = 1,
         int $size = self::DEFAULT_SIZE,
         array $filters = [],

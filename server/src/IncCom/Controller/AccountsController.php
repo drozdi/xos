@@ -179,8 +179,9 @@ class AccountsController extends AbstractController
         $participant = $this->resolveParticipantUser($body);
         if ($participant === null) {
             return $this->json([
-                'error' => 'Validation failed',
-                'violations' => ['email' => 'User not found'],
+                'error' => 'User not found',
+                'code' => 'USER_NOT_FOUND',
+                'message' => 'Пользователь с таким email не найден.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -193,6 +194,8 @@ class AccountsController extends AbstractController
         if ($this->accountAccessService->isParticipant($account, $participant)) {
             return $this->json([
                 'error' => 'User is already a participant',
+                'code' => 'ALREADY_PARTICIPANT',
+                'message' => 'Этот пользователь уже участник счёта.',
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
@@ -210,7 +213,16 @@ class AccountsController extends AbstractController
         }
 
         $account = $this->findAccountOr404($id);
-        $this->denyAccessUnlessGranted(AccountVoter::MANAGE_USERS, $account);
+        $isSelf = $user->getId() === $userId;
+        if (!$isSelf) {
+            $this->denyAccessUnlessGranted(AccountVoter::MANAGE_USERS, $account);
+        } elseif (!$this->accountAccessService->isParticipant($account, $user) || $this->accountAccessService->isMaster($account, $user)) {
+            return $this->json([
+                'error' => 'Forbidden',
+                'code' => 'NOT_PARTICIPANT',
+                'message' => 'Покинуть счёт может только участник.',
+            ], Response::HTTP_FORBIDDEN);
+        }
 
         $participant = $this->userRepository->find($userId);
         if ($participant === null) {
@@ -234,6 +246,10 @@ class AccountsController extends AbstractController
             return $this->json(['error' => 'User is not a participant'], Response::HTTP_NOT_FOUND);
         }
 
+        $master = $account->getOwner();
+        if ($master instanceof User) {
+            $this->incComManager->reassignAccountAuthor($account, $existing, $master);
+        }
         $account->removeUser($existing);
         $this->accountRepository->save($account, true);
 
@@ -304,19 +320,17 @@ class AccountsController extends AbstractController
             'balance' => $account->getBalance(),
             'masterId' => $master?->getId(),
             'isMaster' => $isMaster,
+            'role' => $isMaster ? 'master' : 'participant',
             'createdAt' => $this->formatDateTime($account->getCreatedAt()),
             'updatedAt' => $this->formatDateTime($account->getXTimestamp()),
-        ];
-
-        if ($isMaster) {
-            $result['participants'] = array_map(
+            'ownerId' => $master?->getId(),
+            'owner' => $this->formatUserDisplayName($master),
+            'users' => array_map(
                 fn (User $u) => $this->mapParticipant($u),
                 $account->getUsers()->toArray(),
-            );
-        } else {
-            $result['ownerId'] = $master?->getId();
-            $result['owner'] = $this->formatUserDisplayName($master);
-        }
+            ),
+        ];
+        $result['participants'] = $result['users'];
 
         return $result;
     }

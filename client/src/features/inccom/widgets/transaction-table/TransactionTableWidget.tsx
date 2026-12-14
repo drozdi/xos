@@ -24,6 +24,7 @@ import {
 	Box,
 	Center,
 	Collapse,
+	Button,
 	Group,
 	Loader,
 	Paper,
@@ -42,6 +43,8 @@ interface TransactionTableWidgetProps {
 	accountId?: number;
 	filters?: Omit<ITransactionFilters, 'accountId'>;
 	view?: 'goods' | 'categories';
+	hasFilters?: boolean;
+	onReset?: () => void;
 }
 
 interface JournalAccount {
@@ -407,7 +410,9 @@ function TransactionJournalRow({
 			}).filter(Boolean),
 		)].join(', ')
 		: '';
-	const title = grouped || comment || categoryLabel || kindTitle;
+	const title = [grouped || comment || categoryLabel || kindTitle, transaction.sellerName]
+		.filter(Boolean)
+		.join(' · ');
 	const subtitle = [
 		comment && categoryLabel ? categoryLabel : null,
 		accountLabel ?? null,
@@ -533,12 +538,15 @@ export function TransactionTableWidget({
 	accountId,
 	filters = {},
 	view = 'goods',
+	hasFilters = false,
+	onReset,
 }: TransactionTableWidgetProps) {
 	const hasAccount = accountId !== undefined && accountId > 0;
+	const [pageSize, setPageSize] = useState(50);
 	const { data: accountsData, isLoading: accountsLoading } = useAccountsQuery();
 	const listParams = {
 		...(hasAccount ? { accountId } : {}),
-		limit: 100,
+		limit: pageSize,
 		offset: 0,
 		...filters,
 	};
@@ -552,7 +560,7 @@ export function TransactionTableWidget({
 	const { userData } = useStoreUserProfile();
 	const accountTypes = useEnumsTypeAccount();
 	const { data: categoriesData } = useTransactionCategoriesQuery(
-		{ accountId: hasAccount ? accountId : 0, limit: 100, offset: 0 },
+		{ accountId: hasAccount ? accountId : 0, limit: 2000, offset: 0 },
 		{ enabled: hasAccount },
 	);
 
@@ -627,17 +635,40 @@ export function TransactionTableWidget({
 	}
 
 	if (dayGroups.length === 0) {
+		const narrowed = Boolean(filters.q || filters.author || filters.category || filters.kind);
+		const period = Boolean(filters.dateFrom || filters.dateTo);
 		return (
 			<Stack align="flex-start" gap="xs">
-				<Text c="dimmed">В этом периоде операций нет</Text>
-				<Anchor component={Link} to="/transactions/new?type=expense">
-					Добавить расход
-				</Anchor>
+				<Text c="dimmed">
+					{narrowed ? 'Ничего не найдено' : period ? 'В этом периоде операций нет' : 'Операций пока нет'}
+				</Text>
+				{hasFilters && onReset ? (
+					<Button variant="subtle" onClick={onReset}>
+						Сбросить фильтры
+					</Button>
+				) : (
+					<Anchor component={Link} to="/transactions/new?type=expense">
+						Добавить расход
+					</Anchor>
+				)}
 			</Stack>
 		);
 	}
 
+	const totals = result.data?.totals?.byCurrency ?? [];
+	const totalCount = result.data?.totalItems ?? transactions.length;
+
 	return (
+		<Stack gap="sm">
+			{totals.length > 0 ? (
+				<Group gap="md">
+					{totals.map((row) => (
+						<Text key={row.currency} size="sm">
+							{row.currency}: доход {row.income}, расход {row.expense}, переводы {row.transferIn}/{row.transferOut}
+						</Text>
+					))}
+				</Group>
+			) : null}
 		<Paper radius="md" withBorder>
 			<Stack gap={0}>
 				{dayGroups.map((group) => {
@@ -730,5 +761,11 @@ export function TransactionTableWidget({
 				})}
 			</Stack>
 		</Paper>
+			{transactions.length < totalCount ? (
+				<Button variant="default" onClick={() => setPageSize((size) => size + 50)}>
+					Показать ещё
+				</Button>
+			) : null}
+		</Stack>
 	);
 }

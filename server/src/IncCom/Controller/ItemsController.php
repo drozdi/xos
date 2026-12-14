@@ -5,7 +5,6 @@ namespace IncCom\Controller;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use IncCom\Entity\Product;
 use IncCom\Repository\ProductRepository;
-use IncCom\Repository\TagRepository;
 use IncCom\Security\Voter\ItemVoter;
 use IncCom\Service\IncComManager;
 use IncCom\Service\PaginationService;
@@ -22,8 +21,6 @@ class ItemsController extends AbstractController
 {
     public function __construct(
         private readonly ProductRepository $productRepository,
-
-        private readonly TagRepository $tagRepository,
 
         private readonly PaginationService $paginationService,
 
@@ -67,18 +64,8 @@ class ItemsController extends AbstractController
             $filters,
         );
 
-        $productIds = [];
-        foreach ($paginated->items as $product) {
-            if ($product instanceof Product && $product->getId() !== null) {
-                $productIds[] = $product->getId();
-            }
-        }
-        $categories = $accountId > 0
-            ? $this->productRepository->categoriesForAccount($accountId, $productIds)
-            : [];
-
         $items = array_map(
-            fn (Product $product) => $this->mapProduct($product, $categories[$product->getId()] ?? null),
+            fn (Product $product) => $this->mapProduct($product),
             $paginated->items,
         );
 

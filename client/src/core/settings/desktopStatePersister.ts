@@ -22,7 +22,8 @@ const MANAGED_SETTING_CATEGORIES: SettingCategory[] = ['USER', 'APP', 'WIN'];
 let saveErrorToastShown = false;
 
 function apiSettingsEnabled(): boolean {
-	return import.meta.env.VITE_USE_API_SETTINGS === 'true';
+	const flag = import.meta.env.VITE_USE_API_SETTINGS;
+	return flag !== 'false' && flag !== '0';
 }
 
 export function isDesktopStateSyncEnabled(): boolean {

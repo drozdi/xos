@@ -126,11 +126,11 @@ export function CategoryList({
 	const updateMutation = useTransactionCategoryUpdate();
 
 	const categories = useMemo(() => {
-		const items = (data?.items ?? []).filter(
-			(category) => category.type === type && !category.isDefault,
-		);
+		const items = (data?.items ?? []).filter((category) => category.type === type);
+		const defaults = items.filter((category) => category.isDefault);
+		const custom = items.filter((category) => !category.isDefault);
 		const byParent = new Map<number | null, ICategory[]>();
-		for (const category of items) {
+		for (const category of custom) {
 			const parentId = category.parentId ?? null;
 			const list = byParent.get(parentId) ?? [];
 			list.push(category);
@@ -152,15 +152,21 @@ export function CategoryList({
 			}
 		}
 		walk(null, 0);
-		for (const category of items) {
+		for (const category of custom) {
 			if (!seen.has(category.id)) {
 				ordered.push({ category, depth: 0 });
 			}
 		}
-		return ordered;
+		return [
+			...defaults.map((category) => ({ category, depth: 0 })),
+			...ordered,
+		];
 	}, [data?.items, type]);
 
 	function canReorderCategory(category: ICategory): boolean {
+		if (category.isDefault) {
+			return false;
+		}
 		if (account?.isMaster) {
 			return true;
 		}

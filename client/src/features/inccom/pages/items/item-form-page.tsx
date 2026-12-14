@@ -29,7 +29,6 @@ export function ItemFormPage() {
 			name: defaultItem.name,
 			description: defaultItem.description ?? '',
 			unit: defaultItem.unit ?? '',
-			categoryIds: [] as string[],
 		},
 		validate: {
 			name: isNotEmpty('Введите название'),
@@ -42,7 +41,6 @@ export function ItemFormPage() {
 				name: item.name,
 				description: item.description ?? '',
 				unit: item.unit ?? '',
-				categoryIds: item.categoryIds.map(String),
 			});
 		}
 	}, [item, isEdit]);
@@ -52,7 +50,6 @@ export function ItemFormPage() {
 			name: values.name,
 			description: values.description || null,
 			unit: values.unit || null,
-			categoryIds: values.categoryIds.map(Number),
 		};
 
 		if (isEdit && itemId) {

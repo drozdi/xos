@@ -67,12 +67,12 @@ export const useStoreCategories = create<IStoreCategory>((set, get) => ({
 			.fetchQuery({
 				queryKey: [
 					'categories',
-					{ accountId: account_id, limit: 100, offset: 0 },
+					{ accountId: account_id, limit: 2000, offset: 0 },
 				],
 				queryFn: async () =>
 					await requestCategoryList({
 						accountId: account_id,
-						limit: 100,
+						limit: 2000,
 						offset: 0,
 					}),
 			})

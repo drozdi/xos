@@ -48,7 +48,7 @@ export function CategoryCopyModal({
 	const sourceId = sourceAccountId ? Number(sourceAccountId) : 0;
 
 	const { data: categoriesData } = useTransactionCategoriesQuery(
-		{ accountId: sourceId, limit: 100, offset: 0 },
+		{ accountId: sourceId, limit: 2000, offset: 0 },
 		{ enabled: sourceId > 0 },
 	);
 

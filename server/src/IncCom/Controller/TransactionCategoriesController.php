@@ -163,6 +163,34 @@ class TransactionCategoriesController extends AbstractController
         ]);
     }
 
+    #[Route('/recent', name: 'recent', methods: ['GET'])]
+    public function recent(int $accountId, Request $request, #[CurrentUser] ?User $user): JsonResponse
+    {
+        if (!$user instanceof User) {
+            return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
+        }
+        $account = $this->findAccountOr404($accountId);
+        $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+        $type = (string) $request->query->get('type', 'expense');
+        $rows = $this->incComManager->getEntityManager()->createQueryBuilder()
+            ->select('c.id AS id', 'c.label AS label', 'MAX(t.date) AS lastDate')
+            ->from(\IncCom\Entity\TransactionItem::class, 'item')
+            ->join('item.transaction', 't')
+            ->join('item.category', 'c')
+            ->where('t.account = :account')
+            ->andWhere('c.type = :type')
+            ->andWhere('c.isDefault = false')
+            ->groupBy('c.id', 'c.label')
+            ->orderBy('lastDate', 'DESC')
+            ->setMaxResults(5)
+            ->setParameter('account', $account)
+            ->setParameter('type', $type)
+            ->getQuery()
+            ->getArrayResult();
+
+        return $this->json(['items' => $rows]);
+    }
+
     #[Route('/{id}', name: 'update', methods: ['PUT', 'PATCH'], requirements: ['id' => '\d+'])]
     public function update(int $accountId, int $id, Request $request, #[CurrentUser] ?User $user): JsonResponse
     {
@@ -189,7 +217,7 @@ class TransactionCategoriesController extends AbstractController
     }
 
     #[Route('/{id}', name: 'delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
-    public function remove(int $accountId, int $id, #[CurrentUser] ?User $user): JsonResponse
+    public function remove(int $accountId, int $id, Request $request, #[CurrentUser] ?User $user): JsonResponse
     {
         if ($user === null) {
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
@@ -199,7 +227,11 @@ class TransactionCategoriesController extends AbstractController
         $this->denyAccessUnlessGranted(TransactionCategoryVoter::DELETE, $category);
 
         try {
-            $this->incComManager->deleteCategoryEntity($category);
+            $replaceWith = $request->query->get('replaceWith');
+            $this->incComManager->deleteCategoryEntity(
+                $category,
+                null !== $replaceWith && '' !== $replaceWith ? (int) $replaceWith : null,
+            );
         } catch (\LogicException $e) {
             return $this->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

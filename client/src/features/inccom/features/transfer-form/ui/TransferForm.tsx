@@ -1,6 +1,7 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
 	useTransferCreate,
+	useTransferDelete,
 	useTransferQuery,
 	useTransferUpdate,
 	type ITransfer,
@@ -11,6 +12,7 @@ import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-cate
 import { Template } from '@inccom/layouts';
 import { useSearchParams } from 'react-router-dom';
 import { notification } from '@inccom/shared/notification';
+import { notifications } from '@mantine/notifications';
 import {
 	AccountColorDot,
 	buildAccountSelectOptions,
@@ -100,6 +102,7 @@ export function TransferForm({
 	const accountTypes = useEnumsTypeAccount();
 	const { data: transferData } = useTransferQuery(id);
 	const createMutation = useTransferCreate();
+	const deleteMutation = useTransferDelete();
 	const updateMutation = useTransferUpdate();
 
 	const accounts = accountsData?.items ?? [];
@@ -109,12 +112,12 @@ export function TransferForm({
 	const toAccountIdNum = toAccountId ? Number(toAccountId) : 0;
 	const { data: fromCategoriesData, isFetching: isFromCategoriesFetching } =
 		useTransactionCategoriesQuery(
-			{ accountId: fromAccountIdNum, limit: 100, offset: 0 },
+			{ accountId: fromAccountIdNum, limit: 2000, offset: 0 },
 			{ enabled: fromAccountIdNum > 0 },
 		);
 	const { data: toCategoriesData, isFetching: isToCategoriesFetching } =
 		useTransactionCategoriesQuery(
-			{ accountId: toAccountIdNum, limit: 100, offset: 0 },
+			{ accountId: toAccountIdNum, limit: 2000, offset: 0 },
 			{ enabled: toAccountIdNum > 0 },
 		);
 
@@ -315,7 +318,18 @@ export function TransferForm({
 				? await updateMutation.mutateAsync({ id, ...payload })
 				: await createMutation.mutateAsync(payload);
 
-			notification.success(id ? 'Перевод обновлён' : 'Перевод создан');
+			if (id) {
+				notification.success('Перевод обновлён');
+			} else if (result.id) {
+				notifications.show({
+					title: 'Перевод сохранён',
+					message: 'Отменить',
+					color: 'green',
+					onClick: () => {
+						void deleteMutation.mutateAsync(result.id);
+					},
+				});
+			}
 			onSuccess?.(result);
 		} catch (e: unknown) {
 			const error = getErrorMessage(e, 'Не удалось сохранить перевод');

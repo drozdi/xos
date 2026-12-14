@@ -32,14 +32,25 @@ class ReportsController extends AbstractController
         if (!$user instanceof User) {
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
-        $account = $this->accounts->find((int) $request->query->get('accountId'));
-        if (!$account instanceof Account) {
-            return $this->json(['error' => 'Account not found'], Response::HTTP_NOT_FOUND);
+        $accountId = (int) $request->query->get('accountId', 0);
+        $accountIds = [];
+        if ($accountId > 0) {
+            $account = $this->accounts->find($accountId);
+            if (!$account instanceof Account) {
+                return $this->json(['error' => 'Account not found'], Response::HTTP_NOT_FOUND);
+            }
+            $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+            $accountIds = [$account->getId()];
+        } else {
+            $accountIds = $this->accounts->findAccessibleIds($user->getId());
         }
-        $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+        if ($accountIds === []) {
+            return $this->json(['categories' => [], 'months' => [], 'plan' => []]);
+        }
         $from = new \DateTime((string) $request->query->get('from', 'first day of this month'));
         $to = new \DateTime((string) $request->query->get('to', 'today'));
         $type = (string) $request->query->get('type', 'expense');
+        $groupBy = (string) $request->query->get('groupBy', 'month');
 
         $rows = $this->entityManager->createQueryBuilder()
             ->select('c.id AS categoryId', 'c.label AS label', 'p.id AS parentId', 'SUM(i.sum) AS total')
@@ -47,13 +58,13 @@ class ReportsController extends AbstractController
             ->join('i.transaction', 't')
             ->join('i.category', 'c')
             ->leftJoin('c.parent', 'p')
-            ->where('t.account = :account')
+            ->where('IDENTITY(t.account) IN (:accounts)')
             ->andWhere('t.type = :type')
             ->andWhere('t.transfer IS NULL')
             ->andWhere('t.date >= :from')
             ->andWhere('t.date <= :to')
             ->groupBy('c.id', 'c.label', 'p.id')
-            ->setParameter('account', $account)
+            ->setParameter('accounts', $accountIds)
             ->setParameter('type', $type)
             ->setParameter('from', $from)
             ->setParameter('to', $to->setTime(23, 59, 59))
@@ -64,12 +75,12 @@ class ReportsController extends AbstractController
             ->select('t.date AS date', 'i.sum AS total')
             ->from(TransactionItem::class, 'i')
             ->join('i.transaction', 't')
-            ->where('t.account = :account')
+            ->where('IDENTITY(t.account) IN (:accounts)')
             ->andWhere('t.type = :type')
             ->andWhere('t.transfer IS NULL')
             ->andWhere('t.date >= :from')
             ->andWhere('t.date <= :to')
-            ->setParameter('account', $account)
+            ->setParameter('accounts', $accountIds)
             ->setParameter('type', $type)
             ->setParameter('from', $from)
             ->setParameter('to', $to)
@@ -77,7 +88,8 @@ class ReportsController extends AbstractController
             ->getArrayResult();
         $bucket = [];
         foreach ($rawMonths as $row) {
-            $date = $row['date'] instanceof \DateTimeInterface ? $row['date']->format('Y-m') : substr((string) $row['date'], 0, 7);
+            $format = 'day' === $groupBy ? 'Y-m-d' : 'Y-m';
+            $date = $row['date'] instanceof \DateTimeInterface ? $row['date']->format($format) : substr((string) $row['date'], 0, strlen($format));
             $bucket[$date] = ($bucket[$date] ?? 0) + (float) $row['total'];
         }
         $months = [];
@@ -85,7 +97,9 @@ class ReportsController extends AbstractController
             $months[] = ['month' => $month, 'total' => number_format($total, 2, '.', '')];
         }
 
-        $plan = $this->budgets->read($account, $from, false, $user);
+        $plan = isset($account) && $account instanceof Account
+            ? $this->budgets->read($account, $from, false, $user)
+            : ['items' => []];
 
         return $this->json([
             'categories' => $rows,

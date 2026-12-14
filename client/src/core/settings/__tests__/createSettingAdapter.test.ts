@@ -230,6 +230,37 @@ describe('createSettingAdapter hydrate', () => {
 		expect(localStorage.getItem('xos.explorer.lastPath')).toBe(JSON.stringify({ path: 'home://Docs/' }));
 	});
 
+	it('keeps local open apps when the server has no launch history yet', async () => {
+		const history = [{ appId: 'inccom', instanceKey: 'default', launchedAt: 5 }];
+		const geometry = {
+			position: { x: 12, y: 24, width: 800, height: 600 },
+			state: { minimized: false, maximized: false },
+			wmGroup: 'default',
+			wmSort: 0,
+			title: 'Доходы и расходы',
+		};
+		localStorage.setItem(
+			`${SETTINGS_STORAGE_PREFIX}.APP.launchHistory`,
+			JSON.stringify(history),
+		);
+		localStorage.setItem(
+			`${SETTINGS_STORAGE_PREFIX}.WIN.inccom/inccom__default`,
+			JSON.stringify(geometry),
+		);
+		localStorage.setItem(
+			`${SETTINGS_STORAGE_PREFIX}.USER.theme`,
+			JSON.stringify('guest'),
+		);
+
+		const adapter = await createSettingAdapter({
+			preloadedSnapshot: { settings: [], explorerLastPath: null },
+		});
+
+		await expect(adapter.get('APP', 'launchHistory')).resolves.toEqual(history);
+		await expect(adapter.get('WIN', 'inccom/inccom__default')).resolves.toEqual(geometry);
+		await expect(adapter.get('USER', 'theme')).resolves.toBeUndefined();
+	});
+
 	it('empty successful preload still clears orphan local keys', async () => {
 		localStorage.setItem(
 			`${SETTINGS_STORAGE_PREFIX}.USER.theme`,

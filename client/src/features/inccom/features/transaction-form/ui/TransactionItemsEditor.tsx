@@ -1,6 +1,6 @@
 ﻿import { useItemsQuery } from '@inccom/entities/item';
-import { api } from '@inccom/shared/api';
 import type { ITransactionCreateItem } from '@inccom/entities/transaction';
+import { uniqueByValue } from '@inccom/shared/lib/unique-by-value';
 import { formatBalance } from '@inccom/shared/utils/number-format';
 import {
 	ActionIcon,
@@ -21,6 +21,8 @@ import { FiPlus, FiTrash2 } from 'react-icons/fi';
 interface CategoryOption {
 	value: string;
 	label: string;
+	keywords?: string | null;
+	isDefault?: boolean;
 }
 
 interface TransactionItemsEditorProps {
@@ -60,26 +62,53 @@ function catalogLabel(item: { name: string; unit: string | null }): string {
 	return item.unit ? `${item.name} (${item.unit})` : item.name;
 }
 
+function keywordsOf(category: CategoryOption | undefined): string[] {
+	return (category?.keywords ?? '')
+		.split(/[,;\n]+/)
+		.map((part) => part.trim().toLowerCase())
+		.filter(Boolean);
+}
+
+function matchesArticle(name: string, category: CategoryOption | undefined): boolean {
+	const keywords = keywordsOf(category);
+	if (!keywords.length) {
+		return true;
+	}
+	const haystack = name.toLowerCase();
+	return keywords.some((keyword) => haystack.includes(keyword));
+}
 function draftName(item: ITransactionCreateItem): string {
 	return item.itemName?.trim() || item.name?.trim() || '';
 }
 
-async function suggestCategory(
-	accountId: number | undefined,
+function pickCategory(
 	name: string,
-	onUpdate: (patch: Partial<ITransactionCreateItem>) => void,
-) {
-	const productName = name.replace(/\s*\([^)]*\)\s*$/, '').trim();
-	if (!accountId || !productName) {
-		return;
+	categories: CategoryOption[],
+	currentCategoryId: number | undefined,
+): number | undefined {
+	if (currentCategoryId) {
+		return currentCategoryId;
 	}
-	const response = await api.get<{ categoryId: number }>(
-		`/accounts/${accountId}/categories/suggest`,
-		{ params: { name: productName } },
-	);
-	if (response.data.categoryId > 0) {
-		onUpdate({ categoryId: response.data.categoryId });
+	const productName = name.replace(/\s*\([^)]*\)\s*$/, '').trim().toLowerCase();
+	if (!productName) {
+		return undefined;
 	}
+	let best: CategoryOption | undefined;
+	let bestLength = 0;
+	for (const category of categories) {
+		if (category.isDefault) {
+			continue;
+		}
+		for (const keyword of keywordsOf(category)) {
+			if (productName.includes(keyword) && keyword.length > bestLength) {
+				best = category;
+				bestLength = keyword.length;
+			}
+		}
+	}
+	const fallback = categories.find((category) => category.isDefault);
+	const value = Number((best ?? fallback)?.value ?? 0);
+	return value > 0 ? value : undefined;
 }
 
 function TransactionItemRow({
@@ -97,21 +126,27 @@ function TransactionItemRow({
 		() => ({
 			limit: 100,
 			offset: 0,
-			...(accountId ? { account: accountId } : {}),
-			...(item.categoryId ? { category: item.categoryId } : {}),
 			...(trimmedSearch ? { search: trimmedSearch } : {}),
 		}),
-		[accountId, item.categoryId, trimmedSearch],
+		[trimmedSearch],
 	);
 	const { data: itemsData } = useItemsQuery(listParams, {
 		placeholderData: keepPreviousData,
 	});
 
 	const itemOptions = useMemo(() => {
-		const options = (itemsData?.items ?? []).map((catalogItem) => ({
-			value: String(catalogItem.id),
-			label: catalogLabel(catalogItem),
-		}));
+		const category = categories.find((option) => option.value === String(item.categoryId ?? ''));
+		const seen = new Set<string>();
+		const options = (itemsData?.items ?? [])
+			.filter((catalogItem) => !category || matchesArticle(catalogItem.name, category))
+			.flatMap((catalogItem) => {
+				const value = String(catalogItem.id);
+				if (seen.has(value)) {
+					return [];
+				}
+				seen.add(value);
+				return [{ value, label: catalogLabel(catalogItem) }];
+			});
 		const pendingName = draftName(item);
 		if (!item.itemId && pendingName) {
 			options.unshift({ value: `name:${pendingName}`, label: `${pendingName} (новый)` });
@@ -119,8 +154,8 @@ function TransactionItemRow({
 		if (item.itemId && item.itemName && !options.some((option) => option.value === String(item.itemId))) {
 			options.push({ value: String(item.itemId), label: item.itemName });
 		}
-		return options;
-	}, [itemsData?.items, item]);
+		return uniqueByValue(options);
+	}, [categories, itemsData?.items, item]);
 
 	const selectedLabel = item.itemId
 		? (itemOptions.find((option) => option.value === String(item.itemId))?.label ??
@@ -144,7 +179,7 @@ function TransactionItemRow({
 		>
 			<Select
 				label="Статья"
-				data={categories}
+				data={uniqueByValue(categories)}
 				value={item.categoryId ? String(item.categoryId) : null}
 				onChange={(value) => {
 					const category = categories.find((option) => option.value === value);
@@ -180,8 +215,12 @@ function TransactionItemRow({
 						}
 						if (value.startsWith('name:')) {
 							const name = value.slice(5);
-							onUpdate({ itemId: 0, name, itemName: name });
-							void suggestCategory(accountId, name, onUpdate);
+							onUpdate({
+								itemId: 0,
+								name,
+								itemName: name,
+								categoryId: pickCategory(name, categories, item.categoryId),
+							});
 							return;
 						}
 						const name = option?.label ?? item.itemName ?? '';
@@ -189,8 +228,8 @@ function TransactionItemRow({
 							itemId: Number(value),
 							name,
 							itemName: name,
+							categoryId: pickCategory(name, categories, item.categoryId),
 						});
-						void suggestCategory(accountId, name, onUpdate);
 					}}
 					onSearchChange={handleSearchChange}
 					clearable

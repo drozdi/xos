@@ -1,46 +1,43 @@
-﻿import { useEnumsTypeCategory } from '@inccom/entities/transaction-category';
-import { CategotyAdd } from '@inccom/features/category/add';
+﻿import { CategotyAdd } from '@inccom/features/category/add';
 import { CategoryList } from '@inccom/features/category/list';
+import { CategoryCopyModal } from '@inccom/features/category-copy';
 import { Template } from '@inccom/layouts';
-import { SegmentedControl } from '@mantine/core';
-import { useMemo, useState } from 'react';
+import { Button, SimpleGrid, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 
-const shortLabels: Record<string, string> = {
-	expense: 'Расход',
-	income: 'Доход',
-};
-
-export function CategoriesPage() {
-	const { id } = useParams();
-	const enumsTypeCategory = useEnumsTypeCategory();
-	const data = useMemo(
-		() =>
-			enumsTypeCategory.dataSelect
-				.filter((item) => !item.disabled)
-				.map((item) => ({
-					...item,
-					label: shortLabels[item.value] ?? item.label,
-				})),
-		[enumsTypeCategory.dataSelect],
+function ArticleTree({ accountId, type, title }: { accountId: number; type: string; title: string }) {
+	return (
+		<Stack gap="xs">
+			<Text fw={600}>{title}</Text>
+			<CategotyAdd account_id={accountId} type={type} />
+			<CategoryList account_id={accountId} type={type} />
+		</Stack>
 	);
-	const [type, setType] = useState<string>(data[0]?.value as string);
+}
+
+export function CategoriesPage({ embedded = false }: { embedded?: boolean }) {
+	const { id } = useParams();
+	const accountId = Number(id);
+	const [copyOpen, setCopyOpen] = useState(false);
 
 	return (
 		<>
-			<Template.Title>Статьи</Template.Title>
-			<Template slot="header">
-				<SegmentedControl
-					size="xs"
-					radius="xl"
-					color={type === 'income' ? 'teal' : 'red'}
-					data={data}
-					value={type}
-					onChange={setType}
-				/>
-			</Template>
-			<CategotyAdd mt="md" account_id={Number(id)} type={type} />
-			<CategoryList mt="md" account_id={Number(id)} type={type} />
+			{embedded ? null : <Template.Title>Статьи</Template.Title>}
+			<Stack gap="md">
+				<Button variant="default" w="fit-content" onClick={() => setCopyOpen(true)}>
+					Копировать на другой счёт
+				</Button>
+				<SimpleGrid cols={{ base: 1, sm: 2 }}>
+					<ArticleTree accountId={accountId} type="expense" title="Расход" />
+					<ArticleTree accountId={accountId} type="income" title="Доход" />
+				</SimpleGrid>
+			</Stack>
+			<CategoryCopyModal
+				opened={copyOpen}
+				onClose={() => setCopyOpen(false)}
+				defaultSourceAccountId={accountId}
+			/>
 		</>
 	);
 }

@@ -7,6 +7,7 @@ use IncCom\Entity\Account;
 use IncCom\Entity\Budget;
 use IncCom\Entity\BudgetItem;
 use IncCom\Entity\Category;
+use IncCom\Entity\TransactionItem;
 use IncCom\Repository\CategoryRepository;
 use Main\Entity\User;
 
@@ -19,7 +20,7 @@ final class BudgetService
     }
 
     /**
-     * @return array{budget: Budget|null, items: list<array{categoryId: int, plannedSum: string}>}
+     * @return array{budget: Budget|null, items: list<array{categoryId: int, plannedSum: string, label: string}>}
      */
     public function read(Account $account, \DateTimeInterface $month, bool $private, ?User $owner): array
     {
@@ -89,6 +90,58 @@ final class BudgetService
         return $budget;
     }
 
+    /**
+     * @return list<array{categoryId: int, label: string, fact: string}>
+     */
+    public function facts(Account $account, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('c.id AS categoryId', 'SUM(i.sum) AS fact')
+            ->from(TransactionItem::class, 'i')
+            ->join('i.transaction', 't')
+            ->join('i.category', 'c')
+            ->where('t.account = :account')
+            ->andWhere('t.type = :type')
+            ->andWhere('t.transfer IS NULL')
+            ->andWhere('t.date >= :from AND t.date <= :to')
+            ->groupBy('c.id')
+            ->setParameter('account', $account)
+            ->setParameter('type', 'expense')
+            ->setParameter('from', $from)
+            ->setParameter('to', $to)
+            ->getQuery()
+            ->getArrayResult();
+        $categories = $this->categories->findBy(['account' => $account, 'type' => 'expense']);
+        $byId = [];
+        foreach ($categories as $category) {
+            $byId[(int) $category->getId()] = $category;
+        }
+        $sums = [];
+        foreach ($rows as $row) {
+            $id = (int) $row['categoryId'];
+            $guard = 0;
+            while (isset($byId[$id]) && $byId[$id]->getParent() instanceof Category && $guard < 30) {
+                $parent = $byId[$id]->getParent();
+                $id = (int) $parent->getId();
+                ++$guard;
+            }
+            if (!isset($byId[$id]) || $byId[$id]->getParent() instanceof Category) {
+                continue;
+            }
+            $sums[$id] = ($sums[$id] ?? 0) + (float) $row['fact'];
+        }
+        $result = [];
+        foreach ($sums as $id => $fact) {
+            $result[] = [
+                'categoryId' => $id,
+                'label' => $byId[$id]->getLabel(),
+                'fact' => number_format($fact, 2, '.', ''),
+            ];
+        }
+
+        return $result;
+    }
+
     public function monthStart(\DateTimeInterface $date): \DateTime
     {
         return new \DateTime($date->format('Y-m-01'));
@@ -129,7 +182,7 @@ final class BudgetService
     }
 
     /**
-     * @return list<array{categoryId: int, plannedSum: string}>
+     * @return list<array{categoryId: int, plannedSum: string, label: string}>
      */
     private function serializeItems(Budget $budget): array
     {
@@ -137,6 +190,7 @@ final class BudgetService
         foreach ($budget->getItems() as $item) {
             $items[] = [
                 'categoryId' => (int) $item->getCategory()->getId(),
+                'label' => $item->getCategory()->getLabel(),
                 'plannedSum' => $item->getPlannedSum(),
             ];
         }

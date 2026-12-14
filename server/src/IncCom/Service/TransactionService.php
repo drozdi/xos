@@ -194,12 +194,7 @@ class TransactionService
             $transaction->setComment($data['comment']);
         }
 
-        if (array_key_exists('deviceId', $data) || array_key_exists('device_id', $data)) {
-            $raw = array_key_exists('deviceId', $data) ? $data['deviceId'] : $data['device_id'];
-            $transaction->setDeviceId(
-                null !== $raw && '' !== $raw && (int) $raw > 0 ? (int) $raw : null,
-            );
-        }
+        unset($data['deviceId'], $data['device_id']);
 
         if (array_key_exists('mcc', $data)) {
             $transaction->setMcc($data['mcc']);
@@ -285,9 +280,6 @@ class TransactionService
                 $product = $this->resolveProduct($productRef);
             }
             $category = $this->resolveLineCategory($transaction, $itemData, $name, $product);
-            if ($product instanceof Product && 'expense' === $transaction->getType()->value) {
-                $this->categoryCatalog->assign($transaction->getAccount(), $product, $category);
-            }
             $transactionItem->setTransaction($transaction);
             $transactionItem->setCategory($category);
             $transactionItem->setName('' !== $name ? $name : $category->getLabel());
@@ -380,11 +372,7 @@ class TransactionService
             }
         }
 
-        if ('expense' === $transaction->getType()->value) {
-            return $this->categoryCatalog->suggest($transaction->getAccount(), '' !== $name ? $name : ($product?->getName() ?? ''));
-        }
-
-        return $this->categoryCatalog->match($transaction->getAccount(), $transaction->getType()->value, $name);
+        return $this->categoryCatalog->defaultFor($transaction->getAccount(), $transaction->getType()->value);
     }
 
     private function resolveCategory(mixed $category): ?Category

@@ -5,9 +5,14 @@
 import { useStoreUserProfile } from '@inccom/entities/user';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
-import { ActionIcon, Badge, Group, TagsInput, Text, TextInput, Tooltip } from '@mantine/core';
+import {
+	buildTransactionCategoriesQueryParams,
+	useTransactionCategoriesQuery,
+} from '@inccom/entities/transaction-category';
+import { ActionIcon, Badge, Button, Group, Select, TagsInput, Text, TextInput, Tooltip } from '@mantine/core';
+import axios from 'axios';
 import { useState } from 'react';
-import { TbFileDots, TbFileLike, TbX } from 'react-icons/tb';
+import { TbFileDots, TbFileLike, TbLock, TbX } from 'react-icons/tb';
 
 function splitKeywords(value: string | null | undefined): string[] {
 	return (value ?? '')
@@ -21,6 +26,12 @@ export function CategotyItem({ category }: { category: ICategory }) {
 	const deleteMutation = useTransactionCategoryDelete();
 	const { userData } = useStoreUserProfile();
 	const [isEdit, setEdit] = useState(false);
+	const [replaceMode, setReplaceMode] = useState(false);
+	const [replaceWith, setReplaceWith] = useState<string | null>(null);
+	const others = useTransactionCategoriesQuery(
+		buildTransactionCategoriesQueryParams(category.account_id),
+		{ enabled: replaceMode && Boolean(category.account_id) },
+	);
 	const isAction = category.owner_id === userData?.id;
 	const [label, setLabel] = useState(category.label);
 	const [alias, setAlias] = useState(category.alias ?? '');
@@ -41,12 +52,54 @@ export function CategotyItem({ category }: { category: ICategory }) {
 		}
 	}
 
-	async function handlerRemove(categoryToRemove: ICategory) {
+	async function handlerRemove(categoryToRemove: ICategory, nextReplace?: number) {
 		try {
-			await deleteMutation.mutateAsync(categoryToRemove.id);
+			await deleteMutation.mutateAsync(
+				nextReplace ? { id: categoryToRemove.id, replaceWith: nextReplace } : categoryToRemove.id,
+			);
+			setReplaceMode(false);
 		} catch (error) {
+			if (axios.isAxiosError(error) && error.response?.status === 409) {
+				setReplaceMode(true);
+				notification.error('Статья используется', 'Выберите статью, куда перенести операции.');
+				return;
+			}
 			notification.error('Ошибка', getErrorMessage(error));
 		}
+	}
+
+	if (category.isDefault) {
+		return (
+			<Group gap="xs">
+				<TbLock size={16} />
+				<Text>{category.label}</Text>
+			</Group>
+		);
+	}
+
+	if (replaceMode) {
+		return (
+			<Group wrap="nowrap" gap="xs">
+				<Select
+					placeholder="Перенести в…"
+					data={(others.data?.items ?? [])
+						.filter((item) => item.id !== category.id && item.type === category.type)
+						.map((item) => ({ value: String(item.id), label: item.label }))}
+					value={replaceWith}
+					onChange={setReplaceWith}
+					searchable
+					style={{ flex: 1 }}
+				/>
+				<Button
+					size="xs"
+					disabled={!replaceWith}
+					loading={deleteMutation.isPending}
+					onClick={() => void handlerRemove(category, Number(replaceWith))}
+				>
+					Перенести
+				</Button>
+			</Group>
+		);
 	}
 
 	if (isEdit && isAction) {

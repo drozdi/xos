@@ -48,65 +48,18 @@ class TransactionsController extends AbstractController
             return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
         }
 
-        $page = max(1, (int) $request->query->get('page', 1));
-
-        $size = $this->paginationService->normalizeSize((int) $request->query->get('size', PaginationService::DEFAULT_SIZE));
-
-        $filters = [];
-
-        if ($request->query->has('account')) {
-            $accountId = (int) $request->query->get('account');
-
-            if ($accountId <= 0) {
-                return $this->json([
-                    'error' => 'Validation failed',
-
-                    'violations' => ['account' => 'Invalid account'],
-                ], Response::HTTP_BAD_REQUEST);
-            }
-
-            $account = $this->findAccountOr404($accountId);
-
-            $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
-
-            $filters['account'] = $accountId;
-        } else {
-            $filters['accounts'] = $this->accountRepository->findAccessibleIds($user->getId());
+        $built = $this->journalFilters($request, $user);
+        if ($built instanceof JsonResponse) {
+            return $built;
         }
+        $filters = $built['filters'];
+        $page = $built['page'];
+        $size = $built['size'];
 
-        if ($request->query->has('kind')) {
-            $filters['kind'] = (string) $request->query->get('kind');
-        }
-
-        if ($request->query->has('type')) {
-            $filters['type'] = $request->query->get('type');
-        }
-
-        if ($request->query->has('category')) {
-            $filters['category'] = (int) $request->query->get('category');
-        }
-
-        if ($request->query->has('dateFrom')) {
-            $filters['dateFrom'] = $request->query->get('dateFrom');
-        }
-
-        if ($request->query->has('dateTo')) {
-            $filters['dateTo'] = $request->query->get('dateTo');
-        }
-
-        if ($request->query->has('mcc')) {
-            $filters['mcc'] = $request->query->get('mcc');
-        }
-
-        if ($request->query->has('author')) {
-            $filters['author'] = (int) $request->query->get('author');
-        }
-
-        if ($request->query->has('deviceId')) {
-            $filters['deviceId'] = (int) $request->query->get('deviceId');
-        }
-
-        $sort = [['key' => 'date', 'order' => 'DESC']];
+        $sort = [
+            ['key' => 'date', 'order' => 'DESC'],
+            ['key' => 'id', 'order' => 'DESC'],
+        ];
 
         $paginated = $this->paginationService->paginate(
             $this->transactionRepository,
@@ -121,7 +74,7 @@ class TransactionsController extends AbstractController
         );
 
         $items = array_map(
-            fn (Transaction $transaction) => $this->mapTransaction($transaction),
+            fn (Transaction $transaction) => $this->mapTransaction($transaction, $user),
 
             $paginated->items,
         );
@@ -136,7 +89,176 @@ class TransactionsController extends AbstractController
             'size' => $paginated->size,
 
             'pages' => $paginated->pages,
+            'totals' => [
+                'byCurrency' => $this->transactionRepository->summarize($filters),
+                'count' => $paginated->total,
+            ],
         ]);
+    }
+
+    #[Route('/export', name: 'export', methods: ['GET'])]
+    public function export(Request $request, #[CurrentUser] ?User $user): Response
+    {
+        if ($user === null) {
+            return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $filters = $this->journalFilters($request, $user);
+        if ($filters instanceof JsonResponse) {
+            return $filters;
+        }
+
+        $total = $this->transactionRepository->cnt($filters);
+        if ($total > 10000) {
+            return $this->json([
+                'error' => 'Export too large',
+                'code' => 'EXPORT_TOO_LARGE',
+                'message' => 'Слишком много операций для выгрузки. Сузьте фильтр.',
+                'details' => ['count' => $total],
+            ], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+
+        $transactions = $this->transactionRepository->findFilter($filters, [
+            ['key' => 'date', 'order' => 'DESC'],
+            ['key' => 'id', 'order' => 'DESC'],
+        ], 10000, 1);
+
+        $handle = fopen('php://temp', 'r+');
+        if (false === $handle) {
+            return $this->json(['message' => 'Не удалось подготовить файл'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+        fwrite($handle, "\xEF\xBB\xBF");
+        fputcsv($handle, ['дата', 'тип', 'сумма', 'валюта', 'счёт', 'статья', 'магазин', 'комментарий', 'id'], ';');
+        foreach ($transactions as $transaction) {
+            if (!$transaction instanceof Transaction) {
+                continue;
+            }
+            $articles = [];
+            foreach ($transaction->getItems() as $item) {
+                if ($item instanceof TransactionItem) {
+                    $articles[] = $item->getCategory()->getLabel();
+                }
+            }
+            fputcsv($handle, [
+                $transaction->getDate()?->format('Y-m-d H:i') ?? '',
+                $transaction->getTransfer() ? 'transfer' : $transaction->getType()->value,
+                $transaction->getAmount(),
+                $transaction->getAccount()->getCurrency(),
+                $transaction->getAccount()->getLabel() ?? '',
+                implode(', ', array_unique($articles)),
+                $transaction->getSellerName() ?? '',
+                $transaction->getComment() ?? '',
+                (string) $transaction->getId(),
+            ], ';');
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle);
+        fclose($handle);
+
+        return new Response(false === $csv ? '' : $csv, Response::HTTP_OK, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="journal.csv"',
+        ]);
+    }
+
+    #[Route('/import', name: 'import', methods: ['POST'])]
+    public function import(Request $request, #[CurrentUser] ?User $user): JsonResponse
+    {
+        if ($user === null) {
+            return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $body = $request->toArray();
+        $accountId = (int) ($body['accountId'] ?? 0);
+        $dryRun = filter_var($body['dryRun'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $rows = is_array($body['rows'] ?? null) ? $body['rows'] : [];
+        if ($accountId <= 0) {
+            return $this->json([
+                'error' => 'Validation failed',
+                'code' => 'ACCOUNT_REQUIRED',
+                'message' => 'Выберите счёт',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+        $account = $this->findAccountOr404($accountId);
+        $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+
+        $errors = [];
+        $prepared = [];
+        foreach ($rows as $index => $row) {
+            $line = $index + 1;
+            if (!is_array($row)) {
+                $errors[] = ['line' => $line, 'message' => 'Строка пустая'];
+                continue;
+            }
+            $date = $row['date'] ?? null;
+            $amount = $row['amount'] ?? null;
+            if (!is_string($date) || '' === trim($date) || false === strtotime($date)) {
+                $errors[] = ['line' => $line, 'message' => 'Некорректная дата'];
+                continue;
+            }
+            if (!is_numeric($amount)) {
+                $errors[] = ['line' => $line, 'message' => 'Некорректная сумма'];
+                continue;
+            }
+            $prepared[] = [
+                'line' => $line,
+                'date' => $date,
+                'amount' => number_format((float) $amount, 2, '.', ''),
+                'comment' => isset($row['comment']) ? (string) $row['comment'] : '',
+                'categoryId' => isset($row['categoryId']) ? (int) $row['categoryId'] : null,
+            ];
+        }
+
+        $preview = array_slice($prepared, 0, 10);
+        if ($dryRun || $errors !== []) {
+            return $this->json([
+                'dryRun' => true,
+                'valid' => count($prepared),
+                'errors' => $errors,
+                'preview' => $preview,
+            ]);
+        }
+
+        $created = 0;
+        $connection = $this->incComManager->getEntityManager()->getConnection();
+        $connection->beginTransaction();
+        try {
+            foreach ($prepared as $row) {
+                $payload = [
+                    'account' => $accountId,
+                    'type' => ((float) $row['amount']) < 0 ? 'expense' : 'income',
+                    'date' => $row['date'],
+                    'amount' => number_format(abs((float) $row['amount']), 2, '.', ''),
+                    'comment' => $row['comment'],
+                    'isManualAmount' => true,
+                ];
+                if ($row['categoryId']) {
+                    $payload['items'] = [[
+                        'categoryId' => $row['categoryId'],
+                        'source' => 'manual',
+                        'sum' => $payload['amount'],
+                        'quantity' => '1',
+                        'price' => $payload['amount'],
+                    ]];
+                }
+                $this->incComManager->createTransaction($this->mapTransactionRequestToService($payload), $user);
+                ++$created;
+            }
+            $connection->commit();
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+
+            return $this->json([
+                'error' => 'Import failed',
+                'code' => 'IMPORT_FAILED',
+                'message' => 'Импорт не записан: '.$e->getMessage(),
+                'details' => ['createdBeforeError' => $created],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->json(['created' => $created, 'errors' => []]);
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
@@ -174,7 +296,7 @@ class TransactionsController extends AbstractController
             return $this->mapInvalidArgumentResponse($e);
         }
 
-        return $this->json($this->mapTransaction($transaction), Response::HTTP_CREATED);
+        return $this->json($this->mapTransaction($transaction, $user), Response::HTTP_CREATED);
     }
 
     #[Route('/{id}', name: 'read', methods: ['GET'], requirements: ['id' => '\d+'])]
@@ -188,7 +310,7 @@ class TransactionsController extends AbstractController
 
         $this->denyAccessUnlessGranted(TransactionVoter::VIEW, $transaction);
 
-        return $this->json($this->mapTransaction($transaction));
+        return $this->json($this->mapTransaction($transaction, $user));
     }
 
     #[Route('/{id}', name: 'update', methods: ['PUT', 'PATCH'], requirements: ['id' => '\d+'])]
@@ -220,7 +342,7 @@ class TransactionsController extends AbstractController
             return $this->mapInvalidArgumentResponse($e);
         }
 
-        return $this->json($this->mapTransaction($transaction));
+        return $this->json($this->mapTransaction($transaction, $user));
     }
 
     #[Route('/{id}', name: 'delete', methods: ['DELETE'], requirements: ['id' => '\d+'])]
@@ -341,7 +463,55 @@ class TransactionsController extends AbstractController
     /**
      * @return array<string, mixed>
      */
-    private function mapTransaction(Transaction $transaction): array
+    /**
+     * @return array{filters: array<string, mixed>, page: int, size: int}|JsonResponse
+     */
+    private function journalFilters(Request $request, User $user): array|JsonResponse
+    {
+        $page = max(1, (int) $request->query->get('page', 1));
+        $size = $this->paginationService->normalizeSize((int) $request->query->get('size', PaginationService::DEFAULT_SIZE));
+        $filters = [];
+
+        if ($request->query->has('account')) {
+            $accountId = (int) $request->query->get('account');
+            if ($accountId <= 0) {
+                return $this->json([
+                    'error' => 'Validation failed',
+                    'code' => 'INVALID_ACCOUNT',
+                    'message' => 'Некорректный счёт',
+                ], Response::HTTP_BAD_REQUEST);
+            }
+            $account = $this->findAccountOr404($accountId);
+            $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+            $filters['account'] = $accountId;
+        } else {
+            $filters['accounts'] = $this->accountRepository->findAccessibleIds($user->getId());
+        }
+
+        foreach (['kind', 'type', 'dateFrom', 'dateTo', 'mcc', 'q'] as $key) {
+            if ($request->query->has($key)) {
+                $filters[$key] = (string) $request->query->get($key);
+            }
+        }
+        if ($request->query->has('category')) {
+            $filters['category'] = (int) $request->query->get('category');
+        }
+        if ($request->query->has('author')) {
+            $author = (string) $request->query->get('author');
+            if ('others' === $author) {
+                $filters['authorNot'] = $user->getId();
+            } elseif ((int) $author > 0) {
+                $filters['author'] = (int) $author;
+            }
+        }
+        if ($request->query->has('deviceId')) {
+            $filters['deviceId'] = (int) $request->query->get('deviceId');
+        }
+
+        return ['filters' => $filters, 'page' => $page, 'size' => $size];
+    }
+
+    private function mapTransaction(Transaction $transaction, ?User $viewer = null): array
     {
         $items = [];
 
@@ -357,6 +527,8 @@ class TransactionsController extends AbstractController
                     'name' => $item->getName(),
 
                     'categoryId' => $item->getCategory()->getId(),
+
+                    'categoryName' => $item->getCategory()->getLabel(),
 
                     'source' => $item->getSource(),
 
@@ -387,6 +559,22 @@ class TransactionsController extends AbstractController
             'accountId' => $transaction->getAccount()->getId(),
 
             'authorId' => $transaction->getAuthor()?->getId(),
+
+            'authorName' => $this->authorName($transaction),
+
+            'canEdit' => $viewer instanceof User && $transaction->getAuthor()?->getId() === $viewer->getId(),
+
+            'canDelete' => $viewer instanceof User && $transaction->getAuthor()?->getId() === $viewer->getId(),
+
+            'receiptState' => null !== $transaction->getReceiptJson() ? 'loaded' : ($transaction->getFn() ? 'qr' : 'none'),
+
+            'hasReceipt' => null !== $transaction->getReceiptJson(),
+
+            'receiptJson' => $transaction->getReceiptJson(),
+
+            'receiptItems' => $this->receiptItems($transaction),
+
+            'receiptCheckedAt' => $this->formatDateTime($transaction->getReceiptCheckedAt()),
 
             'categoryId' => null,
 
@@ -422,6 +610,21 @@ class TransactionsController extends AbstractController
 
             'items' => $items,
         ];
+    }
+
+    private function authorName(Transaction $transaction): ?string
+    {
+        $author = $transaction->getAuthor();
+        if (!$author instanceof User) {
+            return null;
+        }
+
+        $name = trim((string) $author->getFirstName());
+        if ('' !== $name) {
+            return $name;
+        }
+
+        return $author->getAlias() ?: $author->getEmail() ?: $author->getLogin();
     }
 
     /**

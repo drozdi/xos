@@ -30,11 +30,21 @@ export function buildAccountSelectOptions(
 	accounts: IAccount[],
 	findTypeLabel: (type: string) => string,
 ): AccountSelectOption[] {
-	return accounts.map((account) => ({
-		value: String(account.id),
-		label: formatAccountSelectLabel(account, findTypeLabel),
-		color: account.color || undefined,
-	}));
+	const seen = new Set<string>();
+	const options: AccountSelectOption[] = [];
+	for (const account of accounts) {
+		const value = String(account.id);
+		if (seen.has(value)) {
+			continue;
+		}
+		seen.add(value);
+		options.push({
+			value,
+			label: formatAccountSelectLabel(account, findTypeLabel),
+			color: account.color || undefined,
+		});
+	}
+	return options;
 }
 
 export function AccountColorDot({

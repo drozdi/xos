@@ -31,6 +31,7 @@ export interface ITransaction {
 	amount: string;
 	date: string;
 	comment: string | null;
+	sellerName?: string | null;
 	deviceId?: number | null;
 	accountId: number;
 	authorId: number | null;
@@ -57,8 +58,9 @@ export interface ITransactionFilters {
 	category?: number;
 	dateFrom?: string;
 	dateTo?: string;
+	q?: string;
 	mcc?: string;
-	author?: number;
+	author?: number | 'others';
 	deviceId?: number;
 }
 

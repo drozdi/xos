@@ -16,6 +16,7 @@ import {
 	Menu,
 	ScrollArea,
 } from '@mantine/core';
+import { useElementSize } from '@mantine/hooks';
 import { useMemo } from 'react';
 import { TbArrowBarLeft, TbArrowBarRight, TbArrowLeft, TbPlus } from 'react-icons/tb';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
@@ -26,6 +27,8 @@ import { ThemeBtn } from './components/theme-btn';
 export function MainLayout() {
 	const navigate = useNavigate();
 	const isStandalone = useIncComStandalone();
+	const { ref: shellRef, width: shellWidth } = useElementSize();
+	const narrow = shellWidth > 0 && shellWidth < 600;
 	const breakpoint = useBreakpoint('sm');
 	const back = useMemo<boolean>(() => {
 		return window?.history?.state?.idx > 0;
@@ -45,6 +48,7 @@ export function MainLayout() {
 
 	return (
 		<AppShell
+			ref={shellRef}
 			mode="static"
 			layout="alt"
 			header={{ height: 52 }}
@@ -53,7 +57,8 @@ export function MainLayout() {
 				width: desktopOpened ? 280 : 64,
 				breakpoint: 'sm',
 				collapsed: {
-					mobile: !mobileOpened,
+					mobile: narrow || !mobileOpened,
+					desktop: narrow,
 				},
 			}}
 			style={{ height: '100%', minHeight: 0 }}
@@ -140,6 +145,37 @@ export function MainLayout() {
 					</Container>
 				</ScrollArea>
 			</AppShell.Main>
+			{narrow ? (
+				<Group
+					justify="space-around"
+					py={6}
+					wrap="nowrap"
+					style={{
+						position: 'fixed',
+						left: 0,
+						right: 0,
+						bottom: hasFormActions ? 48 : 0,
+						zIndex: 5,
+						borderTop: '1px solid var(--mantine-color-default-border)',
+						background: 'var(--mantine-color-body)',
+					}}
+				>
+					<Button component={Link} to="/accounts" variant="subtle" size="compact-xs">Обзор</Button>
+					<Button component={Link} to="/transactions" variant="subtle" size="compact-xs">Журнал</Button>
+					<Button component={Link} to="/transactions/new?type=expense" size="compact-xs">＋</Button>
+					<Button component={Link} to="/budget" variant="subtle" size="compact-xs">Бюджет</Button>
+					<Menu position="top" withinPortal>
+						<Menu.Target>
+							<Button variant="subtle" size="compact-xs">Ещё</Button>
+						</Menu.Target>
+						<Menu.Dropdown>
+							<Menu.Item component={Link} to="/reports">Отчёты</Menu.Item>
+							<Menu.Item component={Link} to="/categories">Справочники</Menu.Item>
+							<Menu.Item component={Link} to="/fns">Настройки</Menu.Item>
+						</Menu.Dropdown>
+					</Menu>
+				</Group>
+			) : null}
 			{hasFormActions ? (
 				<AppShell.Footer
 					px="md"

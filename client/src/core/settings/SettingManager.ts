@@ -68,14 +68,12 @@ class SettingManagerImpl {
 		}
 	}
 
-	private assertAdapter(): ISettingAdapter {
-		if (!this.adapter) {
-			throw new Error('SettingManager not initialized. Call init() at app startup.');
-		}
-		return this.adapter;
-	}
-
 	async get(_category: SettingCategory, key: string): Promise<unknown> {
+		const adapter = this.adapter;
+		if (!adapter) {
+			return this.config.get(key);
+		}
+
 		for (const cat of READ_PRIORITY) {
 			if (cat === 'HKEY_CONFIG') {
 				const defaultValue = this.config.get(key);
@@ -83,7 +81,7 @@ class SettingManagerImpl {
 				continue;
 			}
 
-			const value = await this.assertAdapter().get(cat, key);
+			const value = await adapter.get(cat, key);
 			if (value !== undefined) {return value;}
 		}
 
@@ -91,7 +89,11 @@ class SettingManagerImpl {
 	}
 
 	async set(category: SettingCategory, key: string, value: unknown): Promise<void> {
-		await this.assertAdapter().set(category, key, value);
+		const adapter = this.adapter;
+		if (!adapter) {
+			return;
+		}
+		await adapter.set(category, key, value);
 		this.emit(category, key);
 	}
 
@@ -107,19 +109,25 @@ class SettingManagerImpl {
 		if (category === 'HKEY_CONFIG') {
 			return this.config.has(key);
 		}
-		return this.assertAdapter().has(category, key);
+		if (!this.adapter) {
+			return false;
+		}
+		return this.adapter.has(category, key);
 	}
 
 	async remove(category: SettingCategory, key: string): Promise<void> {
-		if (category === 'HKEY_CONFIG') {
+		if (category === 'HKEY_CONFIG' || !this.adapter) {
 			return;
 		}
-		await this.assertAdapter().remove(category, key);
+		await this.adapter.remove(category, key);
 		this.emit(category, key);
 	}
 
 	async getAll(category?: SettingCategory): Promise<Record<string, unknown>> {
-		const adapter = this.assertAdapter();
+		const adapter = this.adapter;
+		if (!adapter) {
+			return {};
+		}
 		return (await adapter.getAll?.(category)) ?? {};
 	}
 

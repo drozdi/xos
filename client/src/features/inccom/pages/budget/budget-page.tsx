@@ -6,7 +6,8 @@ import {
 	renderAccountSelectOption,
 } from '@inccom/shared/lib/format-account-select-label';
 import { Template } from '@inccom/layouts';
-import { Alert, Button, Group, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
+import { Alert, Anchor, Button, Group, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
+import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 
 interface PlanLine {
@@ -26,9 +27,10 @@ export function BudgetPage() {
 	const [isPrivate, setPrivate] = useState(false);
 	const [effectiveFrom, setEffectiveFrom] = useState<string | null>(null);
 	const [amounts, setAmounts] = useState<Record<number, string>>({});
+	const [facts, setFacts] = useState<Record<number, string>>({});
 	const [message, setMessage] = useState<string | null>(null);
 	const categories = useTransactionCategoriesQuery(
-		{ accountId: Number(accountId) || 0, limit: 100, offset: 0 },
+		{ accountId: Number(accountId) || 0, limit: 2000, offset: 0 },
 		{ enabled: Number(accountId) > 0 },
 	);
 	const roots = (categories.data?.items ?? []).filter(
@@ -40,7 +42,7 @@ export function BudgetPage() {
 			return;
 		}
 		void api
-			.get<{ effectiveFrom: string | null; items: PlanLine[] }>('/budgets', {
+			.get<{ effectiveFrom: string | null; items: PlanLine[]; facts?: Array<{ categoryId: number; fact: string }> }>('/budgets', {
 				params: { accountId, month: `${month}-01`, private: isPrivate },
 			})
 			.then((response) => {
@@ -50,6 +52,11 @@ export function BudgetPage() {
 					next[item.categoryId] = item.plannedSum;
 				}
 				setAmounts(next);
+				const factMap: Record<number, string> = {};
+				for (const fact of response.data.facts ?? []) {
+					factMap[fact.categoryId] = fact.fact;
+				}
+				setFacts(factMap);
 			});
 	}, [accountId, month, isPrivate]);
 
@@ -106,12 +113,21 @@ export function BudgetPage() {
 						<Table.Tr>
 							<Table.Th>Статья</Table.Th>
 							<Table.Th>План</Table.Th>
+							<Table.Th>Факт</Table.Th>
 						</Table.Tr>
 					</Table.Thead>
 					<Table.Tbody>
 						{roots.map((category) => (
 							<Table.Tr key={category.id}>
-								<Table.Td>{category.label}</Table.Td>
+								<Table.Td>
+									<Anchor
+										component={Link}
+										to="/transactions"
+										state={{ categoryId: category.id, accountId: Number(accountId) }}
+									>
+										{category.label}
+									</Anchor>
+								</Table.Td>
 								<Table.Td>
 									<NumberInput
 										value={Number(amounts[category.id] || 0)}
@@ -124,6 +140,14 @@ export function BudgetPage() {
 										decimalScale={2}
 										min={0}
 									/>
+								</Table.Td>
+								<Table.Td>
+									<Text c={Number(facts[category.id] || 0) > Number(amounts[category.id] || 0) ? 'red' : undefined}>
+										{facts[category.id] || '0.00'}
+										{Number(facts[category.id] || 0) > Number(amounts[category.id] || 0) && Number(amounts[category.id] || 0) > 0
+											? ' · Превышение'
+											: ''}
+									</Text>
 								</Table.Td>
 							</Table.Tr>
 						))}

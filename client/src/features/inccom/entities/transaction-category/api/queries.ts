@@ -19,7 +19,7 @@ const CATEGORIES_KEY = 'categories';
 export function buildTransactionCategoriesQueryParams(
 	accountId: number,
 ): IRequestCategoryList {
-	return { accountId, limit: 100, offset: 0 };
+	return { accountId, limit: 2000, offset: 0 };
 }
 
 export function useTransactionCategoriesQuery(
@@ -86,8 +86,12 @@ export function useTransactionCategoryUpdate() {
 export function useTransactionCategoryDelete() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (id: ICategory['id']) => requestCategoryDelete(id),
-		onSuccess: async (_data, id) => {
+		mutationFn: (input: ICategory['id'] | { id: ICategory['id']; replaceWith?: number }) =>
+			typeof input === 'number'
+				? requestCategoryDelete(input)
+				: requestCategoryDelete(input.id, input.replaceWith),
+		onSuccess: async (_data, input) => {
+			const id = typeof input === 'number' ? input : input.id;
 			await queryClient.invalidateQueries({ queryKey: [CATEGORIES_KEY] });
 			queryClient.removeQueries({ queryKey: [CATEGORIES_KEY, id] });
 		},

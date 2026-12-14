@@ -6,9 +6,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use IncCom\Entity\Account;
 use IncCom\Entity\Category;
 use IncCom\Entity\Product;
-use IncCom\Entity\Tag;
 use IncCom\Entity\Transaction;
 use IncCom\Entity\TransactionItem;
+use IncCom\Exception\UserMessageException;
 
 /**
  * Pre-deletion dependency checks for accounts, categories, products and tags.
@@ -31,22 +31,36 @@ class DeletionGuardService
             ->getSingleScalarResult();
 
         if ($count > 0) {
-            throw new \LogicException('Cannot delete account: it has linked transactions.');
+            throw new UserMessageException('ACCOUNT_HAS_TRANSACTIONS', 'Нельзя удалить счёт: на нём есть операции.', ['count' => $count]);
         }
     }
 
-    public function assertCategoryDeletable(Category $category): void
+    public function countCategoryUsage(Category $category): int
     {
-        $count = (int) $this->em->createQueryBuilder()
-            ->select('COUNT(t.id)')
-            ->from(Transaction::class, 't')
-            ->where('t.category = :category')
+        $items = (int) $this->em->createQueryBuilder()
+            ->select('COUNT(ti.id)')
+            ->from(TransactionItem::class, 'ti')
+            ->where('ti.category = :category')
             ->setParameter('category', $category)
             ->getQuery()
             ->getSingleScalarResult();
 
+        $links = (int) $this->em->createQueryBuilder()
+            ->select('COUNT(link.id)')
+            ->from(\IncCom\Entity\AccountProduct::class, 'link')
+            ->where('link.category = :category')
+            ->setParameter('category', $category)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $items + $links;
+    }
+
+    public function assertCategoryDeletable(Category $category): void
+    {
+        $count = $this->countCategoryUsage($category);
         if ($count > 0) {
-            throw new \LogicException('Cannot delete category: it is used in transactions.');
+            throw new UserMessageException('CATEGORY_IN_USE', sprintf('Статья используется в %d операциях.', $count), ['count' => $count]);
         }
     }
 
@@ -61,50 +75,7 @@ class DeletionGuardService
             ->getSingleScalarResult();
 
         if ($count > 0) {
-            throw new \LogicException('Cannot delete product: it is used in transaction items.');
+            throw new \LogicException('Нельзя удалить товар: он есть в операциях.');
         }
-    }
-
-    public function assertItemCategoryDeletable(Tag $tag): void
-    {
-        if ($this->countProductsForTag($tag) > 0) {
-            throw new \LogicException('Cannot delete item category: it has linked products.');
-        }
-
-        if ($this->hasChildTagsWithProducts($tag)) {
-            throw new \LogicException('Cannot delete item category: child categories have linked products.');
-        }
-    }
-
-    private function countProductsForTag(Tag $tag): int
-    {
-        return (int) $this->em->createQueryBuilder()
-            ->select('COUNT(DISTINCT p.id)')
-            ->from(Product::class, 'p')
-            ->innerJoin('p.itemCategories', 't')
-            ->where('t = :tag')
-            ->setParameter('tag', $tag)
-            ->getQuery()
-            ->getSingleScalarResult();
-    }
-
-    private function hasChildTagsWithProducts(Tag $tag): bool
-    {
-        $tagId = $tag->getId();
-        if ($tagId === null) {
-            return false;
-        }
-
-        $count = (int) $this->em->createQueryBuilder()
-            ->select('COUNT(DISTINCT p.id)')
-            ->from(Product::class, 'p')
-            ->innerJoin('p.itemCategories', 'child')
-            ->innerJoin('child.parent', 'parent')
-            ->where('parent = :tag')
-            ->setParameter('tag', $tag)
-            ->getQuery()
-            ->getSingleScalarResult();
-
-        return $count > 0;
     }
 }

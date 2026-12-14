@@ -140,6 +140,10 @@ class FnsReceiptService
      */
     public function fetchIntoTransaction(User $user, Transaction $transaction, array $overrides = []): array
     {
+        if (null !== $transaction->getReceiptJson()) {
+            throw new BadRequestHttpException('Чек уже загружен из ФНС');
+        }
+
         $fields = [
             'fn' => $overrides['fn'] ?? $transaction->getFn(),
             'fd' => $overrides['fd'] ?? $transaction->getFd(),
@@ -166,6 +170,10 @@ class FnsReceiptService
 
         $transaction->setReceiptJson($asArray);
         $transaction->setReceiptCheckedAt(new \DateTime());
+        $seller = $this->extractSeller($asArray);
+        if (null !== $seller) {
+            $transaction->setSellerName($seller);
+        }
         if (!empty($fields['fn'])) {
             $transaction->setFn((string) $fields['fn']);
         }
@@ -209,20 +217,30 @@ class FnsReceiptService
     }
 
     /**
-     * @param array{
-     *     fn?: string|null,
-     *     fd?: string|null,
-     *     fp?: string|null,
-     *     fpd?: string|null,
-     *     amount?: string|float|int|null,
-     *     date?: string|null,
-     *     t?: string|null,
-     *     n?: string|int|null,
-     *     type?: string|null
-     * } $fields
-     *
      * @return array{check: array{code: int|null, message: string|null}, ticket: mixed}
      */
+    /**
+     * @param array<string, mixed> $receipt
+     */
+    private function extractSeller(array $receipt): ?string
+    {
+        $candidates = [
+            $receipt['user'] ?? null,
+            $receipt['retailPlace'] ?? null,
+            $receipt['seller'] ?? null,
+            $receipt['content']['user'] ?? null,
+            $receipt['ticket']['document']['receipt']['user'] ?? null,
+            $receipt['document']['receipt']['user'] ?? null,
+        ];
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && '' !== trim($candidate)) {
+                return trim($candidate);
+            }
+        }
+
+        return null;
+    }
+
     private function checkAndGet(User $user, array $fields): array
     {
         $qr = $this->fiscalQrBuilder->build($fields);

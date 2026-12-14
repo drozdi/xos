@@ -64,7 +64,25 @@ class CategoryCopyService
             $copy->setLabel($label);
             $copy->setType($source->getType());
             $copy->setSort($source->getSort() ?? 100);
+            $copy->setKeywords($source->getKeywords());
+            $copy->setAlias($source->getAlias());
             $copy->setCreatedBy($user);
+            $parent = $source->getParent();
+            if ($parent instanceof Category && $parent->getAccount()?->getId() === $fromAccount->getId()) {
+                $parentKey = $this->labelKey($parent->getLabel(), $parent->getType());
+                if (!isset($existingLabels[$parentKey])) {
+                    $this->copy($fromAccountId, $targetAccountId, $user, $parent->getType(), [$parent->getId()]);
+                    $existingLabels[$parentKey] = true;
+                }
+                $parentCopy = $this->categoryRepository->findOneBy([
+                    'account' => $targetAccount,
+                    'label' => $parent->getLabel(),
+                    'type' => $parent->getType(),
+                ]);
+                if ($parentCopy instanceof Category) {
+                    $copy->setParent($parentCopy);
+                }
+            }
 
             $this->em->persist($copy);
             $copied[] = $copy;
@@ -154,6 +172,6 @@ class CategoryCopyService
 
     private function labelKey(string $label, ?string $type): string
     {
-        return mb_strtolower(trim($label)) . '|' . ($type ?? '');
+        return mb_strtolower(trim($label)).'|'.($type ?? '');
     }
 }

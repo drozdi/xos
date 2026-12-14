@@ -3,7 +3,6 @@
 namespace IncCom\Security\Voter;
 
 use IncCom\Entity\Product;
-use IncCom\Entity\Tag;
 use Main\Entity\User;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -14,8 +13,7 @@ class ItemVoter extends Voter
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return $attribute === self::MANAGE
-            && ($subject instanceof Product || $subject instanceof Tag);
+        return $attribute === self::MANAGE && $subject instanceof Product;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
@@ -25,11 +23,6 @@ class ItemVoter extends Voter
             return false;
         }
 
-        if ($subject instanceof Product) {
-            return true;
-        }
-
-        return $subject instanceof Tag
-            && $subject->getUser()?->getId() === $user->getId();
+        return $subject instanceof Product;
     }
 }

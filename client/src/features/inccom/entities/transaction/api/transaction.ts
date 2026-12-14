@@ -158,7 +158,14 @@ export async function requestTransactionList(
 
 	params: IRequestTransactionList,
 
-): Promise<IResponseList<ITransaction>> {
+): Promise<
+	IResponseList<ITransaction> & {
+		totals?: {
+			byCurrency: Array<Record<string, string>>;
+			count: number;
+		};
+	}
+> {
 
 	const { page, size } = getPageSize(params);
 
@@ -186,18 +193,29 @@ export async function requestTransactionList(
 
 	if (params.mcc) {queryParams.mcc = params.mcc;}
 
-	if (params.author) {queryParams.author = params.author;}
+	if (params.q) {queryParams.q = params.q;}
+	if (params.author !== undefined && params.author !== null) {queryParams.author = params.author;}
 	if (params.deviceId) {queryParams.deviceId = params.deviceId;}
 
 
 
-	const res = await api.get<PaginatedResponse<ApiTransaction>>('/transactions', {
+	const res = await api.get<
+		PaginatedResponse<ApiTransaction> & {
+			totals?: {
+				byCurrency: Array<Record<string, string>>;
+				count: number;
+			};
+		}
+	>('/transactions', {
 
 		params: queryParams,
 
 	});
 
-	return toLegacyListResponse(res.data);
+	return {
+		...toLegacyListResponse(res.data),
+		totals: res.data.totals,
+	};
 
 }
 

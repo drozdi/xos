@@ -6,6 +6,7 @@ import {
 } from '@inccom/entities/fns';
 import {
 	useTransactionCreate,
+	useTransactionDelete,
 	useTransactionQuery,
 	useTransactionUpdate,
 	type ITransaction,
@@ -29,6 +30,8 @@ import {
 	sumExpenseLineAmounts,
 	willBalanceGoNegative,
 } from '@inccom/shared/lib/negative-balance';
+import { api } from '@inccom/shared/api';
+import { uniqueByValue } from '@inccom/shared/lib/unique-by-value';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import { formatBalance } from '@inccom/shared/utils/number-format';
@@ -53,6 +56,7 @@ import {
 	TextInput,
 } from '@mantine/core';
 import { DateTimePicker } from '@mantine/dates';
+import { notifications } from '@mantine/notifications';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -153,12 +157,13 @@ export function TransactionForm({
 	const accountTypes = useEnumsTypeAccount();
 	const { data: categoriesData, isFetching: isCategoriesFetching } =
 		useTransactionCategoriesQuery(
-		{ accountId, limit: 100, offset: 0 },
+		{ accountId, limit: 2000, offset: 0 },
 		{ enabled: accountId > 0 },
 	);
 	const { data: transactionData } = useTransactionQuery(id);
 	const createMutation = useTransactionCreate();
 	const updateMutation = useTransactionUpdate();
+	const deleteMutation = useTransactionDelete();
 	const fnsCredentialsQuery = useFnsCredentialsQuery();
 	const previewReceiptMutation = useFnsReceiptPreview();
 	const fetchReceiptMutation = useFnsReceiptFetch();
@@ -177,13 +182,17 @@ export function TransactionForm({
 
 	const categoryOptions = useMemo(
 		() =>
-			(categoriesData?.items ?? [])
-				.filter((category) => category.type === type)
-				.sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
-				.map((category) => ({
-					value: String(category.id),
-					label: category.label,
-				})),
+			uniqueByValue(
+				(categoriesData?.items ?? [])
+					.filter((category) => category.type === type)
+					.sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
+					.map((category) => ({
+						value: String(category.id),
+						label: category.label,
+						keywords: category.keywords,
+						isDefault: category.isDefault,
+					})),
+			),
 		[categoriesData?.items, type],
 	);
 
@@ -417,10 +426,6 @@ export function TransactionForm({
 			categoryId: values.categoryId ? Number(values.categoryId) : null,
 			date: toIsoDate(values.date),
 			comment: values.comment || null,
-			deviceId:
-				typeof values.deviceId === 'number' && values.deviceId > 0
-					? values.deviceId
-					: null,
 		};
 
 		if (isExpense) {
@@ -516,9 +521,21 @@ export function TransactionForm({
 				? await updateMutation.mutateAsync({ id, ...payload })
 				: await createMutation.mutateAsync(payload);
 
-			notification.success(
-				id ? 'Операция сохранена' : type === 'income' ? 'Доход сохранён' : 'Расход сохранён',
-			);
+			if (id) {
+				notification.success('Операция сохранена');
+			} else if (!stay) {
+				const createdId = result.id;
+				const title = type === 'income' ? 'Доход сохранён' : 'Расход сохранён';
+				notifications.show({
+					title,
+					message: 'Отменить',
+					color: 'green',
+					autoClose: 8000,
+					onClick: () => {
+						void deleteMutation.mutateAsync(createdId);
+					},
+				});
+			}
 			if (stay) {
 				form.setFieldValue('amount', 0);
 				form.setFieldValue('comment', '');
@@ -550,7 +567,53 @@ export function TransactionForm({
 	const [requisitesOpen, setRequisitesOpen] = useState(false);
 	const [receiptOpen, setReceiptOpen] = useState(false);
 	const [itemsOpen, setItemsOpen] = useState(false);
-	const [extraOpen, setExtraOpen] = useState(false);
+	const [recentArticles, setRecentArticles] = useState<Array<{ value: string; label: string }>>([]);
+
+	useEffect(() => {
+		if (accountId <= 0) {
+			setRecentArticles([]);
+			return;
+		}
+		let cancelled = false;
+		void api
+			.get<{ items: Array<{ id: number; label: string }> }>(
+				`/accounts/${accountId}/categories/recent`,
+				{ params: { type } },
+			)
+			.then((response) => {
+				if (!cancelled) {
+					setRecentArticles(
+						response.data.items.map((item) => ({
+							value: String(item.id),
+							label: item.label,
+						})),
+					);
+				}
+			})
+			.catch(() => {
+				if (!cancelled) {
+					setRecentArticles([]);
+				}
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [accountId, type]);
+
+	const categorySelectData = useMemo(() => {
+		const recent = uniqueByValue(recentArticles).filter((item) =>
+			categoryOptions.some((option) => option.value === item.value),
+		);
+		if (recent.length === 0) {
+			return categoryOptions;
+		}
+		const recentValues = new Set(recent.map((item) => item.value));
+		const rest = categoryOptions.filter((option) => !recentValues.has(option.value));
+		return [
+			{ group: 'Недавние', items: recent },
+			...(rest.length > 0 ? [{ group: 'Все', items: rest }] : []),
+		];
+	}, [categoryOptions, recentArticles]);
 
 	const selectedAccount = (accountsData?.items ?? []).find(
 		(account) => String(account.id) === form.values.accountId,
@@ -628,7 +691,7 @@ export function TransactionForm({
 			/>
 			<Select
 				label="Статья"
-					data={categoryOptions}
+					data={categorySelectData}
 					key={`category-${accountId}`}
 					{...categoryIdProps}
 					searchable
@@ -671,29 +734,6 @@ export function TransactionForm({
 				{...form.getInputProps('comment')}
 				w="100%"
 			/>
-			{isExpense ? null : (
-				<>
-					<Button
-						type="button"
-						variant="subtle"
-						size="compact-sm"
-						px={0}
-						onClick={() => setExtraOpen((opened) => !opened)}
-					>
-						{extraOpen ? 'Скрыть дополнительно' : 'Дополнительно'}
-					</Button>
-					{extraOpen ? (
-						<NumberInput
-							label="ID устройства"
-							description="Необязательная связь с каталогом устройств"
-							min={1}
-							allowDecimal={false}
-							{...form.getInputProps('deviceId')}
-							w="100%"
-						/>
-					) : null}
-				</>
-			)}
 			{isExpense && form.values.items.length > 0 && amountDiscrepancy !== 0 ? (
 				<Text size="sm" c="yellow.8">
 					Сумма позиций {formatBalance(lineTotal)} · введено {formatBalance(Number(form.values.amount) || 0)}.

@@ -39,19 +39,67 @@ class Ftp {
 	#replies = [];
 	#waiting = null;
 
+	#failWait(error) {
+		if (!this.#waiting) {
+			return false;
+		}
+		const pending = this.#waiting;
+		this.#waiting = null;
+		pending.reject(error);
+		return true;
+	}
+
 	connect(host, port) {
+		const timeoutMs = 20000;
+		const socket = net.connect({ port, host });
+		this.#socket = socket;
+		socket.setEncoding('utf8');
+		socket.on('data', (chunk) => this.#onData(chunk));
+
 		return new Promise((resolve, reject) => {
-			this.#socket = net.connect(port, host, () => resolve());
-			this.#socket.setEncoding('utf8');
-			this.#socket.on('data', (chunk) => this.#onData(chunk));
-			this.#socket.on('error', (error) => {
-				if (this.#waiting) {
-					this.#waiting.reject(error);
-					this.#waiting = null;
+			let settled = false;
+			const timer = setTimeout(() => {
+				settle(new Error(`FTP ${host}:${port}: нет ответа за ${timeoutMs / 1000} с`));
+			}, timeoutMs);
+			const settle = (error, reply) => {
+				if (settled) {
+					return;
 				}
-				reject(error);
+				settled = true;
+				clearTimeout(timer);
+				if (error) {
+					socket.destroy();
+					reject(error);
+					return;
+				}
+				resolve(reply);
+			};
+			socket.on('error', (error) => {
+				if (!settled) {
+					settle(error);
+					return;
+				}
+				this.#failWait(error);
 			});
-		}).then(() => this.#next());
+			socket.on('close', () => {
+				const error = new Error(`FTP ${host}:${port}: соединение закрыто`);
+				if (!settled) {
+					settle(error);
+					return;
+				}
+				this.#failWait(error);
+			});
+			socket.once('connect', () => {
+				if (this.#replies.length > 0) {
+					settle(null, this.#replies.shift());
+					return;
+				}
+				this.#waiting = {
+					resolve: (reply) => settle(null, reply),
+					reject: (error) => settle(error),
+				};
+			});
+		});
 	}
 
 	#onData(chunk) {
@@ -126,6 +174,9 @@ class Ftp {
 	}
 
 	close() {
+		if (!this.#socket || this.#socket.destroyed) {
+			return;
+		}
 		this.#socket.end('QUIT\r\n');
 	}
 }
@@ -208,8 +259,24 @@ for (const item of selected) {
 	}
 }
 
-const ftp = new Ftp();
-const greeting = await ftp.connect(host, port);
+let ftp = new Ftp();
+let greeting;
+for (let attempt = 1; attempt <= 3; attempt += 1) {
+	try {
+		console.log(attempt === 1 ? `Подключение к ${host}:${port}` : `Повтор ${attempt}/3`);
+		greeting = await ftp.connect(host, port);
+		break;
+	} catch (error) {
+		ftp.close();
+		const message = error instanceof Error ? error.message : String(error);
+		if (attempt === 3) {
+			fail(message);
+		}
+		console.error(message);
+		await new Promise((resolve) => setTimeout(resolve, 2000));
+		ftp = new Ftp();
+	}
+}
 if (greeting.code >= 400) {
 	fail(greeting.text);
 }

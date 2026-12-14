@@ -13,11 +13,14 @@ import {
 	TextInput,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { useNavigate } from 'react-router-dom';
 import { TbTrash } from 'react-icons/tb';
 
 interface AccountParticipantsPanelProps {
 	accountId: number;
 	participants: IAccountParticipant[];
+	canManage?: boolean;
+	currentUserId?: number;
 }
 
 function formatParticipantLabel(participant: IAccountParticipant): string {
@@ -29,7 +32,10 @@ function formatParticipantLabel(participant: IAccountParticipant): string {
 export function AccountParticipantsPanel({
 	accountId,
 	participants,
+	canManage = true,
+	currentUserId,
 }: AccountParticipantsPanelProps) {
+	const navigate = useNavigate();
 	const addMutation = useAccountAddUser();
 	const removeMutation = useAccountRemoveUser();
 
@@ -70,14 +76,17 @@ export function AccountParticipantsPanel({
 				participants.map((participant) => (
 					<Group key={participant.id} justify="space-between">
 						<Text>{formatParticipantLabel(participant)}</Text>
-						<ActionIcon
-							color="red"
-							variant="subtle"
-							onClick={() => handleRemove(participant.id, formatParticipantLabel(participant))}
-							loading={removeMutation.isPending}
-						>
-							<TbTrash />
-						</ActionIcon>
+						{canManage ? (
+							<ActionIcon
+								color="red"
+								variant="subtle"
+								aria-label="Убрать участника"
+								onClick={() => handleRemove(participant.id, formatParticipantLabel(participant))}
+								loading={removeMutation.isPending}
+							>
+								<TbTrash />
+							</ActionIcon>
+						) : null}
 					</Group>
 				))
 			) : (
@@ -85,6 +94,27 @@ export function AccountParticipantsPanel({
 					Участников пока нет
 				</Text>
 			)}
+			{!canManage && currentUserId ? (
+				<Button
+					color="red"
+					variant="light"
+					onClick={() =>
+						confirmAction({
+							title: 'Покинуть счёт',
+							message: 'Счёт станет вам недоступен. Ваши операции останутся у мастера.',
+							confirmLabel: 'Покинуть',
+							confirmColor: 'red',
+							onConfirm: async () => {
+								await removeMutation.mutateAsync({ id: accountId, userId: currentUserId });
+								navigate('/accounts');
+							},
+						})
+					}
+				>
+					Покинуть счёт
+				</Button>
+			) : null}
+			{canManage ? (
 			<form onSubmit={form.onSubmit(handleAdd)}>
 				<Group align="flex-end">
 					<TextInput
@@ -98,6 +128,7 @@ export function AccountParticipantsPanel({
 					</Button>
 				</Group>
 			</form>
+			) : null}
 		</Stack>
 	);
 }

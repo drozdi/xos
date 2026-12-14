@@ -10,6 +10,7 @@ import { setupInterceptors } from '@/core/api/interceptors';
 import { getAuthStoreActions, useAuthStore } from '@/core/auth/authStore';
 import { resolveStandaloneApp } from '@/core/auth/tokenStorage';
 import { apiSettingsEnabled, createSettingAdapter } from '@/core/settings/createSettingAdapter';
+import { getDesktopStatePersister } from '@/core/settings/desktopStatePersister';
 import { settingManager } from '@/core/settings/SettingManager';
 import { battleNetCssVariablesResolver } from '@/core/theme/battleNetTheme';
 import { DEFAULT_THEME, ThemeProvider, xosColorSchemeManager } from '@/core/theme';
@@ -54,10 +55,9 @@ function DesktopShell() {
 
 		const targetKey = isAuthenticated ? 'auth' : 'guest';
 		let cancelled = false;
+		setSettingsKey(null);
 
 		async function bootstrapSettings() {
-			settingManager.reset();
-
 			let preloadedSnapshot: Awaited<ReturnType<typeof desktopStateApi.load>> | undefined;
 			let preloadFailed = false;
 			if (isAuthenticated && apiSettingsEnabled()) {
@@ -79,6 +79,9 @@ function DesktopShell() {
 				return;
 			}
 			settingManager.init(adapter);
+			if (isAuthenticated && apiSettingsEnabled()) {
+				getDesktopStatePersister().schedule();
+			}
 			setSettingsKey(targetKey);
 		}
 

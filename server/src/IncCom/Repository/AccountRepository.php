@@ -2,10 +2,10 @@
 
 namespace IncCom\Repository;
 
-use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use IncCom\Entity\Account;
+use Main\Entity\User;
 
 /**
  * @extends ServiceEntityRepository<Account>
@@ -70,15 +70,15 @@ class AccountRepository extends \AbstractRepository
             unset($filters['accessibleTo']);
 
             if ($userId > 0) {
-                $query->leftJoin($n.'.users', $n.'_acc_user');
                 $query->andWhere(
                     $query->expr()->orX(
                         $query->expr()->eq("IDENTITY({$n}.owner)", ':accAccessibleUserId'),
-                        $query->expr()->eq($n.'_acc_user.id', ':accAccessibleUserId'),
+                        $query->expr()->exists(
+                            'SELECT accUser.id FROM '.User::class.' accUser WHERE accUser.id = :accAccessibleUserId AND accUser MEMBER OF '.$n.'.users'
+                        ),
                     )
                 );
                 $query->setParameter('accAccessibleUserId', $userId);
-                $query->distinct();
             }
         }
 

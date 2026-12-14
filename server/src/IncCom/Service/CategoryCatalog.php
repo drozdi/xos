@@ -49,14 +49,6 @@ final class CategoryCatalog
 
     public function suggest(Account $account, string $name): Category
     {
-        $product = $this->products->findOneByName($name);
-        if ($product instanceof Product) {
-            $stored = $this->stored($account, $product);
-            if ($stored instanceof Category) {
-                return $stored;
-            }
-        }
-
         return $this->match($account, 'expense', $name);
     }
 
