@@ -86,10 +86,12 @@ export function useTransactionCategoryUpdate() {
 export function useTransactionCategoryDelete() {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (input: ICategory['id'] | { id: ICategory['id']; replaceWith?: number }) =>
+		mutationFn: (
+			input: ICategory['id'] | { id: ICategory['id']; replaceWith?: number; account_id?: number },
+		) =>
 			typeof input === 'number'
 				? requestCategoryDelete(input)
-				: requestCategoryDelete(input.id, input.replaceWith),
+				: requestCategoryDelete(input.id, input.replaceWith, input.account_id),
 		onSuccess: async (_data, input) => {
 			const id = typeof input === 'number' ? input : input.id;
 			await queryClient.invalidateQueries({ queryKey: [CATEGORIES_KEY] });

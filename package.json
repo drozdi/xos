@@ -2,7 +2,8 @@
   "private": true,
   "scripts": {
     "prepare": "husky",
-    "deploy": "node scripts/deploy-ftp.mjs"
+    "deploy": "node scripts/deploy-ftp.mjs",
+    "upload-articles": "node scripts/upload-articles.mjs"
   },
   "devDependencies": {
     "husky": "^9.1.7",

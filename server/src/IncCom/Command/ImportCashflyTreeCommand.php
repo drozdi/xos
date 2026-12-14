@@ -30,15 +30,38 @@ final class ImportCashflyTreeCommand extends Command
             ->addOption('source', null, InputOption::VALUE_REQUIRED, 'Файл Наташа.den', 'C:/Users/Drozdi/Desktop/CashFly2/Наташа.den')
             ->addOption('extra', null, InputOption::VALUE_REQUIRED, 'Файл декабрь.den', 'C:/Users/Drozdi/Desktop/CashFly2/декабрь.den')
             ->addOption('account', null, InputOption::VALUE_REQUIRED, 'Счёт')
-            ->addOption('apply', null, InputOption::VALUE_NONE, 'Записать дерево, скопировать и сопоставить позиции');
+            ->addOption('apply', null, InputOption::VALUE_NONE, 'Записать дерево, скопировать и сопоставить позиции')
+            ->addOption('export', null, InputOption::VALUE_REQUIRED, 'Записать дерево счёта в JSON')
+            ->addOption('json', null, InputOption::VALUE_REQUIRED, 'Читать дерево из JSON вместо файлов CashFly');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $base = $this->articles((string) $input->getOption('source'));
-        $extra = $this->articles((string) $input->getOption('extra'));
-        $merged = $this->merge($base, $extra);
-        $account = $this->account(null !== $input->getOption('account') ? (int) $input->getOption('account') : null);
+        $accountId = null !== $input->getOption('account') ? (int) $input->getOption('account') : null;
+        $export = $input->getOption('export');
+        if (is_string($export) && '' !== $export) {
+            $account = $this->account($accountId);
+            if (!$account instanceof Account) {
+                $output->writeln('Счёт не найден');
+
+                return Command::FAILURE;
+            }
+            $this->exportAccount($account, $export);
+            $output->writeln($export);
+
+            return Command::SUCCESS;
+        }
+
+        $json = $input->getOption('json');
+        if (is_string($json) && '' !== $json) {
+            $merged = $this->readJson($json);
+            $base = $merged;
+        } else {
+            $base = $this->articles((string) $input->getOption('source'));
+            $extra = $this->articles((string) $input->getOption('extra'));
+            $merged = $this->merge($base, $extra);
+        }
+        $account = $this->account($accountId);
         if (!$account instanceof Account) {
             $output->writeln('Счёт не найден');
 
@@ -47,7 +70,9 @@ final class ImportCashflyTreeCommand extends Command
 
         $lines = [
             'Счёт '.$account->getId().' '.$account->getLabel(),
-            'Статей в Наташе: '.count($base).', после декабря: '.count($merged),
+            is_string($json) && '' !== $json
+                ? 'Статей в файле: '.count($merged)
+                : 'Статей в Наташе: '.count($base).', после декабря: '.count($merged),
         ];
         if ($input->getOption('apply')) {
             $lines = array_merge($lines, $this->apply($account, $merged));
@@ -147,9 +172,14 @@ final class ImportCashflyTreeCommand extends Command
                 $category->setAccount($account);
                 $category->setType($item['type']);
                 $category->setLabel($item['name']);
-                $category->setKeywords($item['name']);
-                $category->setSort(100);
+                $category->setKeywords($item['keywords'] ?? $item['name']);
+                $category->setAlias($item['alias'] ?? null);
+                $category->setSort((int) ($item['sort'] ?? 100));
                 $this->em->persist($category);
+            } elseif (array_key_exists('keywords', $item)) {
+                $category->setKeywords($item['keywords']);
+                $category->setAlias($item['alias'] ?? null);
+                $category->setSort((int) ($item['sort'] ?? 100));
             }
             $byCash[$cashId] = $category;
         }
@@ -327,6 +357,58 @@ final class ImportCashflyTreeCommand extends Command
         $value = ((ord($record[$offset]) ^ 0x80) << 8) | ord($record[$offset + 1]);
 
         return $value >= 0x8000 ? $value - 0x10000 : $value;
+    }
+
+    private function exportAccount(Account $account, string $path): void
+    {
+        $items = [];
+        foreach ($this->em->getRepository(Category::class)->findBy(['account' => $account]) as $category) {
+            if (!$category instanceof Category || $category->isDefault()) {
+                continue;
+            }
+            $parent = $category->getParent();
+            $items[(int) $category->getId()] = [
+                'name' => $category->getLabel(),
+                'type' => $category->getType(),
+                'parent' => $parent instanceof Category && !$parent->isDefault() ? $parent->getId() : null,
+                'keywords' => $category->getKeywords(),
+                'alias' => $category->getAlias(),
+                'sort' => $category->getSort() ?? 100,
+            ];
+        }
+        $directory = dirname($path);
+        if (!is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
+        file_put_contents($path, json_encode(['items' => $items], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
+    }
+
+    /**
+     * @return array<int, array{name: string, type: string, parent: ?int, keywords?: ?string, alias?: ?string, sort?: int}>
+     */
+    private function readJson(string $path): array
+    {
+        $raw = file_get_contents($path);
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+        if (!is_array($decoded) || !isset($decoded['items']) || !is_array($decoded['items'])) {
+            throw new \RuntimeException('В JSON нет дерева статей');
+        }
+        $items = [];
+        foreach ($decoded['items'] as $id => $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+            $items[(int) $id] = [
+                'name' => (string) ($item['name'] ?? ''),
+                'type' => (string) ($item['type'] ?? 'expense'),
+                'parent' => isset($item['parent']) && null !== $item['parent'] ? (int) $item['parent'] : null,
+                'keywords' => $item['keywords'] ?? null,
+                'alias' => $item['alias'] ?? null,
+                'sort' => (int) ($item['sort'] ?? 100),
+            ];
+        }
+
+        return $items;
     }
 
     private function account(?int $id): ?Account

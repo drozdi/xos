@@ -155,40 +155,50 @@ export async function requestCategoryList(
 
 
 
-async function resolveAccountId(
+const LOOKUP_PAGE_SIZE = 2000;
 
+async function findCategoryInAccount(
+	accountId: number,
 	categoryId: ICategory['id'],
-
-	accountId?: number,
-
-): Promise<number> {
-
-	if (accountId) {return accountId;}
-
-
-
-	const accountsRes = await requestAccountList({ limit: 100, offset: 0 });
-
-	for (const account of accountsRes.items) {
-
-		const res = await fetchCategoriesForAccount(account.id, {
-
-			limit: 100,
-
-			offset: 0,
-
+): Promise<ICategory | undefined> {
+	let page = 1;
+	let pages = 1;
+	while (page <= pages) {
+		const res = await api.get<unknown>(`/accounts/${accountId}/categories`, {
+			params: { page, size: LOOKUP_PAGE_SIZE },
 		});
-
-		if (res.items.some((c) => c.id === categoryId)) {
-
-			return account.id;
-
+		const paginated = parsePaginatedResponse(res.data, (item) =>
+			mapTransactionCategoryFromApi({
+				...(item as ApiTransactionCategory),
+				accountId: (item as ApiTransactionCategory).accountId ?? accountId,
+			}),
+		);
+		const found = paginated.items.find((category) => category.id === categoryId);
+		if (found) {
+			return found;
 		}
+		pages = Math.max(paginated.pages, 1);
+		page += 1;
+	}
+	return undefined;
+}
 
+async function resolveAccountId(
+	categoryId: ICategory['id'],
+	accountId?: number,
+): Promise<number> {
+	if (accountId) {
+		return accountId;
 	}
 
+	const accountsRes = await requestAccountList({ limit: 100, offset: 0 });
+	for (const account of accountsRes.items) {
+		const found = await findCategoryInAccount(account.id, categoryId);
+		if (found) {
+			return account.id;
+		}
+	}
 	throw new Error(`Category ${categoryId} not found`);
-
 }
 
 
@@ -233,15 +243,7 @@ export async function requestCategoryRead(
 
 	const accountId = await resolveAccountId(id);
 
-	const res = await fetchCategoriesForAccount(accountId, {
-
-		limit: 100,
-
-		offset: 0,
-
-	});
-
-	const category = res.items.find((c) => c.id === id);
+	const category = await findCategoryInAccount(accountId, id);
 
 	if (!category) {
 
@@ -285,13 +287,21 @@ export async function requestCategoryDelete(
 
 	replaceWith?: number,
 
+	accountId?: number,
+
 ): Promise<IResponse<ICategory>> {
 
-	const accountId = await resolveAccountId(id);
+	const resolvedAccountId = await resolveAccountId(id, accountId);
 
-	const existing = await requestCategoryRead(id);
+	const existing = await findCategoryInAccount(resolvedAccountId, id);
 
-	await api.delete(`/accounts/${accountId}/categories/${id}`, {
+	if (!existing) {
+
+		throw new Error(`Category ${id} not found`);
+
+	}
+
+	await api.delete(`/accounts/${resolvedAccountId}/categories/${id}`, {
 		params: replaceWith ? { replaceWith } : undefined,
 	});
 

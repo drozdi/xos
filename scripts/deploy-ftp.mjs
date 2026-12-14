@@ -203,19 +203,15 @@ async function filesIn(target) {
 	return found;
 }
 
-const configPath = path.join(root, 'deploy.ftp.json');
-let config;
-try {
-	config = JSON.parse(await fs.readFile(configPath, 'utf8'));
-} catch {
-	fail('Нет deploy.ftp.json. Скопируйте deploy.ftp.example.json и заполните доступ.');
+async function readConfig() {
+	const configPath = path.join(root, 'deploy.ftp.json');
+	try {
+		return JSON.parse(await fs.readFile(configPath, 'utf8'));
+	} catch {
+		fail('Нет deploy.ftp.json. Скопируйте deploy.ftp.example.json и заполните доступ.');
+	}
 }
 
-const host = String(config.host ?? '');
-const user = String(config.user ?? '');
-const password = String(config.password ?? '');
-const remoteRoot = String(config.remote ?? '').trim().replace(/\/+$/, '');
-const port = Number(config.port || 21);
 function asTarget(item) {
 	if (typeof item === 'string') {
 		return { from: item, to: item };
@@ -224,86 +220,107 @@ function asTarget(item) {
 	return { from, to: String(item?.to ?? from) };
 }
 
-const paths = process.argv.slice(2).filter((item) => item !== '');
-const selected = paths.length > 0 ? paths.map((item) => ({ from: item, to: item })) : (Array.isArray(config.paths) ? config.paths.map(asTarget) : []);
+async function main() {
+	const config = await readConfig();
+	const remoteRoot = String(config.remote ?? '').trim().replace(/\/+$/, '');
+	const paths = process.argv.slice(2).filter((item) => item !== '');
+	const selected = paths.length > 0 ? paths.map((item) => ({ from: item, to: item })) : (Array.isArray(config.paths) ? config.paths.map(asTarget) : []);
 
-if (host === '' || user === '' || remoteRoot === '') {
-	fail('В deploy.ftp.json нужны host, user и remote.');
-}
-if (config.ssl) {
-	fail('Включен ssl. Этот скрипт ходит по обычному FTP.');
-}
-if (config.passive === false) {
-	fail('Нужен passive: true.');
-}
-if (selected.length === 0) {
-	fail('Укажите пути аргументами или полем paths в deploy.ftp.json.');
-}
-
-console.log('Сборка клиента');
-await run('npm', ['run', 'build:ignore'], path.join(root, 'client'));
-
-const files = [];
-for (const item of selected) {
-	if (item.from === '') {
-		fail('В paths нужен from.');
+	if (String(config.host ?? '') === '' || String(config.user ?? '') === '' || remoteRoot === '') {
+		fail('В deploy.ftp.json нужны host, user и remote.');
 	}
-	const full = path.resolve(root, item.from);
-	try {
-		for (const file of await filesIn(full)) {
-			const relative = path.relative(full, file).split(path.sep).join('/');
-			files.push({ file, remote: `${remoteRoot}/${item.to}/${relative}`.replace(/\/{2,}/g, '/') });
+	if (config.ssl) {
+		fail('Включен ssl. Этот скрипт ходит по обычному FTP.');
+	}
+	if (config.passive === false) {
+		fail('Нужен passive: true.');
+	}
+	if (selected.length === 0) {
+		fail('Укажите пути аргументами или полем paths в deploy.ftp.json.');
+	}
+
+	console.log('Сборка клиента');
+	await run('npm', ['run', 'build:ignore'], path.join(root, 'client'));
+
+	const files = [];
+	for (const item of selected) {
+		if (item.from === '') {
+			fail('В paths нужен from.');
 		}
-	} catch {
-		fail(`Не найдено: ${item.from}`);
-	}
-}
-
-let ftp = new Ftp();
-let greeting;
-for (let attempt = 1; attempt <= 3; attempt += 1) {
-	try {
-		console.log(attempt === 1 ? `Подключение к ${host}:${port}` : `Повтор ${attempt}/3`);
-		greeting = await ftp.connect(host, port);
-		break;
-	} catch (error) {
-		ftp.close();
-		const message = error instanceof Error ? error.message : String(error);
-		if (attempt === 3) {
-			fail(message);
+		const full = path.resolve(root, item.from);
+		try {
+			for (const file of await filesIn(full)) {
+				const relative = path.relative(full, file).split(path.sep).join('/');
+				files.push({ file, remote: `${remoteRoot}/${item.to}/${relative}`.replace(/\/{2,}/g, '/') });
+			}
+		} catch {
+			fail(`Не найдено: ${item.from}`);
 		}
-		console.error(message);
-		await new Promise((resolve) => setTimeout(resolve, 2000));
-		ftp = new Ftp();
 	}
-}
-if (greeting.code >= 400) {
-	fail(greeting.text);
-}
-await ftp.command(`USER ${user}`);
-await ftp.command(`PASS ${password}`);
-await ftp.command('TYPE I');
 
-const made = new Set();
-async function ensureDir(remoteDir) {
-	const parts = remoteDir.split('/').filter((part) => part !== '');
-	let current = '';
-	for (const part of parts) {
-		current += `/${part}`;
-		if (made.has(current)) {
-			continue;
+	await uploadFiles(files);
+	console.log('Готово');
+}
+
+const invokedDirectly = process.argv[1]
+	&& path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (invokedDirectly) {
+	await main();
+}
+
+export async function uploadFiles(entries) {
+	const ftpConfig = await readConfig();
+	const ftpHost = String(ftpConfig.host ?? '');
+	const ftpUser = String(ftpConfig.user ?? '');
+	const ftpPassword = String(ftpConfig.password ?? '');
+	const ftpPort = Number(ftpConfig.port || 21);
+	if (ftpHost === '' || ftpUser === '') {
+		fail('В deploy.ftp.json нужны host и user.');
+	}
+	let ftp = new Ftp();
+	let greeting;
+	for (let attempt = 1; attempt <= 3; attempt += 1) {
+		try {
+			console.log(attempt === 1 ? `Подключение к ${ftpHost}:${ftpPort}` : `Повтор ${attempt}/3`);
+			greeting = await ftp.connect(ftpHost, ftpPort);
+			break;
+		} catch (error) {
+			ftp.close();
+			const message = error instanceof Error ? error.message : String(error);
+			if (attempt === 3) {
+				fail(message);
+			}
+			console.error(message);
+			await new Promise((resolve) => setTimeout(resolve, 2000));
+			ftp = new Ftp();
 		}
-		await ftp.mkdir(current);
-		made.add(current);
 	}
-}
+	if (greeting.code >= 400) {
+		fail(greeting.text);
+	}
+	await ftp.command(`USER ${ftpUser}`);
+	await ftp.command(`PASS ${ftpPassword}`);
+	await ftp.command('TYPE I');
 
-console.log(`Выгрузка ${files.length} файлов на ${host}`);
-for (const { file, remote } of files) {
-	await ensureDir(remote.slice(0, remote.lastIndexOf('/')));
-	await ftp.upload(remote, file);
-	console.log(`  ${remote}`);
-}
+	const made = new Set();
+	async function ensureDir(remoteDir) {
+		const parts = remoteDir.split('/').filter((part) => part !== '');
+		let current = '';
+		for (const part of parts) {
+			current += `/${part}`;
+			if (made.has(current)) {
+				continue;
+			}
+			await ftp.mkdir(current);
+			made.add(current);
+		}
+	}
 
-ftp.close();
-console.log('Готово');
+	console.log(`Выгрузка ${entries.length} файлов на ${ftpHost}`);
+	for (const { file, remote } of entries) {
+		await ensureDir(remote.slice(0, remote.lastIndexOf('/')));
+		await ftp.upload(remote, file);
+		console.log(`  ${remote}`);
+	}
+	ftp.close();
+}
