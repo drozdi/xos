@@ -13,76 +13,9 @@ export default defineConfig(({ mode }) => ({
 		mode !== 'test' &&
 			VitePWA({
 				registerType: 'autoUpdate',
+				selfDestroying: true,
 				devOptions: {
 					enabled: false,
-				},
-				manifest: {
-					name: 'XOS',
-					short_name: 'XOS',
-					theme_color: '#15171e',
-					background_color: '#15171e',
-					display: 'standalone',
-					start_url: '/',
-					icons: [
-						{
-							src: '/vite.svg',
-							sizes: 'any',
-							type: 'image/svg+xml',
-							purpose: 'any',
-						},
-					],
-				},
-				workbox: {
-					globPatterns: ['**/*.{js,css,html,svg,ico,woff2}'],
-					globIgnores: [
-						'**/stats.html',
-						'**/editor-*.js',
-						'**/app-*.js',
-						'**/*App-*.js',
-						'**/MarkdownWysiwygEditor-*.js',
-						'**/mantine-*.js',
-						'**/dist-*.js',
-						'**/lib-*.js',
-						'**/SshApp-*.js',
-						'**/core-vendor-*.js',
-						'**/shared-*.js',
-						'**/react-*.js',
-					],
-					maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
-					navigateFallback: '/index.html',
-					runtimeCaching: [
-						{
-							urlPattern: ({ request, url }) => {
-								if (request.method !== 'GET') {
-									return false;
-								}
-								if (!url.pathname.startsWith('/api/')) {
-									return false;
-								}
-								if (
-									url.pathname.startsWith('/api/login') ||
-									url.pathname.startsWith('/api/token/refresh') ||
-									url.pathname.startsWith('/api/auth/login') ||
-									url.pathname.startsWith('/api/auth/refresh')
-								) {
-									return false;
-								}
-								return true;
-							},
-							handler: 'NetworkFirst',
-							options: {
-								cacheName: 'xos-api-get',
-								networkTimeoutSeconds: 8,
-								expiration: {
-									maxEntries: 50,
-									maxAgeSeconds: 5 * 60,
-								},
-								cacheableResponse: {
-									statuses: [0, 200],
-								},
-							},
-						},
-					],
 				},
 			}),
 		mode === 'analyze' &&

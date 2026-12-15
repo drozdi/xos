@@ -54,12 +54,14 @@ import {
 	Stack,
 	Text,
 	TextInput,
+	TreeSelect,
 } from '@mantine/core';
 import { DateTimePicker } from '@mantine/dates';
 import { notifications } from '@mantine/notifications';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { buildCategoryTree } from '../lib/category-tree';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
 import classes from './transaction-form.module.css';
 
@@ -191,6 +193,8 @@ export function TransactionForm({
 						label: category.label,
 						keywords: category.keywords,
 						isDefault: category.isDefault,
+						parentId: category.parentId,
+						sort: category.sort,
 					})),
 			),
 		[categoriesData?.items, type],
@@ -448,8 +452,6 @@ export function TransactionForm({
 					price: Number(item.price).toFixed(2),
 					sum: item.sum ?? Number(item.price || 0).toFixed(2),
 				}));
-			const categoryLabel =
-				categoryOptions.find((option) => option.value === values.categoryId)?.label ?? '';
 			payload.items = filledItems.length
 				? filledItems
 				: [
@@ -457,7 +459,7 @@ export function TransactionForm({
 							itemId: 0,
 							categoryId: values.categoryId ? Number(values.categoryId) : undefined,
 							source: 'manual' as const,
-							name: categoryLabel,
+							name: '',
 							quantity: '1',
 							price: Number(values.amount).toFixed(2),
 							sum: Number(values.amount).toFixed(2),
@@ -600,20 +602,14 @@ export function TransactionForm({
 		};
 	}, [accountId, type]);
 
-	const categorySelectData = useMemo(() => {
-		const recent = uniqueByValue(recentArticles).filter((item) =>
-			categoryOptions.some((option) => option.value === item.value),
-		);
-		if (recent.length === 0) {
-			return categoryOptions;
-		}
-		const recentValues = new Set(recent.map((item) => item.value));
-		const rest = categoryOptions.filter((option) => !recentValues.has(option.value));
-		return [
-			{ group: 'Недавние', items: recent },
-			...(rest.length > 0 ? [{ group: 'Все', items: rest }] : []),
-		];
-	}, [categoryOptions, recentArticles]);
+	const categoryTree = useMemo(() => buildCategoryTree(categoryOptions), [categoryOptions]);
+	const visibleRecent = useMemo(
+		() =>
+			uniqueByValue(recentArticles).filter((item) =>
+				categoryOptions.some((option) => option.value === item.value),
+			),
+		[categoryOptions, recentArticles],
+	);
 
 	const selectedAccount = (accountsData?.items ?? []).find(
 		(account) => String(account.id) === form.values.accountId,
@@ -689,18 +685,34 @@ export function TransactionForm({
 				nothingFoundMessage="Счета не найдены"
 				w="100%"
 			/>
-			<Select
+			{visibleRecent.length > 0 ? (
+				<Group gap={4}>
+					{visibleRecent.map((item) => (
+						<Button
+							key={item.value}
+							type="button"
+							size="compact-xs"
+							variant={form.values.categoryId === item.value ? 'light' : 'default'}
+							onClick={() => form.setFieldValue('categoryId', item.value)}
+						>
+							{item.label}
+						</Button>
+					))}
+				</Group>
+			) : null}
+			<TreeSelect
 				label="Статья"
-					data={categorySelectData}
-					key={`category-${accountId}`}
-					{...categoryIdProps}
-					searchable
-					required
-					disabled={accountId <= 0}
-					placeholder={accountId <= 0 ? 'Сначала выберите счёт' : 'Без категории'}
-					nothingFoundMessage="Статьи не найдены"
-					w="100%"
-				/>
+				data={categoryTree}
+				key={`category-${accountId}`}
+				{...categoryIdProps}
+				searchable
+				allowDeselect={false}
+				required
+				disabled={accountId <= 0}
+				placeholder={accountId <= 0 ? 'Сначала выберите счёт' : 'Без категории'}
+				nothingFoundMessage="Статьи не найдены"
+				w="100%"
+			/>
 			<DateTimePicker
 				label="Дата"
 				{...form.getInputProps('date')}
@@ -814,9 +826,31 @@ export function TransactionForm({
 			) : null}
 		</Stack>
 	) : (
-		<Button type="button" variant="subtle" px={0} onClick={() => setReceiptOpen(true)}>
-			Чек ▸ {receiptStatus}
-		</Button>
+		<Group gap="xs" justify="space-between">
+			<Button type="button" variant="subtle" px={0} onClick={() => setReceiptOpen(true)}>
+				Чек ▸ {receiptStatus}
+			</Button>
+			{hasReceipt || form.values.fn ? (
+				<Button
+					type="button"
+					variant="light"
+					size="compact-sm"
+					onClick={() => {
+						if (hasReceipt) {
+							setReceiptOpened(true);
+							return;
+						}
+						setReceiptOpen(true);
+					}}
+				>
+					Посмотреть чек
+				</Button>
+			) : (
+				<Button type="button" variant="light" size="compact-sm" onClick={openQrScanner}>
+					Сканировать
+				</Button>
+			)}
+		</Group>
 	);
 
 	return (
@@ -839,6 +873,7 @@ export function TransactionForm({
 									categories={categoryOptions}
 									accountId={accountId}
 									onChange={(items) => form.setFieldValue('items', items)}
+									onApplyTotal={(total) => form.setFieldValue('amount', total)}
 									disabled={loading}
 								/>
 							</Stack>

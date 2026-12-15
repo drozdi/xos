@@ -273,11 +273,12 @@ class TransactionService
             $name = isset($itemData['name']) && is_string($itemData['name']) ? trim($itemData['name']) : '';
             $source = ($itemData['source'] ?? '') === 'receipt' ? 'receipt' : 'manual';
             $productRef = $itemData['item'] ?? null;
+            $hasProductRef = null !== $productRef && 0 !== $productRef && '0' !== $productRef;
             $product = null;
-            if ('receipt' === $source && '' !== $name && (null === $productRef || 0 === $productRef || '0' === $productRef)) {
-                $product = $this->findOrCreateProduct($author, $name);
-            } elseif (null !== $productRef && 0 !== $productRef && '0' !== $productRef) {
+            if ($hasProductRef) {
                 $product = $this->resolveProduct($productRef);
+            } elseif ('' !== $name) {
+                $product = $this->findOrCreateProduct($author, $name);
             }
             $category = $this->resolveLineCategory($transaction, $itemData, $name, $product);
             $transactionItem->setTransaction($transaction);

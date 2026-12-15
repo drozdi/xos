@@ -1,0 +1,5 @@
+<IfModule mod_headers.c>
+	<FilesMatch "\.(html|js|css|webmanifest|json|svg)$">
+		Header set Cache-Control "no-store"
+	</FilesMatch>
+</IfModule>
