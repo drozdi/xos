@@ -1,11 +1,16 @@
 RewriteEngine On
 
-RewriteRule ^api(?:/.*)?$ server/public/index.php [L,QSA]
+RewriteRule ^api(?:/.*)?$ public/index.php [L,QSA]
+RewriteRule ^$ public/index.html [L]
 
-RewriteRule ^assets/vite.svg$ client/dist/assets/vite.svg [L,QSA]
-RewriteRule ^assets/(.*)$ client/dist/assets/$1 [L,QSA]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
 
-RewriteRule ^$ client/dist/index.html [L]
+RewriteCond %{DOCUMENT_ROOT}/public/assets/$1 -f
+RewriteRule ^assets/(.*)$ public/assets/$1 [L,QSA]
+RewriteRule ^assets/ - [R=404,L]
 
-# Do not serve arbitrary files from the repository root (env, keys, uploads).
-RewriteRule ^ client/dist/index.html [L]
+RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+RewriteRule ^(.+)$ public/$1 [L]
+
+RewriteRule ^ public/index.html [L]
