@@ -1,4 +1,4 @@
-import { refreshToken as refreshTokenRequest } from '@/core/api/endpoints/auth';
+import { refreshAccessToken } from '@/core/auth/refreshAccessToken';
 
 import * as tokenStorage from './tokenStorage';
 import type { AuthRealm } from './tokenStorage';
@@ -32,9 +32,8 @@ export async function restoreAccessToken(realm: AuthRealm = tokenStorage.resolve
 	}
 
 	try {
-		const response = await refreshTokenRequest();
-		tokenStorage.setAccessToken(response.token, realm);
-		return true;
+		await refreshAccessToken();
+		return Boolean(tokenStorage.getAccessToken(realm));
 	} catch {
 		return false;
 	}

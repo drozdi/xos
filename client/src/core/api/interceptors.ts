@@ -1,6 +1,9 @@
-import { apiBaseURL, apiClient } from '@/core/api/client';
+import { apiClient } from '@/core/api/client';
 import { extractApiErrorMessage } from '@/core/api/apiError';
-import { refreshResponseSchema } from '@/core/api/endpoints/auth';
+import {
+	refreshAccessToken,
+	shouldAttachAccessToken,
+} from '@/core/auth/refreshAccessToken';
 import {
 	createQueuedOfflineError,
 	enqueueOutboxItem,
@@ -168,40 +171,6 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 	}
 }
 
-async function performTokenRefresh(requestUrl?: string): Promise<string> {
-	const realm = resolveRealmForApiUrl(requestUrl);
-	const path =
-		realm === 'app' && requestUrl?.includes('/api/calendar')
-			? '/api/calendar/token/refresh'
-			: realm === 'app' && requestUrl?.includes('/api/schooltask')
-				? '/api/schooltask/token/refresh'
-				: realm === 'app' && requestUrl?.includes('/api/IncCom')
-					? '/api/IncCom/token/refresh'
-					: '/api/token/refresh';
-	const { data } = await axios.post<unknown>(
-		`${apiBaseURL}${path}`,
-		{},
-		{ headers: { 'Content-Type': 'application/json' }, withCredentials: true },
-	);
-	const parsed = refreshResponseSchema.parse(data);
-	tokenStorage.setAccessToken(parsed.token, realm);
-	return parsed.token;
-}
-
-let refreshPromise: Promise<string> | null = null;
-
-async function refreshAccessToken(requestUrl?: string): Promise<string> {
-	if (refreshPromise) {
-		return refreshPromise;
-	}
-
-	refreshPromise = performTokenRefresh(requestUrl).finally(() => {
-		refreshPromise = null;
-	});
-
-	return refreshPromise;
-}
-
 export function stripJsonContentTypeForFormData(
 	config: InternalAxiosRequestConfig,
 ): InternalAxiosRequestConfig {
@@ -217,11 +186,13 @@ export function setupInterceptors(authStore: AuthStoreRef): void {
 
 	apiClient.interceptors.request.use(async (config) => {
 		stripJsonContentTypeForFormData(config);
-		const accessToken = tokenStorage.getAccessToken(
-			resolveRealmForApiUrl(config.url),
-		);
-		if (accessToken) {
-			config.headers.Authorization = `Bearer ${accessToken}`;
+		if (shouldAttachAccessToken(config.url)) {
+			const accessToken = tokenStorage.getAccessToken(
+				resolveRealmForApiUrl(config.url),
+			);
+			if (accessToken) {
+				config.headers.Authorization = `Bearer ${accessToken}`;
+			}
 		}
 
 		const retryable = config as RetryableRequestConfig;

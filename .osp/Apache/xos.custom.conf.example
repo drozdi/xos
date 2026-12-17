@@ -1,0 +1,6 @@
+# Скопируйте в C:\OSPanel\modules\Apache\conf\custom\xos.conf
+# (нужно при http_engine=Apache в .osp/project.ini), затем перезапустите Apache.
+
+<IfModule mod_headers.c>
+	Header unset X-Powered-By
+</IfModule>

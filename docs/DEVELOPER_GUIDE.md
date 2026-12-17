@@ -55,7 +55,9 @@ node scripts/check-bundle-size.mjs
 
 Прод и Docker отдают `server/public`. В этот каталог попадают `index.php` и собранные `index.html` со статикой. Запросы `/api` и `/uploads` уходят в `index.php`. Остальное — клиент.
 
-Корневой `.htaccess` нужен только если DocumentRoot временно указывает на корень репозитория. Он не отдаёт произвольные файлы проекта.
+**OSPanel:** DocumentRoot = корень репозитория, маршрутизация через корневой `.htaccess` (`/api` → Symfony, UI → `client/dist`). Подробнее: [ospanel.md](ospanel.md).
+
+Корневой `.htaccess` не отдаёт произвольные файлы проекта.
 
 ## Секреты
 

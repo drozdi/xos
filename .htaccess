@@ -1,16 +1,52 @@
+# Единый .htaccess (OSPanel, FTP prod). Document root = корень репозитория.
+DirectoryIndex index.html
+
+<IfModule mod_mime.c>
+	AddType application/javascript js mjs
+	AddType text/css css
+</IfModule>
+
+<IfModule mod_headers.c>
+	<FilesMatch "\.(html|js|css|webmanifest|json|svg)$">
+		Header set Cache-Control "no-store"
+	</FilesMatch>
+</IfModule>
+
 RewriteEngine On
+RewriteBase /
 
-RewriteRule ^api(?:/.*)?$ public/index.php [L,QSA]
-RewriteRule ^$ public/index.html [L]
+# FCGI/CGI: Bearer в PHP
+RewriteCond %{HTTP:Authorization} .
+RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# Не отдавать исходники и зависимости напрямую
+RewriteRule ^(?:\.git|vendor|server/(?!public/)) - [F,L]
+
+# Symfony API и uploads
+RewriteRule ^(?:api|uploads)(?:/.*)?$ server/public/index.php [L,QSA]
+
+# /assets/* — корень (prod) или client/dist (локально)
+RewriteCond %{REQUEST_URI} ^/assets/
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-RewriteCond %{DOCUMENT_ROOT}/public/assets/$1 -f
-RewriteRule ^assets/(.*)$ public/assets/$1 [L,QSA]
-RewriteRule ^assets/ - [R=404,L]
+RewriteCond %{REQUEST_URI} ^/assets/
+RewriteCond %{DOCUMENT_ROOT}/client/dist/assets/$1 -f
+RewriteRule ^assets/(.+)$ client/dist/assets/$1 [L]
 
-RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
-RewriteRule ^(.+)$ public/$1 [L]
+RewriteCond %{REQUEST_URI} ^/assets/
+RewriteRule ^ - [R=404,L]
 
-RewriteRule ^ public/index.html [L]
+# Существующие файлы и каталоги в корне (кроме уже обработанного)
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# SPA (не подменять /api и /uploads)
+RewriteCond %{REQUEST_URI} !^/(api|uploads)(/|$)
+RewriteCond %{DOCUMENT_ROOT}/index.html -f
+RewriteRule ^ index.html [L]
+
+RewriteCond %{REQUEST_URI} !^/(api|uploads)(/|$)
+RewriteCond %{DOCUMENT_ROOT}/client/dist/index.html -f
+RewriteRule ^ client/dist/index.html [L]

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import * as authApi from '@/core/api/endpoints/auth';
+import * as refreshModule from '@/core/auth/refreshAccessToken';
 import * as tokenStorage from '@/core/auth/tokenStorage';
 
 import { isAccessTokenExpired, restoreAccessToken } from '../sessionRestore';
@@ -22,7 +22,7 @@ describe('sessionRestore', () => {
 		const token = makeJwt(Math.floor(Date.now() / 1000) + 3600);
 		tokenStorage.setAccessToken(token);
 
-		const refreshSpy = vi.spyOn(authApi, 'refreshToken');
+		const refreshSpy = vi.spyOn(refreshModule, 'refreshAccessToken');
 
 		await expect(restoreAccessToken()).resolves.toBe(true);
 		expect(refreshSpy).not.toHaveBeenCalled();
@@ -32,8 +32,9 @@ describe('sessionRestore', () => {
 		const expired = makeJwt(Math.floor(Date.now() / 1000) - 60);
 		tokenStorage.setAccessToken(expired);
 
-		vi.spyOn(authApi, 'refreshToken').mockResolvedValue({
-			token: 'new-access',
+		vi.spyOn(refreshModule, 'refreshAccessToken').mockImplementation(async () => {
+			tokenStorage.setAccessToken('new-access');
+			return 'new-access';
 		});
 
 		await expect(restoreAccessToken()).resolves.toBe(true);
@@ -41,8 +42,9 @@ describe('sessionRestore', () => {
 	});
 
 	it('asks the cookie refresh endpoint when memory has no access token', async () => {
-		vi.spyOn(authApi, 'refreshToken').mockResolvedValue({
-			token: 'restored-access',
+		vi.spyOn(refreshModule, 'refreshAccessToken').mockImplementation(async () => {
+			tokenStorage.setAccessToken('restored-access');
+			return 'restored-access';
 		});
 
 		await expect(restoreAccessToken()).resolves.toBe(true);

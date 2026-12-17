@@ -16,7 +16,6 @@
 		"nelmio/cors-bundle": "^2.6.1",
 		"phpseclib/phpseclib": "^3.0.58",
 		"symfony/console": "7.4.*",
-		"symfony/debug-bundle": "7.4.*",
 		"symfony/dotenv": "7.4.*",
 		"symfony/flex": "^2.12",
 		"symfony/framework-bundle": "7.4.*",
@@ -83,6 +82,7 @@
 		}
 	},
 	"require-dev": {
+		"symfony/debug-bundle": "7.4.*",
 		"friendsofphp/php-cs-fixer": "^3.95.27",
 		"phpstan/phpstan": "^2.3.4",
 		"phpstan/phpstan-doctrine": ">=2.1",

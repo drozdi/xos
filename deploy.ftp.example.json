@@ -5,11 +5,22 @@
   "password": "",
   "remote": "/public_html",
   "passive": true,
+  "passiveFix": true,
   "ssl": false,
+  "composerInstall": true,
   "paths": [
-    { "from": "client/public", "to": "public" },
-    { "from": "server/migrations", "to": "migrations" },
-    { "from": "server/src", "to": "src" },
-    { "from": "server/agent", "to": "agent" }
+    { "from": ".htaccess", "to": "." },
+    { "from": "client/dist", "to": "." },
+    { "from": "server/public", "to": "server/public" },
+    { "from": "server/config", "to": "server/config" },
+    { "from": "server/bin", "to": "server/bin" },
+    { "from": "server/vendor", "to": "server/vendor" },
+    { "from": "server/composer.json", "to": "server/composer.json" },
+    { "from": "server/composer.lock", "to": "server/composer.lock" },
+    { "from": "server/symfony.lock", "to": "server/symfony.lock" },
+    { "from": "server/migrations", "to": "server/migrations" },
+    { "from": "server/src", "to": "server/src" },
+    { "from": "server/agent", "to": "server/agent" },
+    { "from": "server/.env.prod", "to": "server", "remote": "server/.env" }
   ]
 }

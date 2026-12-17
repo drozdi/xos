@@ -52,7 +52,7 @@ export default defineConfig(({ mode }) => ({
 	},
 	publicDir: 'static',
 	build: {
-		outDir: 'public',
+		outDir: 'dist',
 		emptyOutDir: true,
 		target: 'es2022',
 		modulePreload: false,
