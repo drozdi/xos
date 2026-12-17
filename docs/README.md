@@ -43,8 +43,9 @@ php bin/console xos:seed-project
 | Ops (Docker/VNC/DB/туннель) | [ops/README.md](ops/README.md) | [ops/TZ.md](ops/TZ.md) | [ops/API.md](ops/API.md) |
 | Удалённый рабочий стол | [rdp/README.md](rdp/README.md) | [rdp/TZ.md](rdp/TZ.md) | [rdp/API.md](rdp/API.md) |
 | Samba | [samba/README.md](samba/README.md) | [samba/TZ.md](samba/TZ.md) | [samba/API.md](samba/API.md) |
+| Игры | [games/README.md](games/README.md) | [games/TZ.md](games/TZ.md) | [games/API.md](games/API.md) |
 
-У «Доходов и расходов» два окна: `inccom` и сканер `inccom-qr` (в «Пуске» его нет). Игры, виджеты и просмотрщики проводника описаны внутри [system](system/README.md) и [explorer](explorer/README.md), отдельных ТЗ у них нет.
+У «Доходов и расходов» два окна: `inccom` и сканер `inccom-qr` (в «Пуске» его нет). Виджеты и просмотрщики проводника описаны в [system](system/README.md) и [explorer](explorer/README.md).
 
 Дополнительно Samba: [samba/nginx.md](samba/nginx.md) — таймауты и User-Agent перед API агента.
 

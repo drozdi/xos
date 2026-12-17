@@ -41,7 +41,7 @@ describe('mainAccess', () => {
 		resetScopes();
 		setLevelScopes({});
 		joinScopes('main', {
-			user: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8, can_access: 16, can_group: 32, can_role: 64 },
+			user: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8, can_access: 16, can_group: 32, can_role: 64, can_password: 128 },
 			group: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8 },
 			ou: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8 },
 			claimant: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8 },
@@ -53,12 +53,28 @@ describe('mainAccess', () => {
 		expect(canCreateMainOu()).toBe(true);
 	});
 
-	it('allows password change only for ROLE_ROOT, not ROLE_MAIN_ROOT', () => {
+	it('allows password change for roots and for ROLE_MAIN with update and password bits', () => {
 		setUserRoles(['ROLE_MAIN_ROOT']);
-		expect(canChangeMainUserPassword()).toBe(false);
-		expect(canUpdateMainUser()).toBe(true);
+		expect(canChangeMainUserPassword()).toBe(true);
 
 		setUserRoles(['ROLE_ROOT']);
+		expect(canChangeMainUserPassword()).toBe(true);
+
+		setUserRoles(['ROLE_MAIN_USER_ROOT']);
+		expect(canChangeMainUserPassword()).toBe(true);
+
+		setUserRoles(['ROLE_MAIN']);
+		setLevelScopes({});
+		expect(canChangeMainUserPassword()).toBe(false);
+
+		setLevelScopes({ 'main.user': 4 });
+		expect(canUpdateMainUser()).toBe(true);
+		expect(canChangeMainUserPassword()).toBe(false);
+
+		setLevelScopes({ 'main.user': 128 });
+		expect(canChangeMainUserPassword()).toBe(false);
+
+		setLevelScopes({ 'main.user': 4 | 128 });
 		expect(canChangeMainUserPassword()).toBe(true);
 	});
 
@@ -236,7 +252,7 @@ describe('main user access', () => {
 		resetScopes();
 		setLevelScopes({});
 		joinScopes('main', {
-			user: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8, can_access: 16, can_group: 32, can_role: 64 },
+			user: { can_create: 1, can_read: 2, can_update: 4, can_delete: 8, can_access: 16, can_group: 32, can_role: 64, can_password: 128 },
 		});
 	});
 

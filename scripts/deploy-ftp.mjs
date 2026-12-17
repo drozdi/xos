@@ -54,10 +54,14 @@ function resolveComposer() {
 	].filter((item) => typeof item === 'string' && item !== '');
 
 	for (const ospRoot of ospRoots) {
-		for (const phpVer of ['PHP-8.3', 'PHP-8.4', 'PHP-8.5']) {
-			const php = path.join(ospRoot, 'modules', phpVer, 'PHP', 'php.exe');
+		for (const phpVer of ['PHP-8.5', 'PHP-8.4', 'PHP-8.3']) {
+			const phpCandidates = [
+				path.join(ospRoot, 'modules', phpVer, 'php.exe'),
+				path.join(ospRoot, 'modules', phpVer, 'PHP', 'php.exe'),
+			];
 			const phar = path.join(ospRoot, 'data', phpVer, 'default', 'composer', 'composer.phar');
-			if (existsSync(php) && existsSync(phar)) {
+			const php = phpCandidates.find((candidate) => existsSync(candidate));
+			if (php && existsSync(phar)) {
 				return { mode: 'phar', php, phar };
 			}
 		}
@@ -282,17 +286,10 @@ console.log('Сборка клиента');
 await run('npm', ['run', 'build:ignore'], path.join(root, 'client'));
 
 const serverDir = path.join(root, 'server');
-// Без post-install (cache:clear): с --no-dev нет MakerBundle, а .env часто APP_ENV=dev.
-const composerArgs = ['install', '--no-dev', '--no-interaction', '--prefer-dist', '--no-scripts'];
+// --no-dev в server/ снимает MakerBundle, а локальный .env — APP_ENV=dev.
+// vendor в paths нет, на FTP он не уходит, поэтому рабочую копию не трогаем.
 if (config.composerInstall === true) {
-	const tool = resolveComposer();
-	console.log('composer install --no-dev (server)');
-	if (tool.mode === 'phar') {
-		console.log(`  ${tool.php} ${tool.phar}`);
-		await run(tool.php, [tool.phar, ...composerArgs], serverDir, { shell: false });
-	} else {
-		await run('composer', composerArgs, serverDir);
-	}
+	console.log('composer install --no-dev пропущен: не удаляем dev-зависимости локального server/vendor');
 }
 
 function buildRemotePath(remoteBase, to, relative, localFile) {

@@ -254,10 +254,11 @@ final class UserScopeResolver
         return $this->canMainUser($user, 'can_role.main.user');
     }
 
-    /** Только ROLE_ROOT (не ROLE_MAIN_ROOT) может задавать/менять чужой пароль в Main. */
+    /** Смена пароля: право на изменение пользователя и отдельный бит can_password. */
     public function canChangeMainUserPassword(User $user): bool
     {
-        return $this->userHasAnyRole($user, ['ROLE_ROOT']);
+        return $this->canUpdateMainUser($user)
+            && $this->canMainUser($user, 'can_password.main.user');
     }
 
     public function canCreateSchooltaskSubject(User $user): bool

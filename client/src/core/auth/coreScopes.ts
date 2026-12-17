@@ -65,7 +65,14 @@ function resolveCanScope(scope: string): number {
 	}
 
 	const value = (current as ScopeMap)[can];
-	return typeof value === 'number' ? value : 0;
+	if (typeof value === 'number') {
+		return value;
+	}
+	if (value && typeof value === 'object' && 'bit' in value) {
+		const bit = (value as { bit: unknown }).bit;
+		return typeof bit === 'number' && bit > 0 ? bit : 0;
+	}
+	return 0;
 }
 
 export function getCanScope(scope: string): number {

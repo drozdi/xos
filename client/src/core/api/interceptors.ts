@@ -106,11 +106,14 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 		return;
 	}
 
-	if (config) {
-		config._errorToastShown = true;
-	}
+	const markShown = () => {
+		if (config) {
+			config._errorToastShown = true;
+		}
+	};
 
 	if (error.code === 'ERR_OFFLINE_QUEUED') {
+		markShown();
 		notifications.show({
 			color: 'yellow',
 			title: 'Offline',
@@ -121,6 +124,7 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 	}
 
 	if (error.code === 'ERR_OFFLINE_BINARY') {
+		markShown();
 		notifications.show({
 			color: 'red',
 			title: 'Offline',
@@ -130,6 +134,7 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 	}
 
 	if (error.response?.status === 403) {
+		markShown();
 		notifications.show({
 			color: 'red',
 			title: 'Доступ запрещён',
@@ -142,6 +147,7 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 		if (config?._silent404) {
 			return;
 		}
+		markShown();
 		notifications.show({
 			color: 'red',
 			title: 'Не найдено',
@@ -150,7 +156,12 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 		return;
 	}
 
+	if (error.response?.status === 400 || error.response?.status === 422) {
+		return;
+	}
+
 	if (error.response?.status === 500) {
+		markShown();
 		notifications.show({
 			color: 'red',
 			title: 'Ошибка сервера',
@@ -160,6 +171,7 @@ function showErrorToast(error: AxiosError, config: RetryableRequestConfig | unde
 	}
 
 	if (!error.response) {
+		markShown();
 		const isNetworkOffline = error.code === 'ERR_NETWORK';
 		notifications.show({
 			color: 'red',

@@ -77,6 +77,10 @@
 | GET | `/api/browser/proxy?url=` | HTML через SSRF-фильтр. Только http/https, порты 80/443, до 5 МБ |
 | GET | `/api/network/egress` | Внешний IP сервера для часов на панели задач |
 
+## Игры
+
+Своего API нет. Dendy читает ROM так: `GET /api/explorer/download?path=`. Подробности — [games/API.md](games/API.md).
+
 ## Списки
 
 Новые списки читают `page` и `size`. Старые каталоги (устройства, пользователи, инфоблоки) принимают в теле `limit`, `offset`, `sortBy`, `filters`. Разбор: `App\Http\PageQuery`.

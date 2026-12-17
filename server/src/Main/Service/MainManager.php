@@ -17,8 +17,10 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class MainManager extends \AbstractManager
 {
-    public function __construct(ValidatorInterface $Validator)
-    {
+    public function __construct(
+        ValidatorInterface $Validator,
+        private readonly UserPasswordHasherInterface $passwordHasher,
+    ) {
         parent::__construct($Validator);
     }
 
@@ -46,9 +48,9 @@ class MainManager extends \AbstractManager
         // return $this->container->getService(ClaimantRepository::class);
     }
 
-    protected function getPasswordHasher(): ?UserPasswordHasherInterface
+    protected function getPasswordHasher(): UserPasswordHasherInterface
     {
-        return $this->container->get('security.user_password_hasher');
+        return $this->passwordHasher;
     }
 
     /**
@@ -170,11 +172,9 @@ class MainManager extends \AbstractManager
         if (array_key_exists('login', $arUser)) {
             $user->setLogin((string) $arUser['login']);
         }
-        if (array_key_exists('password', $arUser)) {
-            $user->setPassword((string) $arUser['password']);
-        }
         if (array_key_exists('email', $arUser)) {
-            $user->setEmail((string) $arUser['email']);
+            $email = trim((string) ($arUser['email'] ?? ''));
+            $user->setEmail('' === $email ? null : $email);
         }
         if (array_key_exists('alias', $arUser)) {
             $user->setAlias((string) $arUser['alias']);
@@ -255,17 +255,25 @@ class MainManager extends \AbstractManager
         }
 
         $errors = $this->getValidator()->validate($user);
-        if ((isset($arUser['password']) || isset($arUser['confirm_password'])) && $arUser['confirm_password'] != $arUser['password']) {
-            $errors->add(new ConstraintViolation('Пароли не совподают', '', [$arUser['password'], $arUser['confirm_password']], '', 'password'));
+        $plainPassword = null;
+        if (array_key_exists('password', $arUser) || array_key_exists('confirm_password', $arUser)) {
+            $plainPassword = trim((string) ($arUser['password'] ?? ''));
+            $confirmPassword = trim((string) ($arUser['confirm_password'] ?? ''));
+            if ('' === $plainPassword || $plainPassword !== $confirmPassword) {
+                $errors->add(new ConstraintViolation('Пароли не совпадают', '', [], $arUser, 'password', $plainPassword));
+                $plainPassword = null;
+            } elseif (mb_strlen($plainPassword) < 6) {
+                $errors->add(new ConstraintViolation('Пароль должен быть не короче 6 символов', '', [], $arUser, 'password', $plainPassword));
+                $plainPassword = null;
+            }
         }
         if (count($errors) > 0) {
             throw new ValidationFailedException($arUser, $errors);
         }
-        $this->getUserRepository()->save($user, true);
-        if (isset($arUser['password']) && $arUser['confirm_password'] == $arUser['password']) {
-            $hashedPassword = $this->getPasswordHasher()->hashPassword($user, $arUser['password']);
-            $this->getUserRepository()->upgradePassword($user, $hashedPassword);
+        if (null !== $plainPassword) {
+            $user->setPassword($this->getPasswordHasher()->hashPassword($user, $plainPassword));
         }
+        $this->getUserRepository()->save($user, true);
 
         return $user;
     }

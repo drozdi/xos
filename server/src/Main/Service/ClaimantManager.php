@@ -3,7 +3,6 @@
 namespace Main\Service;
 
 use App\Security\ProtectedAppModules;
-use AbstractManager;
 use Main\Entity\Claimant;
 use Main\Entity\Role;
 use Main\Repository\ClaimantRepository;
@@ -12,7 +11,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-class ClaimantManager extends AbstractManager
+class ClaimantManager extends \AbstractManager
 {
     protected MainManager $mm;
     protected array $map = [];
@@ -30,6 +29,7 @@ class ClaimantManager extends AbstractManager
         'can_user' => 'Пользователи',
         'can_group' => 'Группы',
         'can_role' => 'Роли',
+        'can_password' => 'Пароль',
         'can_write' => 'Запись',
         'can_mod' => 'Модификация',
         'can_location' => 'Размещение',
@@ -296,13 +296,7 @@ class ClaimantManager extends AbstractManager
             $entry = $this->normalizeCanLeaf($canKey, $value, $claimantCode);
             $bit = $entry['bit'];
             if (isset($usedBits[$bit])) {
-                throw new \InvalidArgumentException(sprintf(
-                    '%s: bit collision %d between %s and %s',
-                    $claimantCode,
-                    $bit,
-                    $usedBits[$bit],
-                    $canKey
-                ));
+                throw new \InvalidArgumentException(sprintf('%s: bit collision %d between %s and %s', $claimantCode, $bit, $usedBits[$bit], $canKey));
             }
             $usedBits[$bit] = $canKey;
             $normalized[$canKey] = $entry;
@@ -325,11 +319,7 @@ class ClaimantManager extends AbstractManager
             $bit = $value;
         } elseif (is_array($value)) {
             if (!array_key_exists('bit', $value) || !is_int($value['bit'])) {
-                throw new \InvalidArgumentException(sprintf(
-                    '%s.%s: bit must be a positive integer',
-                    $claimantCode,
-                    $canKey
-                ));
+                throw new \InvalidArgumentException(sprintf('%s.%s: bit must be a positive integer', $claimantCode, $canKey));
             }
             $bit = $value['bit'];
             if (isset($value['title']) && is_string($value['title']) && '' !== $value['title']) {
@@ -339,20 +329,11 @@ class ClaimantManager extends AbstractManager
                 $description = $value['description'];
             }
         } else {
-            throw new \InvalidArgumentException(sprintf(
-                '%s.%s: invalid leaf (expected number or {bit, title})',
-                $claimantCode,
-                $canKey
-            ));
+            throw new \InvalidArgumentException(sprintf('%s.%s: invalid leaf (expected number or {bit, title})', $claimantCode, $canKey));
         }
 
         if ($bit <= 0) {
-            throw new \InvalidArgumentException(sprintf(
-                '%s.%s: bit must be a positive integer, got %d',
-                $claimantCode,
-                $canKey,
-                $bit
-            ));
+            throw new \InvalidArgumentException(sprintf('%s.%s: bit must be a positive integer, got %d', $claimantCode, $canKey, $bit));
         }
 
         $title ??= self::DEFAULT_CAN_TITLES[$canKey] ?? $canKey;
@@ -481,8 +462,6 @@ class ClaimantManager extends AbstractManager
 
     /**
      * JSON object for API (empty / list → {}). Optionally warn when options missing (protected UI path).
-     *
-     * @return object
      */
     public function accessOptionsForApi(Claimant $claimant, bool $warnIfEmpty = false): object
     {

@@ -23,6 +23,8 @@ export default defineConfig(({ mode }) => ({
 			{ find: '@inccom', replacement: path.resolve(import.meta.dirname, 'src/features/inccom') },
 			{ find: '#dev/vitest/render', replacement: path.resolve(import.meta.dirname, 'src/test/render.tsx') },
 			{ find: /^rrule$/, replacement: path.resolve(import.meta.dirname, 'src/shims/rrule.ts') },
+			// Vitest 5 + Vite 8 поднимают второй экземпляр раннера, и describe падает.
+			{ find: /^vitest$/, replacement: path.resolve(import.meta.dirname, 'src/test/vitest-shim.ts') },
 		],
 	},
 	define: {

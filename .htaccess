@@ -25,6 +25,9 @@ RewriteRule ^(?:\.git|vendor|server/(?!public/)) - [F,L]
 # Symfony API и uploads
 RewriteRule ^(?:api|uploads)(?:/.*)?$ server/public/index.php [L,QSA]
 
+# Главная: корень репозитория — каталог, без этого Apache отдаёт Index of /
+RewriteRule ^$ client/dist/index.html [L]
+
 # /assets/* — корень (prod) или client/dist (локально)
 RewriteCond %{REQUEST_URI} ^/assets/
 RewriteCond %{REQUEST_FILENAME} -f

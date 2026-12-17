@@ -87,6 +87,7 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 	const queryClient = useQueryClient();
 	const [form, setForm] = useState<T>(initialData);
 	const [errors, setErrors] = useState<Partial<Record<keyof T & string, string>>>({});
+	const [saveError, setSaveError] = useState<string | null>(null);
 	const [hydratedFor, setHydratedFor] = useState<number | null>(null);
 	const savedSnapshot = useRef('');
 	const saveTimer = useRef<number | null>(null);
@@ -213,6 +214,7 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 				}
 			}
 			setErrors({});
+			setSaveError(null);
 			const payload = transformBeforeSave ? transformBeforeSave(form) : form;
 			if (isNew) {
 				return create({ ...payload, id: 0 });
@@ -220,6 +222,7 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 			return save(entityId, payload);
 		},
 		onSuccess: () => {
+			setSaveError(null);
 			notifications.show({ message: 'Сохранено', color: 'green' });
 			savedSnapshot.current = JSON.stringify(formRef.current);
 			invalidateAfterSave();
@@ -229,6 +232,8 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 			if (Object.keys(fieldErrors).length > 0) {
 				setErrors(fieldErrors as Partial<Record<keyof T & string, string>>);
 			}
+			const message = extractApiErrorMessage(err, 'Ошибка сохранения');
+			setSaveError(message);
 			notifyApiError(err, 'Ошибка сохранения');
 		},
 	});
@@ -269,6 +274,7 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 	}
 
 	const setField = <K extends keyof T>(key: K, value: T[K]) => {
+		setSaveError(null);
 		setForm((current) => ({ ...current, [key]: value }));
 		setErrors((current) => {
 			if (!current[key as keyof T & string]) {
@@ -349,6 +355,11 @@ export function MainEntityForm<T extends Record<string, unknown>>({
 						) : null}
 					</Group>
 				</Group>
+				{saveError ? (
+					<Alert color="red" title="Ошибка сохранения">
+						{saveError}
+					</Alert>
+				) : null}
 				<Box>{children({ data: form, setField, isNew, readOnly, errors })}</Box>
 			</Stack>
 		</ScrollArea>

@@ -92,7 +92,8 @@ class ApiAccountController extends AbstractController
 
         $ar = $request->toArray();
         $entityManager->getConnection()->beginTransaction();
-        $user->setEmail($ar['email'] ?: '');
+        $email = trim((string) ($ar['email'] ?? ''));
+        $user->setEmail('' === $email ? null : $email);
         $user->setAlias($ar['alias'] ?: '');
         $user->setSecondName($ar['second_name'] ?: '');
         $user->setFirstName($ar['first_name'] ?: '');

@@ -59,6 +59,7 @@ export function UserGeneralTab({
 			<TextInput
 				label="Email"
 				value={data.email ?? ''}
+				error={errors.email}
 				readOnly={readOnly}
 				onChange={(e) => setField('email', e.currentTarget.value)}
 			/>

@@ -1,7 +1,9 @@
 import { Box } from '@mantine/core';
 import { useCallback, useMemo } from 'react';
 
+import { useAppManager } from '@/core/appManager';
 import { AppRegistry } from '@/core/appManager/AppRegistry';
+import { useAuthStore } from '@/core/auth/authStore';
 import { useSetState } from '@/core/settings/hooks';
 
 import { resolvePinnedApps } from './buildAppTree';
@@ -20,7 +22,13 @@ interface StartMenuPanelProps {
 }
 
 export function StartMenuPanel({ onClose }: StartMenuPanelProps) {
-	const availableApps = useMemo(() => AppRegistry.getAvailable(), []);
+	const registry = useAppManager((state) => state.registry);
+	const roles = useAuthStore((state) => state.user?.roles);
+	const scopes = useAuthStore((state) => state.scopes);
+	const availableApps = useMemo(
+		() => AppRegistry.getAvailable(),
+		[registry, roles, scopes],
+	);
 	const [pinnedIds, setPinnedIds] = useSetState<string[]>(
 		'USER',
 		START_MENU_SETTING_KEYS.pinnedApps,

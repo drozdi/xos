@@ -4,6 +4,7 @@ namespace Main\Controller;
 
 use App\Http\ApiResponse;
 use App\Security\UserScopeResolver;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Main\Entity\Group;
 use Main\Entity\OU;
@@ -278,7 +279,11 @@ class UserController extends AbstractController
         } catch (ValidationFailedException $e) {
             $mainManager->getEntityManager()->getConnection()->rollBack();
 
-            return $this->json($mainManager->parseViolation($e->getViolations()), Response::HTTP_BAD_REQUEST);
+            return $this->validationError($mainManager, $e);
+        } catch (UniqueConstraintViolationException $e) {
+            $this->rollBackUserSave($mainManager);
+
+            return $this->uniqueConstraintError($e);
         }
         $auditLogger->log(
             'create',
@@ -320,7 +325,11 @@ class UserController extends AbstractController
         } catch (ValidationFailedException $e) {
             $mainManager->getEntityManager()->getConnection()->rollBack();
 
-            return $this->json($mainManager->parseViolation($e->getViolations()), Response::HTTP_BAD_REQUEST);
+            return $this->validationError($mainManager, $e);
+        } catch (UniqueConstraintViolationException $e) {
+            $this->rollBackUserSave($mainManager);
+
+            return $this->uniqueConstraintError($e);
         }
         $auditLogger->log(
             'update',
@@ -374,6 +383,43 @@ class UserController extends AbstractController
         );
 
         return $this->json($arUser);
+    }
+
+    private function rollBackUserSave(MainManager $mainManager): void
+    {
+        $connection = $mainManager->getEntityManager()->getConnection();
+        if ($connection->isTransactionActive()) {
+            $connection->rollBack();
+        }
+    }
+
+    private function uniqueConstraintError(UniqueConstraintViolationException $exception): JsonResponse
+    {
+        $detail = $exception->getMessage();
+        if (str_contains($detail, 'E7927C74')) {
+            return $this->json([
+                'message' => 'Некорректные данные',
+                'violations' => ['email' => 'Email уже используется'],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+        if (str_contains($detail, 'AA08CB10')) {
+            return $this->json([
+                'message' => 'Некорректные данные',
+                'violations' => ['login' => 'Логин уже используется'],
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->json([
+            'message' => 'Такое значение уже используется',
+        ], Response::HTTP_BAD_REQUEST);
+    }
+
+    private function validationError(MainManager $mainManager, ValidationFailedException $exception): JsonResponse
+    {
+        return $this->json([
+            'message' => 'Некорректные данные',
+            'violations' => $mainManager->parseViolation($exception->getViolations()),
+        ], Response::HTTP_BAD_REQUEST);
     }
 
     /**

@@ -1248,6 +1248,7 @@ MD,
             'rdp' => ['folder' => 'Rdp', 'label' => 'rdp', 'title' => 'RDP'],
             'samba' => ['folder' => 'Samba', 'label' => 'samba', 'title' => 'Samba'],
             'github' => ['folder' => 'GitHub', 'label' => 'github', 'title' => 'GitHub'],
+            'games' => ['folder' => 'Games', 'label' => 'system', 'title' => 'Games'],
         ];
     }
 
@@ -1627,6 +1628,25 @@ Deep-link окна PKB: props `vaultId`, `notePath`. Связанные карт
 MD,
             ],
             [
+                'title' => 'Games',
+                'notePath' => 'Notes/Apps/Games.md',
+                'labels' => ['system'],
+                'cardDescription' => "Настольные, Doom, Quake, Dendy. Серверных таблиц нет.\n\nЗаметка: [[Games]] · docs/games/",
+                'body' => <<<'MD'
+# Games
+
+Игры без роли. Подробности: `docs/games/README.md`, `TZ.md`, `API.md`.
+
+| ID | Данные |
+|----|--------|
+| chess, solitaire, minesweeper, game-2048, sudoku, memory, snake, tic-tac-toe | Только окно |
+| doom, doom2, quake, quake2 | Свободные WAD/PAK в `client/static/retro/data` |
+| dendy | ROM из Проводника, `GET /api/explorer/download` |
+
+← [[System]] · [[AppsCatalog]]
+MD,
+            ],
+            [
                 'title' => 'System',
                 'notePath' => 'Notes/Apps/System.md',
                 'labels' => ['system'],
@@ -1651,6 +1671,11 @@ MD,
 | `game-2048` | 2048 |
 | `memory` | Memory |
 | `snake` | Змейка |
+| `doom` | Doom (Freedoom) |
+| `doom2` | Doom II (Freedoom) |
+| `quake` | Quake, shareware |
+| `quake2` | Quake II, демо |
+| `dendy` | Dendy (NES), ROM из Проводника |
 | `sticky-note` | Стикер (multi) |
 | `widget-clock` | Часы, пояс |
 | `widget-weather` | Погода, °C/°F, кэш |
@@ -1674,7 +1699,7 @@ MD,
 
 PWA: vite-plugin-pwa (shell + SW); NetworkFirst GET `/api/*`; offline banner + write outbox — **DONE**.
 
-Документы: `docs/system/README.md`, `docs/README.md`
+Документы: `docs/system/README.md`, `docs/games/README.md`, `docs/README.md`
 
 ← [[Home]] · [[AppsCatalog]]
 MD,

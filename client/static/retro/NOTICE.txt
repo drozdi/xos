@@ -1,0 +1,11 @@
+Движки и свободные данные лежат здесь отдельно от бандла. Полных коммерческих версий нет.
+
+- retro/data/freedoom1.wad, freedoom2.wad — Freedoom 0.13.0 (BSD). https://github.com/freedoom/freedoom
+- retro/data/quake/pak0.pak — shareware Quake 1.06, только первый эпизод
+- retro/data/quake2/pak0.pak — демо Quake II 3.14, не полная игра
+
+- retro/dwasm — PrBoom (Doom, Doom II), GPL-2.0. Исходники: https://github.com/GMH-Code/Dwasm
+- retro/qwasm — id Quake, GPL-2.0. Исходники: https://github.com/GMH-Code/Qwasm
+- retro/qwasm2 — Yamagi Quake II, GPL-2.0. Исходники: https://github.com/GMH-Code/Qwasm2
+
+Сборки не изменялись. Соответствующий исходный код опубликован по ссылкам выше.

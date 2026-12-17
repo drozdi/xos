@@ -187,7 +187,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, LegacyP
         return $this->email;
     }
 
-    public function setEmail(string $email): self
+    public function setEmail(?string $email): self
     {
         $this->email = $email;
 

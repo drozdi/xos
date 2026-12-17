@@ -54,6 +54,7 @@
 		"embla-carousel-react": "^8.6.0",
 		"guacamole-common-js": "^1.6.0",
 		"highlight.js": "^11.12.0",
+		"jsnes": "^3.1.0",
 		"leaflet": "^1.9.4",
 		"mammoth": "^1.13.1",
 		"pdfjs-dist": "^6.5.438",

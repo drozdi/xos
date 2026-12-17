@@ -90,6 +90,18 @@ describe('coreScopes', () => {
 		expect(getCanScope('can_read.app')).toBe(0);
 	});
 
+	it('reads bit from map-access objects', () => {
+		joinScopes('main', {
+			user: {
+				can_update: { bit: 4, title: 'Изменение' },
+				can_password: { bit: 128, title: 'Пароль' },
+			},
+		});
+
+		expect(getCanScope('can_update.main.user')).toBe(4);
+		expect(getCanScope('can_password.main.user')).toBe(128);
+	});
+
 	it('joinScopes stores nested can_ keys per app', () => {
 		joinScopes('settings', {
 			profile: {

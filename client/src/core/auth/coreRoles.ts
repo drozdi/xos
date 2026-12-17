@@ -9,7 +9,7 @@ export type CoreRole = (typeof CORE_ROLES)[keyof typeof CORE_ROLES];
 let userRoles: string[] = [];
 
 export function setUserRoles(roles: string[]): void {
-	userRoles = [...roles];
+	userRoles = roles.map((role) => normalizeRole(role));
 }
 
 export function resetUserRoles(): void {

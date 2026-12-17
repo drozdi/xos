@@ -73,7 +73,7 @@ export function extractApiFieldErrors(error: unknown): Record<string, string> {
 		const fieldErrors: Record<string, string> = {};
 		for (const [field, message] of Object.entries(data.violations)) {
 			if (typeof message === 'string') {
-				fieldErrors[field] = message;
+				fieldErrors[field] = message.trim();
 			}
 		}
 		if (Object.keys(fieldErrors).length > 0) {
@@ -87,7 +87,7 @@ export function extractApiFieldErrors(error: unknown): Record<string, string> {
 			continue;
 		}
 		if (typeof message === 'string') {
-			fieldErrors[field] = message;
+			fieldErrors[field] = message.trim();
 		}
 	}
 	if (Object.keys(fieldErrors).length > 0) {

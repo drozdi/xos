@@ -1,8 +1,9 @@
 import { Box, Collapse, Group, ScrollArea, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useEffect, useMemo, useState } from 'react';
 
+import { useAppManager } from '@/core/appManager';
 import { AppRegistry } from '@/core/appManager/AppRegistry';
-import { useAppManager } from '@/core/appManager/useAppManager';
+import { useAuthStore } from '@/core/auth/authStore';
 
 import { AppIcon } from '../taskbarUtils';
 import { buildAppTree } from './buildAppTree';
@@ -156,7 +157,13 @@ function GroupSection({
 
 export function StartMenuAppList({ onClose, isPinned, onPin }: StartMenuAppListProps) {
 	const launchApp = useAppManager((state) => state.launchApp);
-	const groups = useMemo(() => buildAppTree(AppRegistry.getAvailable()), []);
+	const registry = useAppManager((state) => state.registry);
+	const roles = useAuthStore((state) => state.user?.roles);
+	const scopes = useAuthStore((state) => state.scopes);
+	const groups = useMemo(
+		() => buildAppTree(AppRegistry.getAvailable()),
+		[registry, roles, scopes],
+	);
 	const [query, setQuery] = useState('');
 	const normalized = query.trim().toLocaleLowerCase('ru');
 	const visibleGroups = useMemo(() => {

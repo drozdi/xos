@@ -198,6 +198,7 @@ const DELETE_MAIN_USER_SCOPE = 'can_delete.main.user';
 const GROUP_MAIN_USER_SCOPE = 'can_group.main.user';
 const ACCESS_MAIN_USER_SCOPE = 'can_access.main.user';
 const ROLE_MAIN_USER_SCOPE = 'can_role.main.user';
+const PASSWORD_MAIN_USER_SCOPE = 'can_password.main.user';
 
 function canMainUser(actionScope: string): boolean {
 	if (isRoot() || isAppRoot('main') || isScopeRoot(MAIN_USER_SCOPE)) {
@@ -238,9 +239,9 @@ export function canRoleMainUser(): boolean {
 	return canMainUser(ROLE_MAIN_USER_SCOPE);
 }
 
-/** Смена чужого пароля в MainUser — только ROLE_ROOT (не ROLE_MAIN_ROOT). */
+/** Смена пароля: право на изменение пользователя и бит can_password. */
 export function canChangeMainUserPassword(): boolean {
-	return isRoot();
+	return canUpdateMainUser() && canMainUser(PASSWORD_MAIN_USER_SCOPE);
 }
 
 function useMainUserAccess(check: () => boolean): boolean {

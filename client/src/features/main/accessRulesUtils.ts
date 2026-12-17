@@ -13,6 +13,7 @@ export const CAN_SCOPE_LABELS: Record<string, string> = {
 	can_user: 'Пользователи',
 	can_group: 'Группы',
 	can_role: 'Роли',
+	can_password: 'Пароль',
 	can_write: 'Запись',
 	can_mod: 'Модификация',
 	can_location: 'Размещение',

@@ -16,7 +16,8 @@
       "can_delete": { "bit": 8, "title": "Удаление" },
       "can_access": { "bit": 16, "title": "Права" },
       "can_group": { "bit": 32, "title": "Группы" },
-      "can_role": { "bit": 64, "title": "Роли" }
+      "can_role": { "bit": 64, "title": "Роли" },
+      "can_password": { "bit": 128, "title": "Пароль" }
     },
     "group": {
       "can_create": { "bit": 1, "title": "Создание" },

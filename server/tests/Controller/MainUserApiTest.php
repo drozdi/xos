@@ -3,7 +3,9 @@
 namespace App\Tests\Controller;
 
 use App\Tests\AuthWebTestCase;
+use Doctrine\ORM\EntityManagerInterface;
 use Main\Entity\User;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 class MainUserApiTest extends AuthWebTestCase
 {
@@ -138,5 +140,91 @@ class MainUserApiTest extends AuthWebTestCase
         self::assertCount(1, $found);
         self::assertSame('basic_user', $found[0]['label']);
         self::assertStringNotContainsString('@', $found[0]['label']);
+    }
+
+    public function testRootCanChangeUserPassword(): void
+    {
+        $client = static::createClient();
+        $this->prepareAuthDatabase($client);
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $actor = $entityManager->getRepository(User::class)->findOneBy(['login' => self::TEST_LOGIN]);
+        self::assertInstanceOf(User::class, $actor);
+        $actor->setRoles(['ROLE_ROOT']);
+        $target = $this->createTestUser($client, 'pwd_target', 'old_password', [User::ROLE_USER]);
+        $entityManager->flush();
+
+        $loginPayload = $this->login($client);
+        $client->request(
+            'PUT',
+            '/api/main/user/'.$target->getId(),
+            [],
+            [],
+            array_merge($this->authHeaders($loginPayload['token']), [
+                'CONTENT_TYPE' => 'application/json',
+            ]),
+            json_encode([
+                'login' => 'pwd_target',
+                'alias' => self::TEST_ALIAS,
+                'email' => 'pwd_target@example.com',
+                'password' => 'new_secret',
+                'confirm_password' => 'new_secret',
+            ], JSON_THROW_ON_ERROR)
+        );
+
+        self::assertResponseStatusCodeSame(201);
+
+        $entityManager->clear();
+        $updated = $entityManager->getRepository(User::class)->find($target->getId());
+        self::assertInstanceOf(User::class, $updated);
+        /** @var UserPasswordHasherInterface $passwordHasher */
+        $passwordHasher = $client->getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue($passwordHasher->isPasswordValid($updated, 'new_secret'));
+        self::assertFalse($passwordHasher->isPasswordValid($updated, 'old_password'));
+        self::assertStringStartsWith('$', (string) $updated->getPassword());
+    }
+
+    public function testPasswordMismatchReturnsMessage(): void
+    {
+        $client = static::createClient();
+        $this->prepareAuthDatabase($client);
+        /** @var EntityManagerInterface $entityManager */
+        $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
+        $actor = $entityManager->getRepository(User::class)->findOneBy(['login' => self::TEST_LOGIN]);
+        self::assertInstanceOf(User::class, $actor);
+        $actor->setRoles(['ROLE_ROOT']);
+        $target = $this->createTestUser($client, 'pwd_target', 'old_password', [User::ROLE_USER]);
+        $entityManager->flush();
+
+        $loginPayload = $this->login($client);
+        $client->request(
+            'PUT',
+            '/api/main/user/'.$target->getId(),
+            [],
+            [],
+            array_merge($this->authHeaders($loginPayload['token']), [
+                'CONTENT_TYPE' => 'application/json',
+            ]),
+            json_encode([
+                'login' => 'pwd_target',
+                'alias' => self::TEST_ALIAS,
+                'email' => 'pwd_target@example.com',
+                'password' => 'new_secret',
+                'confirm_password' => 'other_secret',
+            ], JSON_THROW_ON_ERROR)
+        );
+
+        self::assertResponseStatusCodeSame(400);
+        /** @var array{message: string, violations: array<string, string>} $body */
+        $body = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertSame('Некорректные данные', $body['message']);
+        self::assertArrayHasKey('password', $body['violations']);
+
+        $entityManager->clear();
+        $updated = $entityManager->getRepository(User::class)->find($target->getId());
+        self::assertInstanceOf(User::class, $updated);
+        /** @var UserPasswordHasherInterface $passwordHasher */
+        $passwordHasher = $client->getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue($passwordHasher->isPasswordValid($updated, 'old_password'));
     }
 }

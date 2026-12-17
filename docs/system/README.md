@@ -25,6 +25,8 @@
 | widget-external | Issues GitHub и задачи TeamStorm |
 | widget-explorer | Последний путь и закреплённые папки |
 | chess, solitaire, minesweeper, game-2048, sudoku, memory, snake, tic-tac-toe | Игры без сервера |
+| doom, doom2, quake, quake2 | Клиентские Doom и Quake. Движки и свободные данные в `client/static/retro`, игра стартует сама |
+| dendy | Dendy (NES). ROM выбирается в Проводнике, эмулятор jsnes |
 | demo-calculator | Калькулятор без сервера |
 
 ## Меню «Пуск»
