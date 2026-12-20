@@ -297,7 +297,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, LegacyP
 
     public function getActiveTo(?string $format = null): \DateTimeInterface|string|null
     {
-        if (null != $format && null != $this->activeFrom) {
+        if (null != $format && null != $this->activeTo) {
             return $this->activeTo->format($format);
         }
 

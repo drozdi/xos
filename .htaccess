@@ -3,6 +3,7 @@ DirectoryIndex index.html
 
 <IfModule mod_mime.c>
 	AddType application/javascript js mjs
+	AddType application/wasm wasm
 	AddType text/css css
 </IfModule>
 
@@ -38,6 +39,18 @@ RewriteCond %{DOCUMENT_ROOT}/client/dist/assets/$1 -f
 RewriteRule ^assets/(.+)$ client/dist/assets/$1 [L]
 
 RewriteCond %{REQUEST_URI} ^/assets/
+RewriteRule ^ - [R=404,L]
+
+# /retro/* — корень (prod) или client/dist (локально). Иначе SPA подставит HTML вместо движка.
+RewriteCond %{REQUEST_URI} ^/retro/
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+RewriteCond %{REQUEST_URI} ^/retro/
+RewriteCond %{DOCUMENT_ROOT}/client/dist/retro/$1 -f
+RewriteRule ^retro/(.+)$ client/dist/retro/$1 [L]
+
+RewriteCond %{REQUEST_URI} ^/retro/
 RewriteRule ^ - [R=404,L]
 
 # Существующие файлы и каталоги в корне (кроме уже обработанного)

@@ -23,6 +23,21 @@ function registerLoadedManifest(manifest: AppManifest): void {
 	useAppManager.getState().registerApps([manifest]);
 }
 
+const MANIFEST_BATCH = 4;
+
+async function importWithRetry<T>(load: () => Promise<T>): Promise<T> {
+	let lastError: unknown;
+	for (let attempt = 0; attempt < 4; attempt += 1) {
+		try {
+			return await load();
+		} catch (error) {
+			lastError = error;
+			await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+		}
+	}
+	throw lastError;
+}
+
 /** One manifest chunk. The window component stays lazy inside that index. */
 export async function loadAppManifest(appId: string): Promise<AppManifest | null> {
 	const existing = AppRegistry.get(appId);
@@ -33,7 +48,7 @@ export async function loadAppManifest(appId: string): Promise<AppManifest | null
 	if (!load) {
 		return null;
 	}
-	const manifest = (await load()).default;
+	const manifest = (await importWithRetry(load)).default;
 	if (!manifest) {
 		return null;
 	}
@@ -44,11 +59,20 @@ export async function loadAppManifest(appId: string): Promise<AppManifest | null
 /**
  * Load every app index (metadata only). Window bodies stay behind `React.lazy`
  * and are fetched when a window opens.
+ * A single Promise.all hits the host limit and nginx answers 429 with an HTML page,
+ * which the browser then refuses as a script.
  */
 export function registerAllApps(): Promise<void> {
 	if (!catalogLoading) {
 		catalogLoading = (async () => {
-			await Promise.all([...loaderById.keys()].map((appId) => loadAppManifest(appId)));
+			const ids = [...loaderById.keys()];
+			for (let offset = 0; offset < ids.length; offset += MANIFEST_BATCH) {
+				await Promise.all(
+					ids.slice(offset, offset + MANIFEST_BATCH).map((appId) =>
+						loadAppManifest(appId).catch(() => null),
+					),
+				);
+			}
 		})();
 	}
 	return catalogLoading;
