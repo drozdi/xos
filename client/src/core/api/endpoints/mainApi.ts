@@ -35,14 +35,14 @@ function normalizeIdRecord(
 	return {};
 }
 
-export const groupAccessItemSchema = z.object({
+const groupAccessItemSchema = z.object({
 	id: z.number().optional(),
 	claimant_id: z.number(),
 	name: z.string().optional(),
 	level: z.number(),
 });
 
-export const userGroupItemSchema = z.object({
+const userGroupItemSchema = z.object({
 	id: z.number().optional(),
 	group_id: z.number(),
 	user_id: z.number().optional(),
@@ -71,7 +71,7 @@ const userAccessesRecordSchema = z.preprocess(
 
 // --- Users ---
 
-export const userListItemSchema = z.object({
+const userListItemSchema = z.object({
 	id: z.number(),
 	login: z.string().nullable().transform((value) => value ?? ''),
 	alias: z.string().nullable().transform((value) => value ?? ''),
@@ -80,7 +80,7 @@ export const userListItemSchema = z.object({
 	tutor: z.string().nullable().transform((value) => value ?? ''),
 });
 
-export const userFilterGroupSchema = z.union([
+const userFilterGroupSchema = z.union([
 	z.object({
 		type: z.literal('divider'),
 	}),
@@ -92,13 +92,13 @@ export const userFilterGroupSchema = z.union([
 	}),
 ]);
 
-export const userFilterOuSchema = z.object({
+const userFilterOuSchema = z.object({
 	value: z.number(),
 	title: z.string(),
 	groups: z.array(userFilterGroupSchema).optional(),
 });
 
-export const userDetailSchema = z
+const userDetailSchema = z
 	.object({
 		id: z.number(),
 		login: z.string().nullable().optional(),
@@ -126,16 +126,16 @@ export const userDetailSchema = z
 	})
 	.passthrough();
 
-export const userSelectItemSchema = z.object({
+const userSelectItemSchema = z.object({
 	value: z.number(),
 	label: z.string(),
 });
 
-export type UserListItem = z.infer<typeof userListItemSchema>;
-export type UserFilterOu = z.infer<typeof userFilterOuSchema>;
+type UserListItem = z.infer<typeof userListItemSchema>;
+type UserFilterOu = z.infer<typeof userFilterOuSchema>;
 export type UserDetail = z.infer<typeof userDetailSchema>;
 export type UserGroupItem = z.infer<typeof userGroupItemSchema>;
-export type UserSelectItem = z.infer<typeof userSelectItemSchema>;
+type UserSelectItem = z.infer<typeof userSelectItemSchema>;
 
 export const mainUserApi = {
 	list: (request?: ListRequest) =>
@@ -167,7 +167,7 @@ export const mainUserApi = {
 
 // --- Groups ---
 
-export const groupListItemSchema = z.object({
+const groupListItemSchema = z.object({
 	id: z.number(),
 	code: z.string(),
 	name: z.string(),
@@ -178,14 +178,14 @@ export const groupListItemSchema = z.object({
 	tutor: z.string(),
 });
 
-export const groupFilterOuSchema = z.object({
+const groupFilterOuSchema = z.object({
 	id: z.number(),
 	code: z.string(),
 	name: z.string(),
 	description: z.string().nullable().optional(),
 });
 
-export const groupUserItemSchema = z.object({
+const groupUserItemSchema = z.object({
 	id: z.number().optional(),
 	user_id: z.number(),
 	group_id: z.number().optional(),
@@ -212,7 +212,7 @@ const groupAccessesRecordSchema = z.preprocess(
 	z.record(z.string(), groupAccessItemSchema),
 ).optional();
 
-export const groupDetailSchema = z
+const groupDetailSchema = z
 	.object({
 		id: z.number(),
 		code: z.string().nullable().optional(),
@@ -253,7 +253,7 @@ export const mainGroupApi = {
 
 // --- OU ---
 
-export const ouListItemSchema = z.object({
+const ouListItemSchema = z.object({
 	id: z.number(),
 	name: z.string(),
 	code: z.string(),
@@ -265,7 +265,7 @@ export const ouListItemSchema = z.object({
 	tutor: z.string(),
 });
 
-export const ouDetailSchema = z.object({
+const ouDetailSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional(),
 	code: z.string().nullable().optional(),
@@ -280,13 +280,13 @@ export const ouDetailSchema = z.object({
 export type OuListItem = z.infer<typeof ouListItemSchema>;
 export type OuDetail = z.infer<typeof ouDetailSchema>;
 
-export const ouSelectItemSchema = z.object({
+const ouSelectItemSchema = z.object({
 	value: z.number(),
 	label: z.string(),
 	domain: z.boolean().optional(),
 });
 
-export type OuSelectItem = z.infer<typeof ouSelectItemSchema>;
+type OuSelectItem = z.infer<typeof ouSelectItemSchema>;
 
 export const mainOuApi = {
 	list: (request?: ListRequest) =>
@@ -313,37 +313,37 @@ export const mainOuApi = {
 
 // --- Claimants ---
 
-export const accessOptionSchema = z.object({
+const accessOptionSchema = z.object({
 	bit: z.number().positive(),
 	title: z.string(),
 	description: z.string().optional(),
 });
 
-export const accessOptionsSchema = z.preprocess(
+const accessOptionsSchema = z.preprocess(
 	(value) => (Array.isArray(value) || value == null ? {} : value),
 	z.record(z.string(), accessOptionSchema),
 );
 
-export const claimantListItemSchema = z.object({
+const claimantListItemSchema = z.object({
 	id: z.number(),
 	name: z.string(),
 	code: z.string(),
 	access_options: accessOptionsSchema.default({}),
 });
 
-export const claimantDetailSchema = z.object({
+const claimantDetailSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional(),
 	code: z.string().nullable().optional(),
 	access_options: accessOptionsSchema.default({}),
 });
 
-export type AccessOption = z.infer<typeof accessOptionSchema>;
+type AccessOption = z.infer<typeof accessOptionSchema>;
 export type AccessOptions = z.infer<typeof accessOptionsSchema>;
 export type ClaimantListItem = z.infer<typeof claimantListItemSchema>;
 export type ClaimantDetail = z.infer<typeof claimantDetailSchema>;
 
-export const appAccessModuleSchema = z.object({
+const appAccessModuleSchema = z.object({
 	module: z.string(),
 	moduleLabel: z.string(),
 	root: claimantListItemSchema.optional(),
@@ -367,7 +367,7 @@ export const mainClaimantApi = {
 
 // --- Audit ---
 
-export const auditListItemSchema = z.object({
+const auditListItemSchema = z.object({
 	id: z.number(),
 	created_at: z.string().nullable(),
 	actor_id: z.number().nullable().optional(),
@@ -378,7 +378,7 @@ export const auditListItemSchema = z.object({
 	summary: z.string(),
 });
 
-export type AuditListItem = z.infer<typeof auditListItemSchema>;
+type AuditListItem = z.infer<typeof auditListItemSchema>;
 
 export const mainAuditApi = {
 	list: (request?: ListRequest) =>

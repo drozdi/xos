@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { apiClient } from '@/core/api/client';
 import type { ListRequest, PaginatedResponse, UserListItem } from '@/types/api.types';
 
-export const mainEndpoints = {
+const mainEndpoints = {
 	health: '/api/health',
 	userList: '/api/main/user/list',
 } as const;
@@ -26,7 +26,7 @@ export function parseContentRange(header: string | undefined): number {
 	return match ? Number.parseInt(match[1]!, 10) : 0;
 }
 
-export async function listUsers(request: ListRequest = {}): Promise<PaginatedResponse<UserListItem>> {
+async function listUsers(request: ListRequest = {}): Promise<PaginatedResponse<UserListItem>> {
 	const payload = {
 		t: 'list' as const,
 		limit: 20,

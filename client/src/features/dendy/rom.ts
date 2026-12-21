@@ -15,7 +15,7 @@ export function dendyPickerRequest(windowId: string) {
 	};
 }
 
-export async function fetchExplorerBytes(path: string): Promise<Uint8Array> {
+async function fetchExplorerBytes(path: string): Promise<Uint8Array> {
 	const { data } = await apiClient.get<ArrayBuffer>(getExplorerDownloadUrl(path), {
 		responseType: 'arraybuffer',
 	});
@@ -35,7 +35,7 @@ export async function extractNes(fileName: string, bytes: Uint8Array): Promise<U
 	return rom.data;
 }
 
-export function inspectRom(bytes: Uint8Array): InesInfo {
+function inspectRom(bytes: Uint8Array): InesInfo {
 	const parsed = parseInes(bytes);
 	if (!parsed.ok) {
 		throw new Error(parsed.error);

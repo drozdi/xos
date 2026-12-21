@@ -7,7 +7,7 @@ import { useWmStore } from '@/core/windowManager/useWmStore';
 
 export const DESKTOP_WIDGETS_SETTING_KEY = 'desktop.widgets';
 export const DESKTOP_WIDGET_SNAP_KEY = 'desktop.widgetSnap';
-export const WIDGET_SNAP_PX = 16;
+const WIDGET_SNAP_PX = 16;
 
 export function snapWidgetPoint(
 	x: number,
@@ -33,14 +33,14 @@ export function isWidgetPageSwitch(): boolean {
 	return widgetPageSwitch;
 }
 
-export const desktopWidgetEntrySchema = z.object({
+const desktopWidgetEntrySchema = z.object({
 	appId: z.string().min(1),
 	instanceKey: z.string().min(1).default('default'),
 	enabled: z.boolean(),
 	page: z.number().int().min(0).max(DESKTOP_PAGE_COUNT - 1).default(0),
 });
 
-export const desktopWidgetsCatalogSchema = z.array(desktopWidgetEntrySchema);
+const desktopWidgetsCatalogSchema = z.array(desktopWidgetEntrySchema);
 
 export type DesktopWidgetEntry = z.infer<typeof desktopWidgetEntrySchema>;
 
@@ -62,7 +62,7 @@ export function normalizeDesktopWidgets(raw: unknown): DesktopWidgetEntry[] {
 	return Array.from(byKey.values());
 }
 
-export async function readDesktopWidgets(): Promise<DesktopWidgetEntry[]> {
+async function readDesktopWidgets(): Promise<DesktopWidgetEntry[]> {
 	if (!settingManager.isInitialized()) {
 		return [];
 	}
@@ -70,7 +70,7 @@ export async function readDesktopWidgets(): Promise<DesktopWidgetEntry[]> {
 	return normalizeDesktopWidgets(raw);
 }
 
-export async function writeDesktopWidgets(entries: DesktopWidgetEntry[]): Promise<void> {
+async function writeDesktopWidgets(entries: DesktopWidgetEntry[]): Promise<void> {
 	await settingManager.set('USER', DESKTOP_WIDGETS_SETTING_KEY, normalizeDesktopWidgets(entries));
 }
 
@@ -79,7 +79,7 @@ export function isWidgetEnabled(entries: DesktopWidgetEntry[], appId: string, in
 }
 
 /** Enable widget: persist catalog + launch. */
-export async function enableDesktopWidget(appId: string, instanceKey = 'default'): Promise<void> {
+async function enableDesktopWidget(appId: string, instanceKey = 'default'): Promise<void> {
 	const manifest = AppRegistry.get(appId);
 	if (!manifest || manifest.shellRole !== 'widget' || !AppRegistry.canAccess(manifest)) {
 		return;
@@ -93,7 +93,7 @@ export async function enableDesktopWidget(appId: string, instanceKey = 'default'
 }
 
 /** Disable widget: persist catalog + close window. */
-export async function disableDesktopWidget(appId: string, instanceKey = 'default'): Promise<void> {
+async function disableDesktopWidget(appId: string, instanceKey = 'default'): Promise<void> {
 	const current = await readDesktopWidgets();
 	const next = current.map((e) =>
 		e.appId === appId && e.instanceKey === instanceKey ? { ...e, enabled: false } : e,

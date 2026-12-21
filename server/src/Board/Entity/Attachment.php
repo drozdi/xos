@@ -10,6 +10,7 @@ use Main\Entity\User;
 #[ORM\Entity(repositoryClass: AttachmentRepository::class)]
 #[ORM\Table(name: 'board_attachment')]
 #[ORM\Index(name: 'IDX_board_attachment_card', columns: ['card_id'])]
+#[ORM\Index(name: 'IDX_board_attachment_file', columns: ['file_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Attachment
 {

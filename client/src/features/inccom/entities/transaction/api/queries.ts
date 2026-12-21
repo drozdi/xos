@@ -38,7 +38,7 @@ const TRANSACTIONS_KEY = 'transactions';
 
 
 
-export function useTransactionsQuery(
+function useTransactionsQuery(
 
 	params: IRequestTransactionList,
 

@@ -50,6 +50,16 @@ export function NotificationCenterButton() {
 						Уведомления
 					</Text>
 					<Group gap={4}>
+						<Button
+							size="compact-xs"
+							variant="subtle"
+							onClick={() => {
+								setOpened(false);
+								void launchApp('notifications-center');
+							}}
+						>
+							Открыть центр
+						</Button>
 						<Button size="compact-xs" variant="subtle" leftSection={<IconCheck size={12} />} onClick={markAllRead}>
 							Прочитать
 						</Button>

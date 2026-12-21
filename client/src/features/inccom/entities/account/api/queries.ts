@@ -17,7 +17,7 @@ import {
 
 const ACCOUNTS_KEY = 'accounts';
 
-export const ACCOUNTS_LIST_PARAMS = { limit: 100, offset: 0 } as const;
+const ACCOUNTS_LIST_PARAMS = { limit: 100, offset: 0 } as const;
 
 export const ACCOUNTS_LIST_QUERY_KEY = [
 	ACCOUNTS_KEY,

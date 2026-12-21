@@ -2,9 +2,10 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\Claimant;
 use Main\Entity\User;
 use Main\Entity\User\Access as UserAccess;
@@ -576,10 +577,8 @@ class SchoolTaskApiTest extends AuthWebTestCase
 
         /** @var EntityManagerInterface $entityManager */
         $entityManager = $client->getContainer()->get(EntityManagerInterface::class);
-        $schemaTool = new SchemaTool($entityManager);
         $fileMeta = [$entityManager->getClassMetadata(\Main\Entity\File::class)];
-        $schemaTool->dropSchema($fileMeta);
-        $schemaTool->createSchema($fileMeta);
+        TestSchema::reset($entityManager, $fileMeta);
 
         $owner = $this->createTestUser($client, 'task_file_owner', 'password', ['ROLE_USER', 'ROLE_SCHOOLTASK']);
 
@@ -635,9 +634,7 @@ class SchoolTaskApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(\SchoolTask\Entity\EpGroupShare::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     protected function grantSchooltaskScope(

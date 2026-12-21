@@ -22,13 +22,13 @@ class UserFnsCredential
     #[ORM\JoinColumn(name: 'user_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private User $user;
 
-    #[ORM\Column(name: 'phone', length: 32)]
+    #[ORM\Column(name: 'phone', length: 32, options: ['default' => ''])]
     private string $phone = '';
 
     #[ORM\Column(name: 'refresh_token', type: Types::TEXT, nullable: true)]
     private ?string $refreshToken = null;
 
-    #[ORM\Column(name: 'device_id', length: 64)]
+    #[ORM\Column(name: 'device_id', length: 64, options: ['default' => ''])]
     private string $deviceId = '';
 
     #[ORM\Column(name: 'created_at', type: Types::DATETIME_MUTABLE)]

@@ -15,7 +15,7 @@ export function formatBalance(amount: number | string | null | undefined = 0): s
 	return value.toLocaleString('ru-RU', balanceFormatOptions);
 }
 
-export const numberFormat = formatBalance;
+const numberFormat = formatBalance;
 
 export const balanceInputProps = {
 	thousandSeparator: ' ',

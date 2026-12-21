@@ -9,6 +9,7 @@ use Samba\Repository\SambaAgentCredentialRepository;
 #[ORM\Entity(repositoryClass: SambaAgentCredentialRepository::class)]
 #[ORM\Table(name: 'samba_agent_credential')]
 #[ORM\Index(name: 'IDX_samba_agent_lookup', columns: ['lookup'])]
+#[ORM\Index(name: 'IDX_samba_agent_server', columns: ['server_id'])]
 class SambaAgentCredential
 {
     #[ORM\Id]

@@ -146,4 +146,3 @@ class SettingManagerImpl {
 
 export const settingManager = new SettingManagerImpl();
 export { SettingManagerImpl as SettingManager };
-export type { SettingCategory };

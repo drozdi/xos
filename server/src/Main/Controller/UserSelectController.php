@@ -31,12 +31,10 @@ class UserSelectController extends AbstractController
             ],
         ], $request->toArray());
 
-        if (!array_key_exists('limit', $req) && array_key_exists('size', $req)) {
-            $req['limit'] = (int) $req['size'];
+        $req = \App\Http\PageQuery::applyToList($req, 20, 100);
+        if ($req['limit'] < 1) {
+            $req['limit'] = 20;
         }
-
-        $req['limit'] = max(1, min(100, (int) $req['limit']));
-        $req['offset'] = max(1, (int) $req['offset']);
 
         $filters = is_array($req['filters'] ?? null) ? $req['filters'] : [];
         $query = trim((string) ($filters['q'] ?? $filters['login'] ?? $filters['alias'] ?? ''));

@@ -38,11 +38,10 @@ class SoftwareController extends AbstractController
             ],
         ], $request->toArray());
         $totalItems = $SoftwareRepository->cnt($req['filters']);
-        $query = $SoftwareRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $SoftwareRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->execute() as $s) {
+        foreach ($rows as $s) {
             $item = [
                 'id' => $s->getId(),
                 'name' => $s->getName(),
@@ -103,10 +102,9 @@ class SoftwareController extends AbstractController
             ],
         ], $request->toArray());
         $totalItems = $SoftwareRepository->cnt($req['filters']);
-        $query = $SoftwareRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $SoftwareRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
-        foreach ($query->execute() as $s) {
+        foreach ($rows as $s) {
             $items[] = [
                 'id' => $s->getId(),
                 'name' => $s->getName(),

@@ -16,11 +16,11 @@ export const userSettingDtoSchema = z.object({
 	updatedAt: z.string().optional(),
 });
 
-export const settingsListResponseSchema = z.object({
+const settingsListResponseSchema = z.object({
 	items: z.array(userSettingDtoSchema),
 });
 
-export const settingsUpsertResponseSchema = z.union([
+const settingsUpsertResponseSchema = z.union([
 	userSettingDtoSchema,
 	z.object({ items: z.array(userSettingDtoSchema) }),
 ]);
@@ -31,7 +31,7 @@ const PATHS = {
 		`/api/settings/${category}/${encodeURIComponent(key)}`,
 } as const;
 
-export const settingsEndpoints = PATHS;
+const settingsEndpoints = PATHS;
 
 export async function getAllSettings(category?: SettingCategory): Promise<UserSettingDto[]> {
 	const { data } = await apiClient.get<unknown>(PATHS.all, {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { userDataApi } from '@/core/api/endpoints/userData';
 
-export const ACTIVE_OU_CODE = 'main.active_ou_id';
+const ACTIVE_OU_CODE = 'main.active_ou_id';
 
 export function useActiveOuId() {
 	const [activeOuId, setActiveOuIdState] = useState<number | null>(null);

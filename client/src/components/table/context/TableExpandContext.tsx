@@ -1,7 +1,7 @@
 import type { ExpandKind, TableExpandablesState, TableExpandsState, ToggleExpandOptions } from '../type';
 import { createSafeContext } from '../utils/create-safe-context';
 
-export interface TableExpandedSets {
+interface TableExpandedSets {
 	group: Set<string>;
 	grouped: Set<string>;
 }

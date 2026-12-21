@@ -35,5 +35,3 @@ export function useExplorerMediaUrl(path: string | null) {
 
 	return url;
 }
-
-export { useExplorerOpenFile, fetchExplorerText } from '@/features/explorer/useExplorerOpenFile';

@@ -1,7 +1,7 @@
 import { Modal, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { useEffect, useState } from 'react';
 
-import { useAppManager } from '@/core/appManager';
+import { ensureCatalogLoaded, useAppManager } from '@/core/appManager';
 import { AppRegistry } from '@/core/appManager/AppRegistry';
 import { boardApi } from '@/core/api/endpoints/boardApi';
 import { pkbApi } from '@/core/api/endpoints/pkbApi';
@@ -30,6 +30,12 @@ export function ShellSearch() {
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
 	}, []);
+
+	useEffect(() => {
+		if (opened) {
+			void ensureCatalogLoaded();
+		}
+	}, [opened]);
 
 	useEffect(() => {
 		const q = query.trim();

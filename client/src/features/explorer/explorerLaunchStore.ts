@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export interface ExplorerOpenRequest {
+interface ExplorerOpenRequest {
 	vfsPath: string;
 	appId: string;
 }

@@ -92,7 +92,7 @@ export function parkFrame(windowId: string): void {
 	parkHost().appendChild(frame.host);
 }
 
-export function mountFrame(windowId: string, parent: HTMLElement, title: string): RetroFrame {
+function mountFrame(windowId: string, parent: HTMLElement, title: string): RetroFrame {
 	const frame = ensureFrame(windowId, title);
 	parent.appendChild(frame.host);
 	return frame;

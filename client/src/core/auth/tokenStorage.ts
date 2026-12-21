@@ -70,10 +70,10 @@ export function hasAccessToken(realm: AuthRealm = resolveAuthRealm()): boolean {
 	return getAccessToken(realm) !== null;
 }
 
-export function hasRefreshToken(_realm: AuthRealm = resolveAuthRealm()): boolean {
+function hasRefreshToken(_realm: AuthRealm = resolveAuthRealm()): boolean {
 	return false;
 }
 
-export function hasStoredSession(realm: AuthRealm = resolveAuthRealm()): boolean {
+function hasStoredSession(realm: AuthRealm = resolveAuthRealm()): boolean {
 	return hasAccessToken(realm);
 }

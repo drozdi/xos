@@ -30,8 +30,8 @@ class TodoList
     #[ORM\Column(length: 255)]
     private string $title = '';
 
-    #[ORM\Column(length: 32, options: ['default' => ''])]
-    private string $color = '';
+    #[ORM\Column(length: 32, options: ['default' => '#fff59d'])]
+    private string $color = '#fff59d';
 
     /** Свободные заметки в Markdown (ниже чеклиста). */
     #[ORM\Column(name: 'notes_md', type: Types::TEXT, nullable: true)]

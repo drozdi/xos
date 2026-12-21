@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export interface ExplorerClipboard {
+interface ExplorerClipboard {
 	mode: 'copy' | 'cut';
 	paths: string[];
 }

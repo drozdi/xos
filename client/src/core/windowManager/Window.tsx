@@ -214,26 +214,7 @@ function WindowComponent({ windowId, children }: WindowProps) {
 	});
 
 	const boundsReady = viewport.width > 0 && viewport.height > 0;
-
-	useEffect(() => {
-		if (!windowState || isMaximizedLayout || !boundsReady) {
-			return;
-		}
-		rndRef.current?.updateSize({
-			width: windowState.width,
-			height: windowState.height,
-		});
-		rndRef.current?.updatePosition({ x: windowState.x, y: windowState.y });
-		emitWindowResize(windowId);
-	}, [
-		boundsReady,
-		isMaximizedLayout,
-		windowId,
-		windowState?.height,
-		windowState?.width,
-		windowState?.x,
-		windowState?.y,
-	]);
+	const lastSyncedRef = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
 
 	// Widgets: re-sync Rnd after lazy/content paint (otherwise UI stays on skeleton until hover).
 	useEffect(() => {
@@ -262,14 +243,10 @@ function WindowComponent({ windowId, children }: WindowProps) {
 		};
 		const ro = new ResizeObserver(scheduleSync);
 		ro.observe(outer);
-		// Lazy content swaps skeleton → app without resizing the outer box.
-		const mo = new MutationObserver(scheduleSync);
-		mo.observe(outer, { childList: true, subtree: true });
 		sync();
 		return () => {
 			cancelAnimationFrame(frame);
 			ro.disconnect();
-			mo.disconnect();
 		};
 	}, [
 		boundsReady,
@@ -302,14 +279,24 @@ function WindowComponent({ windowId, children }: WindowProps) {
 		if (!windowState || !boundsReady) {
 			return;
 		}
-		if (isMaximizedLayout) {
-			const bounds = isMobile ? mobileBounds : desktopMaxBounds;
-			rndRef.current?.updateSize({ width: bounds.width, height: bounds.height });
-			rndRef.current?.updatePosition({ x: bounds.x, y: bounds.y });
-		} else {
-			rndRef.current?.updateSize({ width: windowState.width, height: windowState.height });
-			rndRef.current?.updatePosition({ x: windowState.x, y: windowState.y });
+		const next = isMaximizedLayout
+			? isMobile
+				? mobileBounds
+				: desktopMaxBounds
+			: { x: windowState.x, y: windowState.y, width: windowState.width, height: windowState.height };
+		const prev = lastSyncedRef.current;
+		if (
+			prev &&
+			prev.x === next.x &&
+			prev.y === next.y &&
+			prev.width === next.width &&
+			prev.height === next.height
+		) {
+			return;
 		}
+		lastSyncedRef.current = next;
+		rndRef.current?.updateSize({ width: next.width, height: next.height });
+		rndRef.current?.updatePosition({ x: next.x, y: next.y });
 		emitWindowResize(windowId);
 	}, [
 		boundsReady,
@@ -554,7 +541,6 @@ function WindowComponent({ windowId, children }: WindowProps) {
 		[windowId],
 	);
 
-	const rndKey = windowState ? String(windowState.contentKey) : 'missing';
 	const defaultBounds = useMemo(
 		() => {
 			if (!windowState) {
@@ -616,7 +602,6 @@ function WindowComponent({ windowId, children }: WindowProps) {
 	return (
 		<Rnd
 			ref={rndRef}
-			key={rndKey}
 			default={defaultBounds}
 			minWidth={rndMinWidth}
 			minHeight={rndMinHeight}

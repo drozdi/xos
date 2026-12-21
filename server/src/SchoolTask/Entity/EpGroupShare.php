@@ -10,6 +10,9 @@ use SchoolTask\Repository\EpGroupShareRepository;
 #[ORM\Entity(repositoryClass: EpGroupShareRepository::class)]
 #[ORM\Table(name: 'st_ep_group_share')]
 #[ORM\UniqueConstraint(name: 'uniq_st_ep_group_share_user', columns: ['group_id', 'user_id'])]
+#[ORM\Index(name: 'IDX_ST_EP_GROUP_SHARE_GROUP', columns: ['group_id'])]
+#[ORM\Index(name: 'IDX_ST_EP_GROUP_SHARE_USER', columns: ['user_id'])]
+#[ORM\Index(name: 'FK_ST_EP_GROUP_SHARE_INVITER', columns: ['invited_by_id'])]
 #[ORM\HasLifecycleCallbacks]
 class EpGroupShare
 {

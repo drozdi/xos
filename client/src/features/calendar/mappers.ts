@@ -1,5 +1,7 @@
 import dayjs from 'dayjs';
 
+import { rrulestr } from '@/shims/rrule';
+
 import type { BoardDueCard } from '@/core/api/endpoints/boardApi';
 import type { CalendarEventDto } from '@/core/api/endpoints/calendarApi';
 import type { CalendarEvent as SchooltaskCalendarEvent } from '@/core/api/endpoints/schooltaskApi';
@@ -46,6 +48,36 @@ export function mapOwnEvent(
 		editable: opts?.editable ?? true,
 		payload: event,
 	};
+}
+
+export function expandRecurringEvent(
+	event: CalendarEventDto,
+	rangeStart: Date,
+	rangeEnd: Date,
+	opts?: { editable?: boolean },
+): CalendarEventViewModel[] {
+	if (!event.rrule) {
+		return [mapOwnEvent(event, opts)];
+	}
+	const duration = dayjs(event.end_at).diff(dayjs(event.start_at));
+	const excluded = new Set((event.exdates ?? []).map((value) => value.slice(0, 10)));
+	const rule = rrulestr(event.rrule, { dtstart: new Date(event.start_at) });
+	return rule.between(rangeStart, rangeEnd, true).flatMap((occurrence) => {
+		const day = dayjs(occurrence).format('YYYY-MM-DD');
+		if (excluded.has(day)) {
+			return [];
+		}
+		const start = dayjs(occurrence);
+		const mapped = mapOwnEvent(
+			{
+				...event,
+				start_at: start.format('YYYY-MM-DDTHH:mm:ss'),
+				end_at: start.add(duration, 'millisecond').format('YYYY-MM-DDTHH:mm:ss'),
+			},
+			opts,
+		);
+		return [{ ...mapped, uid: `own-${event.id}-${day}` }];
+	});
 }
 
 export function mapTodoDue(item: TodoDueItem): CalendarEventViewModel | null {

@@ -10,6 +10,9 @@ use Main\Entity\User;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'inccom_budget')]
+#[ORM\UniqueConstraint(name: 'uniq_inccom_budget_scope', columns: ['scope_key'])]
+#[ORM\Index(name: 'IDX_inccom_budget_account', columns: ['account_id'])]
+#[ORM\Index(name: 'IDX_inccom_budget_owner', columns: ['owner_id'])]
 class Budget
 {
     #[ORM\Id]

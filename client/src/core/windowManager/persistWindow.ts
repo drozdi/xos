@@ -12,15 +12,6 @@ export function makeWinSettingKey(appId: string, windowId: string): string {
 	return `${appId}/${windowId}`;
 }
 
-export function parseWinSettingKey(key: string): { appId: string; windowId: string } | null {
-	const slashIndex = key.indexOf('/');
-	if (slashIndex <= 0 || slashIndex === key.length - 1) {return null;}
-	return {
-		appId: key.slice(0, slashIndex),
-		windowId: key.slice(slashIndex + 1),
-	};
-}
-
 export function toPersistedState(window: WindowState): PersistedWindowState {
 	const bounds =
 		window.maximized && window.preMaximize
@@ -129,7 +120,7 @@ export function setWindowDocumentPath(windowId: string, documentPath: string | n
 	useWmStore.getState().updateWindow(windowId, { documentPath: next });
 }
 
-export async function persistWindowNow(windowId: string): Promise<void> {
+async function persistWindowNow(windowId: string): Promise<void> {
 	if (!settingManager.isInitialized()) {return;}
 
 	const window = useWmStore.getState().windows[windowId];
@@ -140,7 +131,7 @@ export async function persistWindowNow(windowId: string): Promise<void> {
 }
 
 /** Flush latest geometry for open windows (and API pending). Used after drag and on unload. */
-export async function persistAllOpenWindowsNow(): Promise<void> {
+async function persistAllOpenWindowsNow(): Promise<void> {
 	if (!settingManager.isInitialized()) {return;}
 	const ids = Object.keys(useWmStore.getState().windows);
 	await Promise.all(ids.map((id) => persistWindowNow(id)));
@@ -201,7 +192,7 @@ export async function removePersistedWindow(windowId: string, appId?: string): P
 }
 
 /** Flush debounced WIN writes into SettingManager, then flush API pending. */
-export async function flushPendingWindowPersists(): Promise<void> {
+async function flushPendingWindowPersists(): Promise<void> {
 	const pendingIds = [...timers.keys()];
 	for (const timer of timers.values()) {
 		clearTimeout(timer);

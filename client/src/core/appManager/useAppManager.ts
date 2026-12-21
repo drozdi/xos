@@ -98,7 +98,6 @@ function initCloseCleanup(): void {
 							}
 							// Push closed session to server promptly (not only after 2.5s debounce)
 							getDesktopStatePersister().schedule();
-							await getDesktopStatePersister().flush();
 						})();
 					}
 				}

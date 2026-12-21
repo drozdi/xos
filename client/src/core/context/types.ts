@@ -39,4 +39,4 @@ export interface CoreApi {
 }
 
 /** @deprecated Use CoreApi */
-export type CoreApiStub = CoreApi;
+type CoreApiStub = CoreApi;

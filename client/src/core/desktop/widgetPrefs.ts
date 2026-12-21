@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { userDataApi } from '@/core/api/endpoints/userData';
 
-export const widgetClockPrefsSchema = z.object({
+const widgetClockPrefsSchema = z.object({
 	hour12: z.boolean().default(false),
 	showDate: z.boolean().default(true),
 	timeZone: z.string().default(''),
@@ -10,7 +10,7 @@ export const widgetClockPrefsSchema = z.object({
 
 export type WidgetClockPrefs = z.infer<typeof widgetClockPrefsSchema>;
 
-export const widgetWeatherPrefsSchema = z.object({
+const widgetWeatherPrefsSchema = z.object({
 	city: z.string().default(''),
 	cities: z.array(z.string()).default([]),
 	unit: z.enum(['c', 'f']).default('c'),
@@ -18,7 +18,7 @@ export const widgetWeatherPrefsSchema = z.object({
 
 export type WidgetWeatherPrefs = z.infer<typeof widgetWeatherPrefsSchema>;
 
-export const localReminderSchema = z.object({
+const localReminderSchema = z.object({
 	id: z.string(),
 	at: z.string(),
 	text: z.string(),
@@ -27,7 +27,7 @@ export const localReminderSchema = z.object({
 	openApp: z.enum(['calendar', 'todo']).optional(),
 });
 
-export const widgetRemindersPrefsSchema = z.object({
+const widgetRemindersPrefsSchema = z.object({
 	items: z.array(localReminderSchema).default([]),
 });
 

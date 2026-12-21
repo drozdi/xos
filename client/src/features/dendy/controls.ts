@@ -28,7 +28,7 @@ export const BUTTON_CODE: Record<NesButton, number> = {
 	right: 7,
 };
 
-export const DEFAULT_KEYMAP: KeyMap = {
+const DEFAULT_KEYMAP: KeyMap = {
 	1: {
 		up: ['ArrowUp', 'KeyW'],
 		down: ['ArrowDown', 'KeyS'],
@@ -60,7 +60,7 @@ function cloneMap(source: KeyMap): KeyMap {
 	};
 }
 
-export function normalizeKeyMap(value: unknown): KeyMap {
+function normalizeKeyMap(value: unknown): KeyMap {
 	const next = cloneMap(DEFAULT_KEYMAP);
 	if (!value || typeof value !== 'object') {
 		return next;

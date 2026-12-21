@@ -1,6 +1,6 @@
 import { sambaApi } from '@/core/api/endpoints/sambaApi';
 
-export async function waitCommand(serverId: number, commandId: number) {
+async function waitCommand(serverId: number, commandId: number) {
 	for (let attempt = 0; attempt < 30; attempt += 1) {
 		const row = await sambaApi.command(serverId, commandId);
 		if (row.status !== 'queued' && row.status !== 'delivered' && row.status !== 'running') {

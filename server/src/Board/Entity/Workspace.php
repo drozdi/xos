@@ -11,6 +11,7 @@ use Main\Entity\User;
 
 #[ORM\Entity(repositoryClass: WorkspaceRepository::class)]
 #[ORM\Table(name: 'board_workspace')]
+#[ORM\Index(name: 'IDX_board_workspace_owner', columns: ['owner_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Workspace
 {

@@ -153,5 +153,3 @@ export function remainingMines(state: {
 }): number {
 	return Math.max(0, state.difficulty.mines - countFlags(state.board));
 }
-
-export { getDifficulty };

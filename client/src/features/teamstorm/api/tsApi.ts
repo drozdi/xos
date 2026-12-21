@@ -118,7 +118,7 @@ export async function listTsWorkitems(
 	return data ?? { items: [] };
 }
 
-export function stripHtml(text: string | null | undefined): string {
+function stripHtml(text: string | null | undefined): string {
 	const raw = text || '';
 	if (!raw) {
 		return '';

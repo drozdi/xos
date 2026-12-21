@@ -144,6 +144,7 @@ export default function IblockElementsApp() {
 		>
 			<DataTable
 				storageKey="iblock-elements"
+				virtualized
 				columns={columns}
 				data={listQuery.data?.items ?? []}
 				total={listQuery.data?.total}

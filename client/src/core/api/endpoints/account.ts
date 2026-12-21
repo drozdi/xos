@@ -11,9 +11,9 @@ const PATHS = {
 	options: '/api/account/options',
 } as const;
 
-export const accountEndpoints = PATHS;
+const accountEndpoints = PATHS;
 
-export const accountDetailSchema = z.object({
+const accountDetailSchema = z.object({
 	id: z.number(),
 	email: z.string().nullable(),
 	alias: z.string().nullable(),
@@ -27,13 +27,13 @@ export const accountDetailSchema = z.object({
 	x_timestamp: z.string().nullable(),
 });
 
-export const accountMapSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
+const accountMapSchema = z.record(z.string(), z.record(z.string(), z.unknown()));
 
-export const accountAccessesSchema = z.record(z.string(), z.number());
+const accountAccessesSchema = z.record(z.string(), z.number());
 
-export const accountRolesSchema = z.array(z.string());
+const accountRolesSchema = z.array(z.string());
 
-export const accountOptionsSchema = z.record(z.string(), z.unknown());
+const accountOptionsSchema = z.record(z.string(), z.unknown());
 
 export const accountUpdateRequestSchema = z.object({
 	email: z.string().nullable().optional(),
@@ -59,12 +59,12 @@ export async function getAccesses(): Promise<Record<string, number>> {
 	return accountAccessesSchema.parse(data);
 }
 
-export async function getRoles(): Promise<string[]> {
+async function getRoles(): Promise<string[]> {
 	const { data } = await apiClient.get<unknown>(PATHS.roles);
 	return accountRolesSchema.parse(data);
 }
 
-export async function getOptions(): Promise<Record<string, unknown>> {
+async function getOptions(): Promise<Record<string, unknown>> {
 	const { data } = await apiClient.get<unknown>(PATHS.options);
 	return accountOptionsSchema.parse(data);
 }

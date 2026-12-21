@@ -142,6 +142,7 @@ export default function DeviceDevicesApp() {
 		>
 			<DataTable
 				storageKey="device-devices"
+				virtualized
 				columns={columns}
 				data={listQuery.data?.items ?? []}
 				total={listQuery.data?.total}

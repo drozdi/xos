@@ -38,4 +38,61 @@ final class PageQuery
             'offset' => $offset,
         ];
     }
+
+    /**
+     * List POST bodies use limit as page size and offset as a 1-based page.
+     * page/size are accepted as the canonical window.
+     *
+     * @param array<string, mixed> $payload
+     *
+     * @return array{page: int, size: int, limit: int, offset: int}
+     */
+    public static function fromListPayload(array $payload, int $defaultSize = 50, int $maxSize = 200): array
+    {
+        $hasPage = array_key_exists('page', $payload);
+        $hasSize = array_key_exists('size', $payload);
+        $hasLimit = array_key_exists('limit', $payload);
+
+        if ($hasPage || ($hasSize && !$hasLimit)) {
+            $page = max(1, (int) ($payload['page'] ?? $payload['offset'] ?? 1));
+            $raw = (int) ($payload['size'] ?? $payload['limit'] ?? $defaultSize);
+            $limit = $raw > 0 ? max(1, min($maxSize, $raw)) : $raw;
+
+            return [
+                'page' => $page,
+                'size' => $limit > 0 ? $limit : $defaultSize,
+                'limit' => $limit,
+                'offset' => $page,
+            ];
+        }
+
+        $limit = (int) ($payload['limit'] ?? $defaultSize);
+        if ($limit > 0) {
+            $limit = min($maxSize, $limit);
+        }
+        $page = max(1, (int) ($payload['offset'] ?? 1));
+
+        return [
+            'page' => $page,
+            'size' => $limit > 0 ? $limit : $defaultSize,
+            'limit' => $limit,
+            'offset' => $page,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $req
+     *
+     * @return array<string, mixed>
+     */
+    public static function applyToList(array $req, int $defaultSize = 50, int $maxSize = 200): array
+    {
+        $page = self::fromListPayload($req, $defaultSize, $maxSize);
+        $req['page'] = $page['page'];
+        $req['size'] = $page['size'];
+        $req['limit'] = $page['limit'];
+        $req['offset'] = $page['offset'];
+
+        return $req;
+    }
 }

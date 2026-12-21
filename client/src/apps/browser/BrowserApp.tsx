@@ -13,11 +13,17 @@ import {
 	IconArrowForwardUp,
 	IconHome,
 	IconRefresh,
+	IconStar,
+	IconStarFilled,
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { useAppContext } from '@/core/context/AppContext';
 import { useWindowTitle } from '@/core/hooks/useWindowTitle';
+import { useWmStore } from '@/core/windowManager/useWmStore';
 import { XOS_WINDOW_NO_DRAG_CLASS } from '@/core/windowManager/windowDrag';
+
+import { loadBookmarks, saveBookmarks } from '@/features/browser/bookmarksStore';
 
 import { fetchBrowserPage } from './browserApi';
 import { BrowserNewTab } from './BrowserNewTab';
@@ -41,9 +47,60 @@ export default function BrowserApp() {
 	const [frameError, setFrameError] = useState<string | null>(null);
 	const [frameHtml, setFrameHtml] = useState<string | null>(null);
 	const [reloadToken, setReloadToken] = useState(0);
+	const [starred, setStarred] = useState(false);
 	const iframeRef = useRef<HTMLIFrameElement>(null);
+	const { props, windowId } = useAppContext();
 
 	useWindowTitle(getBrowserTitle(pageUrl));
+
+	useEffect(() => {
+		const url = typeof props?.url === 'string' ? props.url : '';
+		if (url) {
+			navigate(url);
+		}
+		// Open the launch URL once.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	useEffect(() => {
+		if (pageUrl === BROWSER_HOME) {
+			return;
+		}
+		const current = useWmStore.getState().windows[windowId];
+		useWmStore.getState().updateWindow(windowId, { props: { ...current?.props, url: pageUrl } });
+	}, [pageUrl, windowId]);
+
+	useEffect(() => {
+		if (pageUrl === BROWSER_HOME) {
+			setStarred(false);
+			return;
+		}
+		void loadBookmarks().then((data) => setStarred(data.bookmarks.some((item) => item.url === pageUrl)));
+	}, [pageUrl]);
+
+	const toggleStar = () => {
+		if (pageUrl === BROWSER_HOME) {
+			return;
+		}
+		void loadBookmarks().then(async (data) => {
+			const exists = data.bookmarks.some((item) => item.url === pageUrl);
+			const bookmarks = exists
+				? data.bookmarks.filter((item) => item.url !== pageUrl)
+				: [
+						...data.bookmarks,
+						{
+							id: crypto.randomUUID(),
+							title: getBrowserTitle(pageUrl),
+							url: pageUrl,
+							folderId: null,
+							pinned: true,
+							tags: [],
+						},
+					];
+			await saveBookmarks({ folders: data.folders, bookmarks });
+			setStarred(!exists);
+		});
+	};
 
 	const canGoBack = nav.index > 0;
 	const canGoForward = nav.index < nav.history.length - 1;
@@ -212,6 +269,11 @@ export default function BrowserApp() {
 					}}
 					rightSection={loading ? <Loader size="xs" /> : null}
 				/>
+				<Tooltip label={starred ? 'Убрать из закладок' : 'В закладки'}>
+					<ActionIcon variant="subtle" disabled={isHome} onClick={toggleStar} aria-label="Закладка">
+						{starred ? <IconStarFilled size={18} /> : <IconStar size={18} />}
+					</ActionIcon>
+				</Tooltip>
 			</Group>
 
 			{frameError ? (

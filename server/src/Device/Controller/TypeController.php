@@ -45,11 +45,10 @@ class TypeController extends AbstractController
             $req['sortBy'] = $defaults['sortBy'];
         }
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $TypeRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->execute() as $t) {
+        foreach ($rows as $t) {
             $items[] = [
                 'value' => $t->getId(),
                 'label' => $t->getName(),
@@ -90,11 +89,10 @@ class TypeController extends AbstractController
             $req['sortBy'] = $defaults['sortBy'];
         }
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $TypeRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->execute() as $t) {
+        foreach ($rows as $t) {
             $children = $t->getChildren()->filter(static function (Type $sub): bool {
                 return null === $sub->getProperty();
             });

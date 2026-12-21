@@ -2,7 +2,7 @@ import { ActionIcon, Box, Group, Image, Text } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight, IconX } from '@tabler/icons-react';
 import { useState } from 'react';
 
-export interface DeviceGalleryImage {
+interface DeviceGalleryImage {
 	id: number;
 	src: string;
 	name?: string;

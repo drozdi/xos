@@ -2,6 +2,8 @@
 
 namespace App\Tests\Board;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Board\Entity\ActivityLog;
 use Board\Entity\Attachment;
@@ -19,7 +21,6 @@ use Board\Enum\ActivityAction;
 use Board\Enum\MemberRole;
 use Board\Service\BoardManager;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Main\Service\FileManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -425,9 +426,7 @@ class BoardManagerTest extends AuthWebTestCase
             $em->getClassMetadata(ActivityLog::class),
             $em->getClassMetadata(\Main\Entity\File::class),
         ];
-        $schemaTool = new SchemaTool($em);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($em, $metadata);
 
         $owner = $this->createTestUser($client, 'bm_owner', 'password', ['ROLE_USER']);
         $editor = $this->createTestUser($client, 'bm_editor', 'password', ['ROLE_USER']);

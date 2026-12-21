@@ -29,9 +29,6 @@ export const canReadExplorer = () => canExplorerScope('can_read');
 export const canWriteExplorer = () => canExplorerScope('can_write');
 export const canDeleteExplorer = () => canExplorerScope('can_delete');
 
-export const useCanReadExplorer = () => useExplorerAccess(canReadExplorer);
+const useCanReadExplorer = () => useExplorerAccess(canReadExplorer);
 export const useCanWriteExplorer = () => useExplorerAccess(canWriteExplorer);
 export const useCanDeleteExplorer = () => useExplorerAccess(canDeleteExplorer);
-
-export const canArchiveExplorer = canWriteExplorer;
-export const useCanArchiveExplorer = useCanWriteExplorer;

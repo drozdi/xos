@@ -3,7 +3,6 @@
 namespace IBlock\Controller;
 
 use App\Attribute\Access;
-use AbstractRepository;
 use App\Http\ContentRangeHeaders;
 use Doctrine\ORM\EntityManagerInterface;
 use IBlock\Entity\Section;
@@ -34,7 +33,7 @@ class SectionController extends IBlockCrudController
     ) {
     }
 
-    protected function getRepository(): AbstractRepository
+    protected function getRepository(): \AbstractRepository
     {
         return $this->sectionRepository;
     }
@@ -79,6 +78,7 @@ class SectionController extends IBlockCrudController
             ],
             'filters' => [],
         ], $request->toArray());
+        $req = \App\Http\PageQuery::applyToList($req);
         $limit = (int) $req['limit'];
         $offset = (int) $req['offset'];
         $filters = is_array($req['filters'] ?? null) ? $req['filters'] : [];
@@ -125,7 +125,7 @@ class SectionController extends IBlockCrudController
 
     protected function serializeListItem(object $entity): array
     {
-        /** @var Section $entity */
+        /* @var Section $entity */
         return [
             'id' => $entity->getId(),
             'code' => $entity->getCode(),
@@ -142,7 +142,7 @@ class SectionController extends IBlockCrudController
 
     protected function serializeDetail(object $entity): array
     {
-        /** @var Section $entity */
+        /* @var Section $entity */
         return [
             'id' => $entity->getId(),
             'code' => $entity->getCode(),
@@ -180,13 +180,13 @@ class SectionController extends IBlockCrudController
 
     protected function updateEntity(object $entity, array $data): void
     {
-        /** @var Section $entity */
+        /* @var Section $entity */
         $this->applySectionData($entity, $data);
     }
 
     protected function serializeRemoved(object $entity): array
     {
-        /** @var Section $entity */
+        /* @var Section $entity */
         return [
             'id' => $entity->getId(),
             'code' => $entity->getCode(),

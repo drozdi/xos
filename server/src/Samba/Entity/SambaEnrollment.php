@@ -9,6 +9,8 @@ use Samba\Repository\SambaEnrollmentRepository;
 
 #[ORM\Entity(repositoryClass: SambaEnrollmentRepository::class)]
 #[ORM\Table(name: 'samba_enrollment')]
+#[ORM\Index(name: 'IDX_samba_enrollment_server', columns: ['server_id'])]
+#[ORM\Index(name: 'IDX_samba_enrollment_author', columns: ['created_by'])]
 class SambaEnrollment
 {
     #[ORM\Id]
@@ -20,7 +22,7 @@ class SambaEnrollment
     #[ORM\JoinColumn(name: 'server_id', referencedColumnName: 'id', nullable: false, onDelete: 'CASCADE')]
     private SambaServer $server;
 
-    #[ORM\Column(name: 'lookup', length: 16)]
+    #[ORM\Column(name: 'lookup', length: 16, options: ['default' => ''])]
     private string $lookup = '';
 
     #[ORM\Column(name: 'token_hash', length: 255)]

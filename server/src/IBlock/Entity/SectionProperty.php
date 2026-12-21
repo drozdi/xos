@@ -10,6 +10,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: SectionPropertyRepository::class)]
 #[ORM\Table(name: 'iblock_section_property')]
 #[ORM\UniqueConstraint(name: 'uniq_iblock_section_property', columns: ['section_id', 'property_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_SP_SECTION', columns: ['section_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_SP_PROPERTY', columns: ['property_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_SP_BLOCK', columns: ['block_id'])]
 #[ORM\HasLifecycleCallbacks]
 class SectionProperty
 {

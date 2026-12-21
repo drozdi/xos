@@ -9,6 +9,8 @@ use Main\Entity\User;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
 #[ORM\Table(name: 'inccom_category')]
+#[ORM\UniqueConstraint(name: 'uniq_inccom_category_default', columns: ['default_key'])]
+#[ORM\Index(name: 'FK_inccom_category_parent', columns: ['parent_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Category
 {

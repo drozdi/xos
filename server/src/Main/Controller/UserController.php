@@ -57,8 +57,7 @@ class UserController extends AbstractController
         if (!array_key_exists('limit', $req) && array_key_exists('size', $req)) {
             $req['limit'] = (int) $req['size'];
         }
-        $req['limit'] = (int) $req['limit'];
-        $req['offset'] = (int) $req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         if (!is_array($req['filters'] ?? null)) {
             $req['filters'] = [];
         }
@@ -72,12 +71,13 @@ class UserController extends AbstractController
         }
         $req['filters'] = $ouScope->applyListFilter($user, $req['filters']);
         $totalItems = $UserRepository->cnt($req['filters']);
-        $query = $UserRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $req['limit'] > 0
+            ? $UserRepository->findPage($req['filters'], $req['sortBy'], max(1, $req['offset']), $req['limit'])
+            : $UserRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'])->getQuery()->execute();
         $items = [];
         switch ($req['t']) {
             case 'list':
-                foreach ($query->execute() as $userEntity) {
+                foreach ($rows as $userEntity) {
                     $items[] = [
                         'id' => $userEntity->getId(),
                         'login' => $userEntity->getLogin() ?? '',
@@ -97,8 +97,7 @@ class UserController extends AbstractController
                 );
                 break;
             default:
-                $query->getResult(\Doctrine\ORM\Query::HYDRATE_ARRAY);
-                foreach ($query->execute() as $c) {
+                foreach ($rows as $c) {
                     $items[] = $c;
                 }
                 break;

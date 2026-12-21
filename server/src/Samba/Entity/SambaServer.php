@@ -10,6 +10,7 @@ use Samba\Repository\SambaServerRepository;
 #[ORM\Entity(repositoryClass: SambaServerRepository::class)]
 #[ORM\Table(name: 'samba_server')]
 #[ORM\Index(name: 'IDX_samba_server_owner', columns: ['owner_id'])]
+#[ORM\Index(name: 'IDX_samba_server_author', columns: ['created_by'])]
 #[ORM\HasLifecycleCallbacks]
 class SambaServer
 {

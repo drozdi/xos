@@ -88,6 +88,10 @@ export const opsApi = {
 		const { data } = await apiClient.get<unknown>(`/api/ops/docker/${id}/containers/${containerId}/logs`, quiet);
 		return z.object({ text: z.string() }).parse(data).text;
 	},
+	vncTicket: async (id: number) => {
+		const { data } = await apiClient.post(`/api/ops/vnc/${id}/ticket`);
+		return z.object({ ticket: z.string(), gateway_url: z.string().nullable() }).parse(data);
+	},
 	frame: async (
 		id: number,
 		body: { x?: number; y?: number; button?: number; key?: number },

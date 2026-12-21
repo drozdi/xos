@@ -270,5 +270,3 @@ export function getWindowSizeForBoard(size: number): { width: number; height: nu
 		height: Math.max(420, boardSize + 220),
 	};
 }
-
-export { getIndex, getRowCol };

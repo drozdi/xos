@@ -33,7 +33,7 @@ function parseSticky(raw: unknown): StickyNoteData {
 	};
 }
 
-export function loadStickyNote(instanceKey: string): StickyNoteData {
+function loadStickyNote(instanceKey: string): StickyNoteData {
 	try {
 		const raw = localStorage.getItem(storageKey(instanceKey));
 		if (!raw) {

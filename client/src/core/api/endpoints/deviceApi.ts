@@ -36,7 +36,7 @@ const filterOptionSchema: z.ZodType<FilterOption> = z.lazy(() =>
 	}),
 );
 
-export const deviceListItemSchema = z.object({
+const deviceListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
@@ -46,7 +46,7 @@ export const deviceListItemSchema = z.object({
 	xTimestamp: z.string().nullable().optional().transform((v) => v ?? ''),
 });
 
-export const deviceFileSchema = z
+const deviceFileSchema = z
 	.object({
 		id: z.number(),
 		name: z.string(),
@@ -55,7 +55,7 @@ export const deviceFileSchema = z
 	.nullable()
 	.optional();
 
-export const deviceDetailSchema = z
+const deviceDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -79,14 +79,14 @@ export const deviceDetailSchema = z
 	})
 	.passthrough();
 
-export const subDeviceListItemSchema = z.object({
+const subDeviceListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	type: z.string().nullable().optional().transform((v) => v ?? ''),
 	inNo: z.string().nullable().optional().transform((v) => v ?? ''),
 });
 
-export const subDeviceDetailSchema = z
+const subDeviceDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -115,7 +115,7 @@ export const subDeviceDetailSchema = z
 	})
 	.passthrough();
 
-export const typeListItemSchema = z.object({
+const typeListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
@@ -126,7 +126,7 @@ export const typeListItemSchema = z.object({
 	group_sort: z.number().nullable().optional(),
 });
 
-export const typeDetailSchema = z
+const typeDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -138,7 +138,7 @@ export const typeDetailSchema = z
 	})
 	.passthrough();
 
-export const propertyListItemSchema = z.object({
+const propertyListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
@@ -149,14 +149,14 @@ export const propertyListItemSchema = z.object({
 	group_sort: z.number().nullable().optional(),
 });
 
-export const propertyCatalogOptionSchema = z.object({
+const propertyCatalogOptionSchema = z.object({
 	value: z.number(),
 	label: z.string().optional(),
 	sublabel: z.string().optional(),
 	group: z.string().optional(),
 });
 
-export const propertyDetailSchema = z
+const propertyDetailSchema = z
 	.object({
 		id: z.number(),
 		active: z.boolean().optional(),
@@ -179,14 +179,14 @@ export const propertyDetailSchema = z
 	})
 	.passthrough();
 
-export const componentListItemSchema = z.object({
+const componentListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
 	sort: z.number().nullable().optional(),
 });
 
-export const componentDetailSchema = z
+const componentDetailSchema = z
 	.object({
 		id: z.number(),
 		active: z.boolean().optional(),
@@ -198,7 +198,7 @@ export const componentDetailSchema = z
 	})
 	.passthrough();
 
-export const softwareListItemSchema = z.object({
+const softwareListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	sort: z.number().nullable().optional(),
@@ -210,7 +210,7 @@ export const softwareListItemSchema = z.object({
 	group_sort: z.number().nullable().optional(),
 });
 
-export const softwareDetailSchema = z
+const softwareDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -220,14 +220,14 @@ export const softwareDetailSchema = z
 	})
 	.passthrough();
 
-export const softwareTypeListItemSchema = z.object({
+const softwareTypeListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
 	sort: z.number().nullable().optional(),
 });
 
-export const softwareTypeDetailSchema = z
+const softwareTypeDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -236,14 +236,14 @@ export const softwareTypeDetailSchema = z
 	})
 	.passthrough();
 
-export const licenseListItemSchema = z.object({
+const licenseListItemSchema = z.object({
 	id: z.number(),
 	license_id: z.number().nullable().optional(),
 	code: z.string().nullable().optional().transform((v) => v ?? ''),
 	type: z.string().nullable().optional().transform((v) => v ?? ''),
 });
 
-export const licenseDetailSchema = z
+const licenseDetailSchema = z
 	.object({
 		id: z.number(),
 		code: z.string().nullable().optional(),
@@ -256,12 +256,12 @@ export const licenseDetailSchema = z
 	})
 	.passthrough();
 
-export const licenseKeyListItemSchema = z.object({
+const licenseKeyListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 });
 
-export const licenseKeyDetailSchema = z
+const licenseKeyDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -464,6 +464,6 @@ export const deviceLicenseKeyApi = {
 		updateEntity(`${BASE}/license/key`, id, body),
 };
 
-export const deviceEndpoints = {
+const deviceEndpoints = {
 	base: BASE,
 } as const;

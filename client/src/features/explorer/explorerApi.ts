@@ -4,7 +4,7 @@ import { apiClient } from '@/core/api/client';
 
 const BASE = '/api/explorer';
 
-export const explorerDiskSchema = z.object({
+const explorerDiskSchema = z.object({
 	code: z.string(),
 	label: z.string(),
 	source: z.enum(['system', 'personal', 'user']),
@@ -14,7 +14,7 @@ export const explorerDiskSchema = z.object({
 	id: z.number().optional(),
 });
 
-export const explorerEntrySchema = z.object({
+const explorerEntrySchema = z.object({
 	path: z.string().optional(),
 	name: z.string(),
 	relativePath: z.string(),
@@ -118,7 +118,7 @@ export async function uploadExplorerFile(path: string, file: File) {
 	return explorerEntrySchema.parse(data);
 }
 
-export function getExplorerContentUrl(path: string) {
+function getExplorerContentUrl(path: string) {
 	return `${BASE}/content?path=${encodeURIComponent(path)}`;
 }
 
@@ -185,7 +185,7 @@ export async function deleteUserDisk(id: number) {
 	await apiClient.delete(`${BASE}/disks/${id}`);
 }
 
-export interface ArchiveEntry {
+interface ArchiveEntry {
 	name: string;
 	size: number;
 	folder: boolean;

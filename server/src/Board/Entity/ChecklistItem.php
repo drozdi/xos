@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: ChecklistItemRepository::class)]
 #[ORM\Table(name: 'board_checklist_item')]
+#[ORM\Index(name: 'FK_board_checklist_item_checklist', columns: ['checklist_id'])]
 class ChecklistItem
 {
     #[ORM\Id]

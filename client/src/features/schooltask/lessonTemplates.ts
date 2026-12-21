@@ -1,10 +1,10 @@
-export interface LessonTemplate {
+interface LessonTemplate {
 	lesson_number: number;
 	start: string;
 	end: string;
 }
 
-export const LESSON_TEMPLATES: LessonTemplate[] = [
+const LESSON_TEMPLATES: LessonTemplate[] = [
 	{ lesson_number: 1, start: '08:00:00', end: '08:40:00' },
 	{ lesson_number: 2, start: '08:50:00', end: '09:30:00' },
 	{ lesson_number: 3, start: '09:50:00', end: '10:30:00' },

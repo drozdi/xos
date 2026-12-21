@@ -191,7 +191,7 @@ interface NoteViewProps {
 }
 
 /** @deprecated Prefer ContentView; kept for recipe-adjacent callers. */
-export function NoteView({ data, onEdit, onShare }: NoteViewProps) {
+function NoteView({ data, onEdit, onShare }: NoteViewProps) {
 	return (
 		<ContentView
 			data={data}

@@ -13,6 +13,11 @@ use Main\Entity\File as MainFile;
 #[ORM\Entity(repositoryClass: ElementPropertyValueRepository::class)]
 #[ORM\Table(name: 'iblock_element_property')]
 #[ORM\Index(columns: ['element_id', 'property_id'], name: 'idx_iblock_ep_element_property')]
+#[ORM\Index(name: 'IDX_IBLOCK_EP_ELEMENT', columns: ['element_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_EP_PROPERTY', columns: ['property_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_EP_VALUE_FILE', columns: ['value_file_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_EP_VALUE_ELEMENT', columns: ['value_element_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_EP_VALUE_SECTION', columns: ['value_section_id'])]
 #[ORM\HasLifecycleCallbacks]
 class ElementPropertyValue
 {

@@ -11,6 +11,7 @@ use Ssh\Entity\SshConnection;
 #[ORM\Entity(repositoryClass: OpsLinkRepository::class)]
 #[ORM\Table(name: 'ops_link')]
 #[ORM\Index(name: 'IDX_ops_link_user_kind', columns: ['user_id', 'kind'])]
+#[ORM\Index(name: 'IDX_ops_link_ssh', columns: ['ssh_connection_id'])]
 #[ORM\HasLifecycleCallbacks]
 class OpsLink
 {

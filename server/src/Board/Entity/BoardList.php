@@ -11,6 +11,8 @@ use Main\Entity\User;
 
 #[ORM\Entity(repositoryClass: BoardListRepository::class)]
 #[ORM\Table(name: 'board_list')]
+#[ORM\Index(name: 'IDX_board_list_board_order', columns: ['board_id', 'order_index'])]
+#[ORM\Index(name: 'IDX_board_list_assignee', columns: ['assignee_id'])]
 #[ORM\HasLifecycleCallbacks]
 class BoardList
 {

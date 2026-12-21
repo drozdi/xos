@@ -40,7 +40,7 @@ const TRANSACTIONS_KEY = 'transactions';
 
 
 
-export function useTransfersQuery(
+function useTransfersQuery(
 
 	params: IRequestTransferList = { limit: 100, offset: 0 },
 

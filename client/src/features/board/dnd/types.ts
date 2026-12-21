@@ -2,7 +2,7 @@ import type { UniqueIdentifier } from '@dnd-kit/core';
 
 import type { BoardCard, BoardList } from '@/core/api/endpoints/boardApi';
 
-export const POSITION_GAP = 1024;
+const POSITION_GAP = 1024;
 
 export type DragItemType = 'list' | 'card';
 

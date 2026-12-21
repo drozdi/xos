@@ -8,7 +8,7 @@ import type { IRegisterRequest } from '../model/types';
 
 const AUTH_ME_KEY = 'auth-me';
 
-export function useAuthMeQuery(enabled = true) {
+function useAuthMeQuery(enabled = true) {
 	return useQuery({
 		queryKey: [AUTH_ME_KEY],
 		queryFn: async () => {
@@ -19,7 +19,7 @@ export function useAuthMeQuery(enabled = true) {
 	});
 }
 
-export function useRegisterMutation() {
+function useRegisterMutation() {
 	return useMutation({
 		mutationFn: (data: IRegisterRequest) => requestAuthRegister(data),
 	});

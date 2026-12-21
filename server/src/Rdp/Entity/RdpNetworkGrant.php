@@ -9,6 +9,8 @@ use Rdp\Repository\RdpNetworkGrantRepository;
 #[ORM\Entity(repositoryClass: RdpNetworkGrantRepository::class)]
 #[ORM\Table(name: 'rdp_network_grant')]
 #[ORM\UniqueConstraint(name: 'UNIQ_rdp_network_grant', columns: ['network_id', 'group_id', 'role'])]
+#[ORM\Index(name: 'IDX_rdp_grant_network', columns: ['network_id'])]
+#[ORM\Index(name: 'IDX_rdp_grant_group', columns: ['group_id'])]
 class RdpNetworkGrant
 {
     #[ORM\Id]

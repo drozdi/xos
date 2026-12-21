@@ -2,6 +2,8 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Board\Entity\ActivityLog;
 use Board\Entity\Board;
@@ -13,7 +15,6 @@ use Board\Entity\Workspace;
 use Board\Entity\WorkspaceMember;
 use Board\Enum\MemberRole;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -294,9 +295,7 @@ class BoardApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(ActivityLog::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     /**

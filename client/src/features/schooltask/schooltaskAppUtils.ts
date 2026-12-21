@@ -65,6 +65,6 @@ export function extractSubjectUserIds(users: { user_id: number }[] | undefined):
 	return (users ?? []).map((item) => item.user_id).filter((id) => id > 0);
 }
 
-export function nextTempId(prefix = 'n'): string {
+function nextTempId(prefix = 'n'): string {
 	return `${prefix}${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
 }

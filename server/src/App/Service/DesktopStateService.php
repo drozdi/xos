@@ -88,6 +88,87 @@ class DesktopStateService
         return ['ok' => true, 'snapshot' => $this->buildSnapshot($user)];
     }
 
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return array{ok: true, snapshot: array{settings: list<array{category: string, key: string, value: mixed, updatedAt: string}>, explorerLastPath: array{path: string, updatedAt: string}|null}}|array{ok: false, message: string}
+     */
+    public function patch(User $user, array $payload): array
+    {
+        $set = $payload['set'] ?? [];
+        $remove = $payload['remove'] ?? [];
+        if (!is_array($set) || !is_array($remove)) {
+            return ['ok' => false, 'message' => 'Fields "set" and "remove" must be objects'];
+        }
+
+        $writes = [];
+        foreach (self::MANAGED_CATEGORIES as $category) {
+            $bucket = $set[$category] ?? [];
+            if (!is_array($bucket)) {
+                return ['ok' => false, 'message' => sprintf('Field "set.%s" must be an object', $category)];
+            }
+            foreach ($bucket as $key => $value) {
+                if (!is_string($key)) {
+                    return ['ok' => false, 'message' => 'Setting keys must be strings'];
+                }
+                $item = ['category' => $category, 'key' => $key, 'value' => $value];
+                $itemError = $this->userSettingValidator->validateItem($item);
+                if (null !== $itemError) {
+                    return ['ok' => false, 'message' => $itemError];
+                }
+                if (!$this->isManagedSetting($category, $key)) {
+                    return ['ok' => false, 'message' => sprintf('Setting "%s/%s" is not managed by desktop-state', $category, $key)];
+                }
+                $writes[] = $item;
+            }
+        }
+
+        $deletes = [];
+        foreach (self::MANAGED_CATEGORIES as $category) {
+            $bucket = $remove[$category] ?? [];
+            if (!is_array($bucket)) {
+                return ['ok' => false, 'message' => sprintf('Field "remove.%s" must be an array', $category)];
+            }
+            foreach ($bucket as $key) {
+                if (!is_string($key) || '' === trim($key)) {
+                    return ['ok' => false, 'message' => 'Removed setting keys must be non-empty strings'];
+                }
+                $deletes[] = [$category, $key];
+            }
+        }
+
+        $touchExplorer = array_key_exists('explorerLastPath', $payload);
+        if ($touchExplorer) {
+            $explorerError = $this->validateExplorerLastPath($payload['explorerLastPath'], $user);
+            if (null !== $explorerError) {
+                return ['ok' => false, 'message' => $explorerError];
+            }
+        }
+
+        $this->entityManager->wrapInTransaction(function () use ($user, $writes, $deletes, $touchExplorer, $payload): void {
+            foreach ($writes as $item) {
+                $this->userSettingRepository->upsert($user, $item['category'], $item['key'], $item['value']);
+            }
+            foreach ($deletes as [$category, $key]) {
+                $this->userSettingRepository->deleteByUserCategoryKey($user, $category, $key);
+            }
+            if ($touchExplorer) {
+                $explorerLastPath = $payload['explorerLastPath'];
+                if (null === $explorerLastPath) {
+                    $this->userAppDataRepository->deleteByUserCode($user, self::EXPLORER_LAST_PATH_CODE);
+                } else {
+                    $this->userAppDataRepository->upsert(
+                        $user,
+                        self::EXPLORER_LAST_PATH_CODE,
+                        ['path' => $explorerLastPath['path']]
+                    );
+                }
+            }
+        });
+
+        return ['ok' => true, 'snapshot' => $this->buildSnapshot($user)];
+    }
+
     public function isManagedSetting(string $category, string $key): bool
     {
         return in_array($category, self::MANAGED_CATEGORIES, true) && '' !== $key;

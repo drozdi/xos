@@ -23,7 +23,7 @@ export function useWindowSize(): WindowSize {
 
 export const WindowSizeContext = createContext<WindowSize | null>(null);
 
-export function useObserveWindowSize(elementRef: RefObject<HTMLElement | null>): WindowSize {
+function useObserveWindowSize(elementRef: RefObject<HTMLElement | null>): WindowSize {
 	const [size, setSize] = useState<WindowSize>({ width: 0, height: 0 });
 
 	useEffect(() => {

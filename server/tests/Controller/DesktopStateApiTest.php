@@ -447,4 +447,49 @@ class DesktopStateApiTest extends AuthWebTestCase
         );
         self::assertResponseStatusCodeSame(400);
     }
+
+    public function testPatchUpdatesAndRemovesOnlyNamedKeys(): void
+    {
+        $client = static::createClient();
+        $this->prepareAuthDatabase($client);
+
+        $loginPayload = $this->login($client);
+        $headers = $this->authHeaders($loginPayload['token']);
+
+        $client->request(
+            'PUT',
+            '/api/desktop-state',
+            [],
+            [],
+            $headers,
+            json_encode([
+                'settings' => [
+                    ['category' => 'USER', 'key' => 'theme', 'value' => 'light'],
+                    ['category' => 'WIN', 'key' => 'notes/default', 'value' => ['x' => 1]],
+                ],
+                'explorerLastPath' => null,
+            ], JSON_THROW_ON_ERROR)
+        );
+        self::assertResponseIsSuccessful();
+
+        $client->request(
+            'PATCH',
+            '/api/desktop-state',
+            [],
+            [],
+            $headers,
+            json_encode([
+                'set' => ['USER' => ['theme' => 'dark']],
+                'remove' => ['WIN' => ['notes/default']],
+            ], JSON_THROW_ON_ERROR)
+        );
+        self::assertResponseIsSuccessful();
+
+        $client->request('GET', '/api/desktop-state', [], [], $headers);
+        /** @var array{settings: list<array{category: string, key: string, value: mixed}>} $payload */
+        $payload = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertCount(1, $payload['settings']);
+        self::assertSame('theme', $payload['settings'][0]['key']);
+        self::assertSame('dark', $payload['settings'][0]['value']);
+    }
 }

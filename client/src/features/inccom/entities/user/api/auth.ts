@@ -32,7 +32,7 @@ export async function requestAuthMe(): Promise<IResponse<ApiUser>> {
 	const { data } = await apiClient.get<ApiUser>('/api/IncCom/auth/me');
 	return data;
 }
-export async function requestAuthenticationRefresh(refreshToken: string): Promise<
+async function requestAuthenticationRefresh(refreshToken: string): Promise<
 	IResponse<{
 		token: {
 			access: string;

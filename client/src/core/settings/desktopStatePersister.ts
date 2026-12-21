@@ -2,6 +2,7 @@ import { notifications } from '@mantine/notifications';
 
 import { apiBaseURL } from '@/core/api/client';
 import {
+	type DesktopStateDelta,
 	type DesktopStateSnapshot,
 	desktopStateApi,
 } from '@/core/api/endpoints/desktopState';
@@ -15,7 +16,7 @@ import { LocalStorageAdapter, SETTINGS_STORAGE_PREFIX } from './adapters/LocalSt
 
 const USER_DESKTOP_STATE_KEYS = ['theme', 'startMenu.pinnedApps'] as const;
 const LAUNCH_HISTORY_KEY = 'launchHistory';
-const DESKTOP_STATE_SAVE_DEBOUNCE_MS = 2500;
+export const DESKTOP_STATE_SAVE_DEBOUNCE_MS = 2500;
 const EXPLORER_LAST_PATH_STORAGE_KEY = 'xos.explorer.lastPath';
 const MANAGED_SETTING_CATEGORIES: SettingCategory[] = ['USER', 'APP', 'WIN'];
 
@@ -35,7 +36,7 @@ export function isManagedDesktopStateKey(category: SettingCategory, _key: string
 	return MANAGED_SETTING_CATEGORIES.includes(category);
 }
 
-export function readExplorerLastPathSnapshot(): DesktopStateSnapshot['explorerLastPath'] {
+function readExplorerLastPathSnapshot(): DesktopStateSnapshot['explorerLastPath'] {
 	if (typeof localStorage === 'undefined') {
 		return null;
 	}
@@ -150,6 +151,75 @@ export class DesktopStatePersister {
 	private flushInFlight: Promise<void> | null = null;
 	private scheduled = false;
 	private listenersAttached = false;
+	private readonly dirtySet = new Map<SettingCategory, Set<string>>();
+	private readonly dirtyRemove = new Map<SettingCategory, Set<string>>();
+	private explorerDirty = false;
+
+	markSet(category: SettingCategory, key: string): void {
+		this.bucket(this.dirtyRemove, category).delete(key);
+		this.bucket(this.dirtySet, category).add(key);
+	}
+
+	markRemove(category: SettingCategory, key: string): void {
+		this.bucket(this.dirtySet, category).delete(key);
+		this.bucket(this.dirtyRemove, category).add(key);
+	}
+
+	markExplorer(): void {
+		this.explorerDirty = true;
+	}
+
+	private bucket(map: Map<SettingCategory, Set<string>>, category: SettingCategory): Set<string> {
+		let keys = map.get(category);
+		if (!keys) {
+			keys = new Set();
+			map.set(category, keys);
+		}
+		return keys;
+	}
+
+	private takeDelta(): DesktopStateDelta | null {
+		const set: NonNullable<DesktopStateDelta['set']> = {};
+		const remove: NonNullable<DesktopStateDelta['remove']> = {};
+		let empty = true;
+		for (const category of MANAGED_SETTING_CATEGORIES) {
+			if (category !== 'USER' && category !== 'APP' && category !== 'WIN') {
+				continue;
+			}
+			const setKeys = this.dirtySet.get(category);
+			if (setKeys && setKeys.size > 0) {
+				const values: Record<string, unknown> = {};
+				const local = readCategorySync(category);
+				for (const key of setKeys) {
+					if (key in local) {
+						values[key] = local[key];
+					}
+				}
+				if (Object.keys(values).length > 0) {
+					set[category] = values;
+					empty = false;
+				}
+				setKeys.clear();
+			}
+			const removeKeys = this.dirtyRemove.get(category);
+			if (removeKeys && removeKeys.size > 0) {
+				remove[category] = [...removeKeys];
+				removeKeys.clear();
+				empty = false;
+			}
+		}
+		const delta: DesktopStateDelta = {};
+		if (!empty) {
+			delta.set = set;
+			delta.remove = remove;
+		}
+		if (this.explorerDirty) {
+			delta.explorerLastPath = readExplorerLastPathSnapshot();
+			this.explorerDirty = false;
+			return delta;
+		}
+		return empty ? null : delta;
+	}
 
 	private readonly onVisibilityChange = (): void => {
 		if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
@@ -206,9 +276,14 @@ export class DesktopStatePersister {
 		}
 
 		this.scheduled = false;
+		const delta = this.takeDelta();
 		const run = (async () => {
 			try {
-				await desktopStateApi.save(await buildSnapshotFromLocal());
+				if (delta) {
+					await desktopStateApi.patch(delta);
+				} else {
+					await desktopStateApi.save(await buildSnapshotFromLocal());
+				}
 				saveErrorToastShown = false;
 			} catch (error) {
 				this.scheduled = true;
@@ -263,10 +338,3 @@ export function resetDesktopStatePersister(): void {
 	sharedPersister = null;
 	saveErrorToastShown = false;
 }
-
-export {
-	DESKTOP_STATE_SAVE_DEBOUNCE_MS,
-	EXPLORER_LAST_PATH_STORAGE_KEY,
-	LAUNCH_HISTORY_KEY,
-	USER_DESKTOP_STATE_KEYS,
-};

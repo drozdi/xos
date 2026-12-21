@@ -1,4 +1,4 @@
-export interface IUser {
+interface IUser {
 	id: number;
 	login?: string;
 	email: string;
@@ -23,12 +23,12 @@ export interface IRegisterRequest {
 	name: string;
 }
 
-export interface IStoreBase {
+interface IStoreBase {
 	isLoading: boolean;
 	error: string;
 }
 
-export interface IStoreAuth extends IStoreBase {
+interface IStoreAuth extends IStoreBase {
 	isAuthenticated: boolean;
 	isAuth: boolean;
 	load: () => Promise<void>;
@@ -38,7 +38,7 @@ export interface IStoreAuth extends IStoreBase {
 	logout: () => Promise<void>;
 }
 
-export interface IStoreUserProfile extends IStoreBase {
+interface IStoreUserProfile extends IStoreBase {
 	userData?: IUser;
 	product_id?: string | number;
 	setUserData: (data: Partial<IUser>) => void;

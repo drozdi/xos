@@ -11,6 +11,8 @@ use Main\Entity\User;
 #[ORM\Entity(repositoryClass: WorkspaceMemberRepository::class)]
 #[ORM\Table(name: 'board_workspace_member')]
 #[ORM\UniqueConstraint(name: 'uniq_bwm_workspace_user', columns: ['workspace_id', 'user_id'])]
+#[ORM\Index(name: 'IDX_bwm_user', columns: ['user_id'])]
+#[ORM\Index(name: 'IDX_bwm_invited_by', columns: ['invited_by_id'])]
 #[ORM\HasLifecycleCallbacks]
 class WorkspaceMember
 {

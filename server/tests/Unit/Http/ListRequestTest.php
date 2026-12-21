@@ -19,14 +19,14 @@ final class ListRequestTest extends TestCase
         self::assertSame(['parent' => 5], $req['filters']);
     }
 
-    public function testClampsLimitAboveHundred(): void
+    public function testClampsLimitAboveMax(): void
     {
         $req = ListRequest::merge(
             ['limit' => 20, 'offset' => 1],
             ['limit' => 500, 'offset' => 0],
         );
 
-        self::assertSame(100, $req['limit']);
+        self::assertSame(200, $req['limit']);
         self::assertSame(1, $req['offset']);
     }
 }

@@ -7,6 +7,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'inccom_account_product')]
 #[ORM\UniqueConstraint(name: 'uniq_inccom_account_product', columns: ['account_id', 'product_id'])]
+#[ORM\Index(name: 'IDX_inccom_account_product_account', columns: ['account_id'])]
+#[ORM\Index(name: 'IDX_inccom_account_product_product', columns: ['product_id'])]
+#[ORM\Index(name: 'FK_inccom_account_product_category', columns: ['category_id'])]
 class AccountProduct
 {
     #[ORM\Id]

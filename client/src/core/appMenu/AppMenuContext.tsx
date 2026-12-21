@@ -56,7 +56,7 @@ export function useAppMenuRuntime(): AppMenuRuntimeContextValue {
 }
 
 /** Добавить пункты меню из компонента приложения (снимаются при unmount) */
-export function useAppMenuItems(items: AppMenuEntry[]): void {
+function useAppMenuItems(items: AppMenuEntry[]): void {
 	const { registerExtraItems } = useAppMenuRuntime();
 
 	useEffect(() => {

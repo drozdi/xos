@@ -9,5 +9,5 @@ export const LIST_TYPE_OPTIONS = [
 	{ value: 'C', label: 'Переключатель' },
 ] as const;
 
-export type FieldTypeCode = (typeof FIELD_TYPE_OPTIONS)[number]['value'];
-export type ListTypeCode = (typeof LIST_TYPE_OPTIONS)[number]['value'];
+type FieldTypeCode = (typeof FIELD_TYPE_OPTIONS)[number]['value'];
+type ListTypeCode = (typeof LIST_TYPE_OPTIONS)[number]['value'];

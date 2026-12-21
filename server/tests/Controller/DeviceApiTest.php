@@ -2,13 +2,14 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Device\Entity\Accounting;
 use Device\Entity\Device;
 use Device\Entity\Device\Location;
 use Device\Entity\Type;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\Claimant;
 use Main\Entity\File;
 use Main\Entity\User;
@@ -89,9 +90,7 @@ class DeviceApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(Location::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     protected function grantDeviceScope(

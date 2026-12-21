@@ -107,6 +107,7 @@ export default function MainAuditApp() {
 		>
 			<DataTable
 				storageKey="main-audit"
+				virtualized
 				columns={columns}
 				data={listQuery.data?.items ?? []}
 				total={listQuery.data?.total}

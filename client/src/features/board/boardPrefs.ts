@@ -18,7 +18,7 @@ export const boardFiltersPrefsSchema = z.object({
 });
 
 export type BoardUiFilters = z.infer<typeof boardUiFiltersSchema>;
-export type BoardFiltersPrefs = z.infer<typeof boardFiltersPrefsSchema>;
+type BoardFiltersPrefs = z.infer<typeof boardFiltersPrefsSchema>;
 
 export const emptyBoardUiFilters = (): BoardUiFilters => ({
 	assigneeIds: [],

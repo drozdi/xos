@@ -27,7 +27,7 @@ import type { ReactNode } from 'react';
 
 import type { ExplorerSortBy, ExplorerSortDir } from '../explorerApi';
 import type { ExplorerViewMode } from '../explorerViewUtils';
-import { useCanArchiveExplorer, useCanDeleteExplorer, useCanWriteExplorer } from '../explorerAccess';
+import { useCanDeleteExplorer, useCanWriteExplorer } from '../explorerAccess';
 
 interface ExplorerToolbarProps {
 	sortBy: ExplorerSortBy;
@@ -122,7 +122,7 @@ export function ExplorerToolbar({
 }: ExplorerToolbarProps) {
 	const canWrite = useCanWriteExplorer();
 	const canDelete = useCanDeleteExplorer();
-	const canArchive = useCanArchiveExplorer();
+	const canArchive = useCanWriteExplorer();
 	const writable = canWrite && !readOnly;
 
 	const sortLabel = `Сортировка: ${sortBy === 'name' ? 'имя' : sortBy === 'size' ? 'размер' : 'тип'}, ${sortDir === 'asc' ? '↑' : '↓'}`;

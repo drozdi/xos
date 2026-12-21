@@ -29,7 +29,7 @@ export function toRolePrefix(rolePrefix: string): string {
 	return normalized;
 }
 
-export function normalizeRole(role: string): string {
+function normalizeRole(role: string): string {
 	let normalized = role.trim().toUpperCase();
 	if (!normalized.startsWith('ROLE_')) {
 		normalized = `ROLE_${normalized}`;

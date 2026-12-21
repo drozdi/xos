@@ -19,7 +19,7 @@ export function createInitialSnake(): Point[] {
 	];
 }
 
-export function pointsEqual(a: Point, b: Point): boolean {
+function pointsEqual(a: Point, b: Point): boolean {
 	return a.x === b.x && a.y === b.y;
 }
 
@@ -40,7 +40,7 @@ export function isOutOfBounds(point: Point): boolean {
 	return point.x < 0 || point.y < 0 || point.x >= SNAKE_SIZE || point.y >= SNAKE_SIZE;
 }
 
-export function hitsSelf(snake: Point[], point: Point): boolean {
+function hitsSelf(snake: Point[], point: Point): boolean {
 	return snake.some((segment) => pointsEqual(segment, point));
 }
 

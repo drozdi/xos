@@ -3,11 +3,11 @@ import type { AppManifest } from '@/core/appManager/types';
 import { START_MENU_GROUP_LABELS, START_MENU_GROUP_SORT } from './defaults';
 import type { StartMenuAppGroup } from './types';
 
-export function isStartMenuApp(manifest: AppManifest): boolean {
+function isStartMenuApp(manifest: AppManifest): boolean {
 	return manifest.startMenu !== false;
 }
 
-export function isStartMenuListApp(manifest: AppManifest): boolean {
+function isStartMenuListApp(manifest: AppManifest): boolean {
 	return isStartMenuApp(manifest) && manifest.startMenuList !== false;
 }
 
@@ -19,11 +19,11 @@ function getGroupSort(groupId: string): number {
 	return START_MENU_GROUP_SORT[groupId] ?? 1000;
 }
 
-export function resolveStartMenuSort(app: AppManifest): number {
+function resolveStartMenuSort(app: AppManifest): number {
 	return app.startMenuSort ?? app.wmSort ?? 0;
 }
 
-export function resolveStartMenuGroup(app: AppManifest): string {
+function resolveStartMenuGroup(app: AppManifest): string {
 	return app.startMenuGroup ?? app.wmGroup ?? 'default';
 }
 
@@ -67,7 +67,7 @@ export function resolvePinnedApps(
 	return pinnedIds.map((id) => byId.get(id)).filter((app): app is AppManifest => Boolean(app));
 }
 
-export function resolveQuickActions(
+function resolveQuickActions(
 	actions: Array<{ id: string; type: 'app' | 'command'; appId?: string; command?: string; label?: string }>,
 	availableApps: AppManifest[],
 ): Array<{ id: string; label: string; type: 'app' | 'command'; appId?: string; command?: string }> {

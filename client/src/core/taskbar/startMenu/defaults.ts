@@ -38,7 +38,7 @@ export const START_MENU_GROUP_SORT: Record<string, number> = {
 
 export const DEFAULT_PINNED_APPS: string[] = [];
 
-export const DEFAULT_QUICK_ACTIONS: StartMenuQuickAction[] = [
+const DEFAULT_QUICK_ACTIONS: StartMenuQuickAction[] = [
 	{ id: 'quick-users', type: 'app', appId: 'main-users', label: 'Пользователи' },
 	{ id: 'quick-groups', type: 'app', appId: 'main-groups', label: 'Группы' },
 	{ id: 'quick-ous', type: 'app', appId: 'main-ous', label: 'Подразделения' },

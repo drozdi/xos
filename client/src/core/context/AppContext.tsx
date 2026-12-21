@@ -8,6 +8,7 @@ export interface AppContextValue {
 	instanceKey: string;
 	props?: Record<string, unknown>;
 	manifest: AppManifest;
+	refreshTick?: number;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);

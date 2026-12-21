@@ -1,6 +1,6 @@
 export type WindowAutoSizeMode = false | true | 'width' | 'height';
 
-export type WindowPositionFixed = boolean | { x: number; y: number };
+type WindowPositionFixed = boolean | { x: number; y: number };
 
 export interface WindowLayoutConfig {
 	/** Разрешить изменение размера окна. По умолчанию true */

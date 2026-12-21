@@ -8,6 +8,7 @@ use IncCom\Repository\TransactionItemRepository;
 
 #[ORM\Entity(repositoryClass: TransactionItemRepository::class)]
 #[ORM\Table(name: 'inccom_transaction_item')]
+#[ORM\Index(name: 'IDX_inccom_item_category', columns: ['category_id'])]
 #[ORM\HasLifecycleCallbacks]
 class TransactionItem
 {
@@ -31,10 +32,10 @@ class TransactionItem
     #[ORM\JoinColumn(name: 'category_id', referencedColumnName: 'id', nullable: false)]
     private Category $category;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(length: 255, options: ['default' => ''])]
     private string $name = '';
 
-    #[ORM\Column(length: 16)]
+    #[ORM\Column(length: 16, options: ['default' => 'manual'])]
     private string $source = 'manual';
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]

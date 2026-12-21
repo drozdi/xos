@@ -2,9 +2,10 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Todo\Entity\TodoItem;
@@ -127,9 +128,7 @@ class TodoApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(TodoListShare::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     /**

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 /** Invalidate explorer list caches for folder paths (any sort). */
-export async function invalidateExplorerPaths(
+async function invalidateExplorerPaths(
 	queryClient: QueryClient,
 	paths: string[],
 ): Promise<void> {
@@ -15,7 +15,7 @@ export async function invalidateExplorerPaths(
 	);
 }
 
-export async function invalidateExplorerTree(queryClient: QueryClient): Promise<void> {
+async function invalidateExplorerTree(queryClient: QueryClient): Promise<void> {
 	await queryClient.invalidateQueries({ queryKey: ['explorer', 'tree'] });
 }
 

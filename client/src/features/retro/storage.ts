@@ -141,7 +141,7 @@ function createIdbStore(): BlobStore {
 	};
 }
 
-export const retroLibrary = createLibrary(createIdbStore());
+const retroLibrary = createLibrary(createIdbStore());
 
 export interface RetroSettings {
 	muted: boolean;

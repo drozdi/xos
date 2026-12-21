@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
 
-export interface ChildWindowState {
+interface ChildWindowState {
 	id: string;
 	title: string;
 	width: number;

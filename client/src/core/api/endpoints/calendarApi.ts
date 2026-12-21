@@ -25,7 +25,7 @@ const groupShareSchema = z.object({
 	permission: z.enum(['read', 'write']),
 });
 
-export const calendarSchema = z.object({
+const calendarSchema = z.object({
 	id: z.number(),
 	title: z.string(),
 	color: z.string(),
@@ -41,7 +41,7 @@ export const calendarSchema = z.object({
 	updated_at: z.string().nullable().optional(),
 });
 
-export const calendarEventSchema = z.object({
+const calendarEventSchema = z.object({
 	id: z.number(),
 	calendar_id: z.number().nullable().optional(),
 	title: z.string(),
@@ -50,16 +50,19 @@ export const calendarEventSchema = z.object({
 	end_at: z.string(),
 	all_day: z.boolean(),
 	color: z.string().nullable().optional(),
+	rrule: z.string().nullable().optional(),
+	recurrence_until: z.string().nullable().optional(),
+	exdates: z.array(z.string()).nullable().optional(),
 });
 
-export const calendarUserSchema = z.object({
+const calendarUserSchema = z.object({
 	id: z.number(),
 	email: z.string().nullable().optional(),
 	alias: z.string().nullable().optional(),
 	login: z.string().nullable().optional(),
 });
 
-export const calendarGroupSchema = z.object({
+const calendarGroupSchema = z.object({
 	id: z.number(),
 	code: z.string().nullable().optional(),
 	name: z.string().nullable().optional(),
@@ -67,10 +70,10 @@ export const calendarGroupSchema = z.object({
 
 export type CalendarDto = z.infer<typeof calendarSchema>;
 export type CalendarEventDto = z.infer<typeof calendarEventSchema>;
-export type CalendarShare = z.infer<typeof shareSchema>;
-export type CalendarGroupShare = z.infer<typeof groupShareSchema>;
-export type CalendarUser = z.infer<typeof calendarUserSchema>;
-export type CalendarGroup = z.infer<typeof calendarGroupSchema>;
+type CalendarShare = z.infer<typeof shareSchema>;
+type CalendarGroupShare = z.infer<typeof groupShareSchema>;
+type CalendarUser = z.infer<typeof calendarUserSchema>;
+type CalendarGroup = z.infer<typeof calendarGroupSchema>;
 
 export type CalendarWritePayload = {
 	title?: string;
@@ -84,6 +87,9 @@ export type CalendarEventWritePayload = {
 	start_at?: string;
 	end_at?: string;
 	all_day?: boolean;
+	rrule?: string | null;
+	recurrence_until?: string | null;
+	exdates?: string[] | null;
 };
 
 export type CalendarEventsQuery = {

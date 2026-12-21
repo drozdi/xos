@@ -57,8 +57,15 @@ export function Desktop() {
 		initializedRef.current = true;
 
 		void (async () => {
-			await registerAllApps();
 			await restoreFromHistory();
+			const startCatalog = () => {
+				void registerAllApps();
+			};
+			if (typeof requestIdleCallback === 'function') {
+				requestIdleCallback(startCatalog);
+			} else {
+				setTimeout(startCatalog, 300);
+			}
 		})();
 	}, [restoreFromHistory]);
 

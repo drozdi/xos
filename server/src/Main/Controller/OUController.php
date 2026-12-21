@@ -44,15 +44,13 @@ class OUController extends AbstractController
             ]],
             'filters' => [],
         ], $request->toArray());
-        $req['limit'] = (int) $req['limit'];
-        $req['offset'] = (int) $req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         $totalItems = $OURepository->cnt($req['filters']);
-        $query = $OURepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $OURepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
         switch ($req['t']) {
             case 'list':
-                foreach ($query->execute() as $ou) {
+                foreach ($rows as $ou) {
                     $items[] = [
                         'id' => $ou->getId(),
                         'name' => $ou->getName(),
@@ -67,7 +65,7 @@ class OUController extends AbstractController
                 }
                 break;
             case 'select':
-                foreach ($query->execute() as $ou) {
+                foreach ($rows as $ou) {
                     $items[] = [
                         'value' => $ou->getId(),
                         'label' => (string) $ou,
@@ -76,8 +74,7 @@ class OUController extends AbstractController
                 }
                 break;
             default:
-                $query->getResult(\Doctrine\ORM\Query::HYDRATE_ARRAY);
-                foreach ($query->execute() as $c) {
+                foreach ($rows as $c) {
                     $items[] = $c;
                 }
                 break;

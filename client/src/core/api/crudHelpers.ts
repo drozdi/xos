@@ -5,7 +5,7 @@ import type { ListRequest, PaginatedResponse } from '@/types/api.types';
 
 import { parseContentRange } from './endpoints/main';
 
-export const listRequestDefaults: ListRequest = {
+const listRequestDefaults: ListRequest = {
 	t: 'list',
 	limit: -1,
 	offset: 1,

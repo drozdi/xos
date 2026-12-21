@@ -1,4 +1,4 @@
-export const HABIT_TITLE_PREFIX = 'Habit: ';
+const HABIT_TITLE_PREFIX = 'Habit: ';
 export const HABITS_STREAK_CODE = 'habits.streaks';
 
 export function isHabitListTitle(title: string): boolean {
@@ -29,7 +29,7 @@ export function formatDayKey(date: Date): string {
 	return `${y}-${m}-${d}`;
 }
 
-export function startOfWeekMonday(date: Date): Date {
+function startOfWeekMonday(date: Date): Date {
 	const d = new Date(date);
 	d.setHours(0, 0, 0, 0);
 	const day = d.getDay();

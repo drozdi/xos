@@ -1,6 +1,6 @@
 import { Box, Loader } from '@mantine/core';
 import { useElementSize } from '@mantine/hooks';
-import { memo, Suspense, useCallback, useMemo } from 'react';
+import { memo, Suspense, useCallback, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { AppRegistry } from '@/core/appManager/AppRegistry';
@@ -35,6 +35,7 @@ const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
 								: {}),
 						},
 						manifest,
+						refreshTick: window.contentKey,
 					}
 				: null,
 		[
@@ -44,6 +45,7 @@ const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
 			window.instanceKey,
 			window.props,
 			window.widgetSettingsTick,
+			window.contentKey,
 		],
 	);
 
@@ -91,7 +93,11 @@ function resetWindowContent(windowId: string) {
 
 const WindowSlot = memo(({ windowId }: { windowId: string }) => {
 	const content = useWmStore(useShallow((state) => selectContentWindow(state.windows[windowId])));
-	const handleReset = useCallback(() => resetWindowContent(windowId), [windowId]);
+	const [resetKey, setResetKey] = useState(0);
+	const handleReset = useCallback(() => {
+		resetWindowContent(windowId);
+		setResetKey((value) => value + 1);
+	}, [windowId]);
 
 	if (!content) {
 		return null;
@@ -100,7 +106,7 @@ const WindowSlot = memo(({ windowId }: { windowId: string }) => {
 	return (
 		<Window windowId={windowId}>
 			<WindowErrorBoundary onReset={handleReset}>
-				<AppWindowContent key={content.contentKey} window={content} />
+				<AppWindowContent key={resetKey} window={content} />
 			</WindowErrorBoundary>
 		</Window>
 	);

@@ -15,6 +15,6 @@ export const DIFFICULTIES: Difficulty[] = [
 
 export const DEFAULT_DIFFICULTY = DIFFICULTIES[0]!;
 
-export function findDifficulty(id: string): Difficulty | undefined {
+function findDifficulty(id: string): Difficulty | undefined {
 	return DIFFICULTIES.find((item) => item.id === id);
 }

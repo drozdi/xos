@@ -12,6 +12,7 @@ use Main\Entity\User;
 
 #[ORM\Entity(repositoryClass: TransactionRepository::class)]
 #[ORM\Table(name: 'inccom_transaction')]
+#[ORM\Index(name: 'IDX_inccom_transaction_device', columns: ['device_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Transaction
 {

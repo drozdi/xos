@@ -9,7 +9,7 @@ import { DataColumn } from './DataColumn';
 import { TableData } from './TableData';
 import type { TableRowAction } from './type';
 
-export interface DataTableColumn<T> {
+interface DataTableColumn<T> {
 	field: keyof T;
 	header: ReactNode;
 	width?: number;
@@ -50,6 +50,8 @@ export interface DataTableProps<T extends object> {
 	groupHeader?: ReactNode;
 	defaultGroupedExpanded?: boolean;
 	groupedMultiple?: boolean;
+	virtualized?: boolean;
+	rowHeight?: number;
 }
 
 function defaultRowLabel<T extends object>(row: T): string {
@@ -141,6 +143,8 @@ export function DataTable<T extends object>({
 	groupHeader,
 	defaultGroupedExpanded = false,
 	groupedMultiple = false,
+	virtualized = false,
+	rowHeight = 40,
 }: DataTableProps<T>) {
 	const showEdit = Boolean(onEdit && canEdit);
 	const showShare = Boolean(onShare);
@@ -227,6 +231,8 @@ export function DataTable<T extends object>({
 			groupKeys={groupKeys}
 			multiple={groupedMultiple}
 			defaultGroupedExpanded={defaultGroupedExpanded}
+			virtualized={virtualized}
+			rowHeight={rowHeight}
 		>
 			{groupItemsField ? (
 				<DataColumn<T>

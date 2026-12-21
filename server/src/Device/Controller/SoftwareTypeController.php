@@ -34,10 +34,9 @@ class SoftwareTypeController extends AbstractController
             'filters' => [],
         ], $request->toArray());
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'])->getQuery();
+        $query->setHydrationMode(\Doctrine\ORM\Query::HYDRATE_ARRAY);
         $items = [];
-        $query->getResult(\Doctrine\ORM\Query::HYDRATE_ARRAY);
         foreach ($query->execute() as $s) {
             $items[] = $s;
         }
@@ -67,10 +66,9 @@ class SoftwareTypeController extends AbstractController
             'filters' => [],
         ], $request->toArray());
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $TypeRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
-        foreach ($query->execute() as $type) {
+        foreach ($rows as $type) {
             $items[] = [
                 'id' => $type->getId(),
                 'name' => $type->getName(),

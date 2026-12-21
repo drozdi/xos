@@ -183,7 +183,7 @@ async function idbDelete(db: IDBDatabase, id: string): Promise<void> {
 	});
 }
 
-export async function readOutbox(): Promise<OutboxItem[]> {
+async function readOutbox(): Promise<OutboxItem[]> {
 	const db = await openIdb();
 	if (db) {
 		const items = await idbGetAll(db);
@@ -221,7 +221,7 @@ export async function enqueueOutboxItem(
 	return item;
 }
 
-export async function removeOutboxItem(id: string): Promise<void> {
+async function removeOutboxItem(id: string): Promise<void> {
 	const db = await openIdb();
 	if (db) {
 		await idbDelete(db, id);
@@ -232,7 +232,7 @@ export async function removeOutboxItem(id: string): Promise<void> {
 
 let flushing = false;
 
-export async function flushOutbox(client: AxiosInstance): Promise<number> {
+async function flushOutbox(client: AxiosInstance): Promise<number> {
 	if (flushing) {
 		return 0;
 	}
@@ -274,7 +274,7 @@ export async function flushOutbox(client: AxiosInstance): Promise<number> {
 let outboxInitialized = false;
 let onlineHandler: (() => void) | null = null;
 
-export function stopOfflineOutbox(): void {
+function stopOfflineOutbox(): void {
 	if (typeof window !== 'undefined' && onlineHandler) {
 		window.removeEventListener('online', onlineHandler);
 	}

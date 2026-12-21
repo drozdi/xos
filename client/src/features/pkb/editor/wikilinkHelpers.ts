@@ -6,7 +6,7 @@ export interface ParsedWikilink {
 }
 
 /** Matches `[[title]]`, `[[title|alias]]`, `[[title#heading]]`, `[[title#heading|alias]]`. */
-export const WIKILINK_PATTERN = /\[\[([^\]|#]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g;
+const WIKILINK_PATTERN = /\[\[([^\]|#]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g;
 
 export function normalizeWikilinkTitle(raw: string): string {
 	const trimmed = raw.trim();

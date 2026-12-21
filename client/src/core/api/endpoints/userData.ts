@@ -79,7 +79,7 @@ export async function get(code: string): Promise<UserAppDataDto> {
  * Uses the session list snapshot (one GET /api/user-data) so optional
  * prefs like widget.reminders never show as missing-resource errors.
  */
-export async function getOptional(code: string): Promise<UserAppDataDto | null> {
+async function getOptional(code: string): Promise<UserAppDataDto | null> {
 	const map = await loadSnapshot();
 	return map.get(code) ?? null;
 }

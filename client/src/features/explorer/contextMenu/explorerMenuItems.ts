@@ -2,7 +2,7 @@ import type { ContextMenuEntry } from '@/core/contextMenu/types';
 
 import type { ExplorerEntry } from '../explorerApi';
 import { isExplorerParentEntry } from '../explorerPathUtils';
-import { canArchiveExplorer, canDeleteExplorer, canWriteExplorer } from '../explorerAccess';
+import { canDeleteExplorer, canWriteExplorer } from '../explorerAccess';
 import { getAssociationLabel, getExplorerAssociations, getOpenWithAppsForEntry } from '../openWithRegistry';
 import type { ExplorerPickerRequest } from '../explorerPickerStore';
 import { matchesExplorerPickerFilter } from '../explorerPickerStore';
@@ -35,7 +35,7 @@ export function buildExplorerMenuItems(context: ExplorerMenuContext): ContextMen
 	const { selectedEntries, isTrashView, readOnly, actions, pickerMode, pickerRequest } = context;
 	const canWrite = canWriteExplorer() && !readOnly;
 	const canDelete = canDeleteExplorer();
-	const canArchive = canArchiveExplorer();
+	const canArchive = canWriteExplorer();
 	const singleEntry = selectedEntries.length === 1 ? selectedEntries[0] : null;
 
 	if (pickerMode) {

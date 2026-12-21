@@ -21,7 +21,7 @@ import {
 	parseDragId,
 } from './types';
 
-export interface BoardDndMutations {
+interface BoardDndMutations {
 	onReorderLists: (orders: Array<{ id: number; order_index: number }>) => Promise<void>;
 	onMoveCard: (cardId: number, listId: number, position: number) => Promise<void>;
 }

@@ -47,12 +47,13 @@ class EpSubjectController extends AbstractController
             'filters' => [],
         ], $request->toArray());
 
+        $req = \App\Http\PageQuery::applyToList($req);
         $limit = (int) $req['limit'];
         $offset = (int) $req['offset'];
         $totalItems = $repository->cnt($req['filters']);
 
         $items = [];
-        foreach ($repository->findFilter($req['filters'], $req['sortBy'], $limit, $offset) as $subject) {
+        foreach ($repository->fetchList($req['filters'], $req['sortBy'], $limit, $offset) as $subject) {
             $items[] = [
                 'id' => $subject->getId(),
                 'name' => $subject->getName(),

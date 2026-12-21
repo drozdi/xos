@@ -14,6 +14,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'iblock_property')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IBLOCK_PROPERTY_BLOCK_SCOPE_CODE', columns: ['block_id', 'parent_scope', 'code'])]
 #[ORM\UniqueConstraint(columns: ['parent_id', 'code'])]
+#[ORM\Index(name: 'IDX_IBLOCK_PROPERTY_BLOCK', columns: ['block_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_PROP_LINK_IBLOCK', columns: ['link_iblock_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Property
 {

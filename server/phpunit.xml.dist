@@ -9,6 +9,7 @@
         <ini name="display_errors" value="1"/>
         <ini name="error_reporting" value="-1"/>
         <server name="APP_ENV" value="test" force="true"/>
+        <server name="DATABASE_URL" value="mysql://root:@mysql-8.4.local:3306/xos?serverVersion=8.4&amp;charset=utf8mb4" force="true"/>
         <server name="KERNEL_CLASS" value="App\Kernel"/>
         <server name="SHELL_VERBOSITY" value="-1"/>
     </php>

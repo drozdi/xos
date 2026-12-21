@@ -11,7 +11,7 @@ const AREA_LETTERS = {
 type AreaLetter = keyof typeof AREA_LETTERS;
 type AreaName = (typeof AREA_LETTERS)[AreaLetter];
 
-export interface AreaRect {
+interface AreaRect {
 	row: number;
 	col: number;
 	rowSpan: number;

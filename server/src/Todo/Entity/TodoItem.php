@@ -9,6 +9,8 @@ use Todo\Repository\TodoItemRepository;
 #[ORM\Entity(repositoryClass: TodoItemRepository::class)]
 #[ORM\Table(name: 'todo_item')]
 #[ORM\Index(name: 'IDX_TODO_ITEM_DUE', columns: ['due_at'])]
+#[ORM\Index(name: 'IDX_todo_item_calendar_event', columns: ['calendar_event_id'])]
+#[ORM\Index(name: 'IDX_todo_item_board_card', columns: ['board_card_id'])]
 #[ORM\HasLifecycleCallbacks]
 class TodoItem
 {

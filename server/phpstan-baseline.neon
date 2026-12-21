@@ -793,18 +793,6 @@ parameters:
 			path: src/Device/Entity/Accounting.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Accounting.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Accounting\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Accounting.php
-
-		-
 			message: '#^Instanceof between array\|float\|int\|string\|false\|null and DateTime will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -911,30 +899,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/Accounting.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$file \(Main\\Entity\\File\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$property \(Device\\Entity\\Property\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$type \(Device\\Entity\\Type\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 2
-			path: src/Device/Entity/Device.php
 
 		-
 			message: '#^Method Device\\Entity\\Device\:\:getChildren\(\) return type with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
@@ -1141,18 +1105,6 @@ parameters:
 			path: src/Device/Entity/Device.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/History.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/History.php
-
-		-
 			message: '#^Method Device\\Entity\\Device\\History\:\:getId\(\) should return int but returns int\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -1201,30 +1153,6 @@ parameters:
 			path: src/Device/Entity/Device/History.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/License.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$key \(Device\\Entity\\License\\Key\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/License.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$licenseSoftware \(Device\\Entity\\License\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/License.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$software \(Device\\Entity\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/License.php
-
-		-
 			message: '#^Method Device\\Entity\\Device\\License\:\:getId\(\) should return int but returns int\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -1271,12 +1199,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/Device/License.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/Location.php
 
 		-
 			message: '#^Method Device\\Entity\\Device\\Location\:\:getId\(\) should return int but returns int\|null\.$#'
@@ -1341,24 +1263,6 @@ parameters:
 		-
 			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Device/Entity/Device/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$property \(Device\\Entity\\Property\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$subDevice \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
 			count: 1
 			path: src/Device/Entity/Device/Property.php
 
@@ -1463,12 +1367,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/Device/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Device/Repair.php
 
 		-
 			message: '#^Method Device\\Entity\\Device\\Repair\:\:getId\(\) should return int but returns int\|null\.$#'
@@ -1609,18 +1507,6 @@ parameters:
 			path: src/Device/Entity/License.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$licenseSoftware \(Device\\Entity\\License\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/License/Key.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$software \(Device\\Entity\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/License/Key.php
-
-		-
 			message: '#^Method Device\\Entity\\License\\Key\:\:getId\(\) should return int but returns int\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -1679,18 +1565,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/License/Key.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$license \(Device\\Entity\\License\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/License/Software.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$software \(Device\\Entity\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/License/Software.php
 
 		-
 			message: '#^Method Device\\Entity\\License\\Software\:\:getId\(\) should return int but returns int\|null\.$#'
@@ -1757,24 +1631,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/License/Software.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Property\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$prototype \(Device\\Entity\\Property\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Property.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$type \(Device\\Entity\\Type\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Property.php
 
 		-
 			message: '#^Method Device\\Entity\\Property\:\:getChildren\(\) return type with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
@@ -2035,18 +1891,6 @@ parameters:
 			path: src/Device/Entity/PropertyEnum.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Software\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Software.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$type \(Device\\Entity\\Software\\Type\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Software.php
-
-		-
 			message: '#^Method Device\\Entity\\Software\:\:getChildren\(\) return type with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
 			identifier: missingType.generics
 			count: 1
@@ -2159,18 +2003,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/Device/Entity/Software/Type.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$parent \(Device\\Entity\\Type\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Type.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$property \(Device\\Entity\\Property\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Device/Entity/Type.php
 
 		-
 			message: '#^If condition is always true\.$#'
@@ -3493,12 +3325,6 @@ parameters:
 			path: src/Device/Service/LicenseManager.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#3 \$device \(Device\\Entity\\Device\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 2
-			path: src/Device/Service/LicenseManager.php
-
-		-
 			message: '#^Instanceof between null and Device\\Entity\\Software will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -4237,7 +4063,31 @@ parameters:
 			path: src/IBlock/Service/BlockManager.php
 
 		-
+			message: '#^Call to an undefined method object\:\:getBlock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
 			message: '#^Call to an undefined method object\:\:getCode\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getCreatedBy\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getDetailImage\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getDetailText\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/IBlock/Service/ElementManager.php
@@ -4249,13 +4099,127 @@ parameters:
 			path: src/IBlock/Service/ElementManager.php
 
 		-
-			message: '#^Call to an undefined method object\:\:isActive\(\)\.$#'
+			message: '#^Call to an undefined method object\:\:getId\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/IBlock/Service/ElementManager.php
 
 		-
+			message: '#^Call to an undefined method object\:\:getName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getPreviewImage\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getPreviewText\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getSection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getSectionIds\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getSort\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:getUpdatedBy\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:isActive\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: src/IBlock/Service/ElementManager.php
+
+		-
 			message: '#^Call to an undefined method object\:\:isRequired\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setActive\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setActiveFrom\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setActiveTo\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setBlock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setCode\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setDescription\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setDetailText\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setPreviewText\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setSection\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Call to an undefined method object\:\:setSort\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: src/IBlock/Service/ElementManager.php
@@ -4317,23 +4281,41 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$array \(list\<mixed\>\) of array_values is already a list, call has no effect\.$#'
 			identifier: arrayValues.list
-			count: 2
+			count: 3
 			path: src/IBlock/Service/ElementManager.php
 
 		-
-			message: '#^Parameter \#1 \$block of method IBlock\\Entity\\Element\:\:setBlock\(\) expects IBlock\\Entity\\Block\|null, object\|null given\.$#'
+			message: '#^Parameter \#1 \$element of method IBlock\\Service\\ElementManager\:\:canWrite\(\) expects IBlock\\Entity\\Element, object given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Parameter \#1 \$element of method IBlock\\Service\\ElementManager\:\:isOwner\(\) expects IBlock\\Entity\\Element, object given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Parameter \#1 \$element of method IBlock\\Service\\ElementManager\:\:isSharedWith\(\) expects IBlock\\Entity\\Element, object given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Parameter \#1 \$element of method IBlock\\Service\\ElementManager\:\:serializeCoverFile\(\) expects IBlock\\Entity\\Element, object given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IBlock/Service/ElementManager.php
+
+		-
+			message: '#^Parameter \#1 \$element of method IBlock\\Service\\ElementManager\:\:serializeListProperties\(\) expects IBlock\\Entity\\Element, object given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/IBlock/Service/ElementManager.php
 
 		-
 			message: '#^Parameter \#1 \$prototype of method IBlock\\Service\\ElementManager\:\:activePrototypeChildren\(\) expects IBlock\\Entity\\Property, object given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/IBlock/Service/ElementManager.php
-
-		-
-			message: '#^Parameter \#1 \$section of method IBlock\\Entity\\Element\:\:setSection\(\) expects IBlock\\Entity\\Section\|null, object\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/IBlock/Service/ElementManager.php
@@ -4615,10 +4597,64 @@ parameters:
 			path: src/Inbox/Service/InboxManager.php
 
 		-
+			message: '#^Call to function array_key_exists\(\) with ''keywords'' and array\{name\: string, type\: string, parent\: int\|null\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Instanceof between IncCom\\Entity\\Category and IncCom\\Entity\\Category will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Offset ''alias'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Offset ''alias'' on array\{name\: string, type\: string, parent\: int\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Offset ''keywords'' on array\{name\: string, type\: string, parent\: int\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Offset ''sort'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Offset ''sort'' on array\{name\: string, type\: string, parent\: int\|null\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and mixed will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: src/IncCom/Command/ImportCashflyTreeCommand.php
+
+		-
 			message: '#^Method IncCom\\Controller\\AccountsController\:\:remove\(\) should return Symfony\\Component\\HttpFoundation\\JsonResponse but returns Symfony\\Component\\HttpFoundation\\Response\.$#'
 			identifier: return.type
 			count: 1
 			path: src/IncCom/Controller/AccountsController.php
+
+		-
+			message: '#^Parameter \#5 \$lines of method IncCom\\Service\\BudgetService\:\:save\(\) expects list\<array\{categoryId\: int, plannedSum\: float\|int\|string\}\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IncCom/Controller/BudgetController.php
 
 		-
 			message: '#^Cannot call method format\(\) on DateTimeInterface\|string\|null\.$#'
@@ -4645,28 +4681,52 @@ parameters:
 			path: src/IncCom/Controller/FnsReceiptController.php
 
 		-
-			message: '#^Method IncCom\\Controller\\ItemCategoriesController\:\:encodeKeywords\(\) should return string\|null but returns string\|false\.$#'
-			identifier: return.type
+			message: '#^Offset ''items'' on array\{check\: array\{code\: int\|null, message\: string\|null\}, ticket\: mixed, transaction\: IncCom\\Entity\\Transaction\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
-			path: src/IncCom/Controller/ItemCategoriesController.php
+			path: src/IncCom/Controller/FnsReceiptController.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
+			message: '#^Offset ''items'' on array\{check\: array\{code\: int\|null, message\: string\|null\}, ticket\: mixed\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
-			path: src/IncCom/Controller/ItemCategoriesController.php
+			path: src/IncCom/Controller/FnsReceiptController.php
 
 		-
-			message: '#^Instanceof between IncCom\\Entity\\Tag and IncCom\\Entity\\Tag will always evaluate to true\.$#'
+			message: '#^Cannot call method format\(\) on DateTimeInterface\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/IncCom/Controller/OverviewController.php
+
+		-
+			message: '#^Instanceof between IncCom\\Entity\\Account and IncCom\\Entity\\Account will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 2
+			path: src/IncCom/Controller/OverviewController.php
+
+		-
+			message: '#^Offset ''label'' on array\{categoryId\: int, plannedSum\: string, label\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/IncCom/Controller/OverviewController.php
+
+		-
+			message: '#^Parameter \#1 \$userId of method IncCom\\Repository\\AccountRepository\:\:findAccessibleIds\(\) expects int, int\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IncCom/Controller/OverviewController.php
+
+		-
+			message: '#^Instanceof between IncCom\\Entity\\Account and IncCom\\Entity\\Account will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
 			count: 1
-			path: src/IncCom/Controller/ItemsController.php
+			path: src/IncCom/Controller/ReportsController.php
 
 		-
-			message: '#^Parameter \#1 \$userId of method IncCom\\Repository\\ProductRepository\:\:findOneByUserAndName\(\) expects int, int\|null given\.$#'
+			message: '#^Parameter \#1 \$userId of method IncCom\\Repository\\AccountRepository\:\:findAccessibleIds\(\) expects int, int\|null given\.$#'
 			identifier: argument.type
-			count: 2
-			path: src/IncCom/Controller/ItemsController.php
+			count: 1
+			path: src/IncCom/Controller/ReportsController.php
 
 		-
 			message: '#^Method IncCom\\Controller\\TransactionCategoriesController\:\:remove\(\) should return Symfony\\Component\\HttpFoundation\\JsonResponse but returns Symfony\\Component\\HttpFoundation\\Response\.$#'
@@ -4675,8 +4735,26 @@ parameters:
 			path: src/IncCom/Controller/TransactionCategoriesController.php
 
 		-
+			message: '#^Cannot call method format\(\) on DateTimeInterface\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/IncCom/Controller/TransactionsController.php
+
+		-
 			message: '#^Instanceof between IncCom\\Entity\\TransactionItem and IncCom\\Entity\\TransactionItem will always evaluate to true\.$#'
 			identifier: instanceof.alwaysTrue
+			count: 2
+			path: src/IncCom/Controller/TransactionsController.php
+
+		-
+			message: '#^Method IncCom\\Controller\\TransactionsController\:\:mapTransaction\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/IncCom/Controller/TransactionsController.php
+
+		-
+			message: '#^Parameter \#1 \$userId of method IncCom\\Repository\\AccountRepository\:\:findAccessibleIds\(\) expects int, int\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: src/IncCom/Controller/TransactionsController.php
 
@@ -4691,36 +4769,6 @@ parameters:
 			identifier: missingType.generics
 			count: 1
 			path: src/IncCom/Entity/Account.php
-
-		-
-			message: '#^Property IncCom\\Entity\\Product\:\:\$itemCategories with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/IncCom/Entity/Product.php
-
-		-
-			message: '#^Property IncCom\\Entity\\ProductTag\:\:\$product \(IncCom\\Entity\\Product\) does not accept IncCom\\Entity\\Product\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/IncCom/Entity/ProductTag.php
-
-		-
-			message: '#^Property IncCom\\Entity\\ProductTag\:\:\$tag \(IncCom\\Entity\\Tag\) does not accept IncCom\\Entity\\Tag\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/IncCom/Entity/ProductTag.php
-
-		-
-			message: '#^Property IncCom\\Entity\\ProductTag\:\:\$user \(Main\\Entity\\User\) does not accept Main\\Entity\\User\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/IncCom/Entity/ProductTag.php
-
-		-
-			message: '#^Property IncCom\\Entity\\Tag\:\:\$children with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
-			identifier: missingType.generics
-			count: 1
-			path: src/IncCom/Entity/Tag.php
 
 		-
 			message: '#^Property IncCom\\Entity\\Transaction\:\:\$items with generic interface Doctrine\\Common\\Collections\\Collection does not specify its types\: TKey, T$#'
@@ -4825,12 +4873,6 @@ parameters:
 			path: src/IncCom/FnsClient/Models/CheckTicketResult.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#2 \$message \(string\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 2
-			path: src/IncCom/FnsClient/Models/GetTicketResult.php
-
-		-
 			message: '#^Method IncCom\\FnsClient\\Models\\GetTicketResult\:\:__construct\(\) has parameter \$ticket with no type specified\.$#'
 			identifier: missingType.parameter
 			count: 1
@@ -4927,12 +4969,6 @@ parameters:
 			path: src/IncCom/FnsClient/Models/Ticket.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#2 \$message \(string\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/IncCom/FnsClient/Models/TicketResult.php
-
-		-
 			message: '#^Method IncCom\\FnsClient\\Models\\TicketResult\:\:getCode\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -5005,12 +5041,6 @@ parameters:
 			path: src/IncCom/FnsClient/Requests/TicketRequest.php
 
 		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#2 \$result \(IncCom\\FnsClient\\Models\\CheckTicketResult\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 2
-			path: src/IncCom/FnsClient/Responses/CheckTicketResponse.php
-
-		-
 			message: '#^Method IncCom\\FnsClient\\Responses\\CheckTicketResponse\:\:create\(\) has no return type specified\.$#'
 			identifier: missingType.return
 			count: 1
@@ -5027,12 +5057,6 @@ parameters:
 			identifier: missingType.property
 			count: 1
 			path: src/IncCom/FnsClient/Responses/CheckTicketResponse.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#2 \$result \(IncCom\\FnsClient\\Models\\GetTicketResult\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 2
-			path: src/IncCom/FnsClient/Responses/GetTicketResponse.php
 
 		-
 			message: '#^Method IncCom\\FnsClient\\Responses\\GetTicketResponse\:\:create\(\) has no return type specified\.$#'
@@ -5095,7 +5119,7 @@ parameters:
 			path: src/IncCom/Repository/AccountRepository.php
 
 		-
-			message: '#^The @extends tag of class IncCom\\Repository\\AccountRepository describes Doctrine\\Bundle\\DoctrineBundle\\Repository\\ServiceEntityRepository but the class extends AbstractRepository\.$#'
+			message: '#^The @extends tag of class IncCom\\Repository\\AccountRepository describes IncCom\\Repository\\ServiceEntityRepository but the class extends AbstractRepository\.$#'
 			identifier: generics.wrongParent
 			count: 1
 			path: src/IncCom/Repository/AccountRepository.php
@@ -5183,48 +5207,6 @@ parameters:
 			identifier: generics.notGeneric
 			count: 1
 			path: src/IncCom/Repository/ProductRepository.php
-
-		-
-			message: '#^Class IncCom\\Repository\\TagRepository has PHPDoc tag @method for method findBy\(\) parameter \#1 \$criteria with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^Class IncCom\\Repository\\TagRepository has PHPDoc tag @method for method findBy\(\) parameter \#2 \$orderBy with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^Class IncCom\\Repository\\TagRepository has PHPDoc tag @method for method findOneBy\(\) parameter \#1 \$criteria with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^Class IncCom\\Repository\\TagRepository has PHPDoc tag @method for method findOneBy\(\) parameter \#2 \$orderBy with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^Method IncCom\\Repository\\TagRepository\:\:filter\(\) has parameter \$filters with no value type specified in iterable type array\.$#'
-			identifier: missingType.iterableValue
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^Method IncCom\\Repository\\TagRepository\:\:filter\(\) has parameter \$query with no type specified\.$#'
-			identifier: missingType.parameter
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
-
-		-
-			message: '#^PHPDoc tag @extends contains generic type AbstractRepository\<IncCom\\Entity\\Tag\> but class AbstractRepository is not generic\.$#'
-			identifier: generics.notGeneric
-			count: 1
-			path: src/IncCom/Repository/TagRepository.php
 
 		-
 			message: '#^Class IncCom\\Repository\\TransactionItemRepository has PHPDoc tag @method for method findBy\(\) parameter \#1 \$criteria with no value type specified in iterable type array\.$#'
@@ -5395,6 +5377,24 @@ parameters:
 			path: src/IncCom/Service/BalanceService.php
 
 		-
+			message: '#^Instanceof between IncCom\\Entity\\Category and IncCom\\Entity\\Category will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/IncCom/Service/CategoryCatalog.php
+
+		-
+			message: '#^Method IncCom\\Service\\CategoryCatalog\:\:stored\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/IncCom/Service/CategoryCatalog.php
+
+		-
+			message: '#^Property IncCom\\Service\\CategoryCatalog\:\:\$products is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: src/IncCom/Service/CategoryCatalog.php
+
+		-
 			message: '#^Call to function is_int\(\) with int will always evaluate to true\.$#'
 			identifier: function.alreadyNarrowedType
 			count: 1
@@ -5407,9 +5407,15 @@ parameters:
 			path: src/IncCom/Service/CategoryCopyService.php
 
 		-
-			message: '#^Call to an undefined method object\:\:getResult\(\)\.$#'
-			identifier: method.notFound
-			count: 2
+			message: '#^Parameter \#5 \$categoryIds of method IncCom\\Service\\CategoryCopyService\:\:copy\(\) expects array\<int\>\|null, array\<int, int\|null\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/IncCom/Service/CategoryCopyService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
 			path: src/IncCom/Service/FnsReceiptService.php
 
 		-
@@ -5419,26 +5425,26 @@ parameters:
 			path: src/IncCom/Service/FnsReceiptService.php
 
 		-
-			message: '#^If condition is always false\.$#'
-			identifier: if.alwaysFalse
+			message: '#^Method IncCom\\Service\\FnsReceiptService\:\:checkAndGet\(\) has parameter \$fields with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
 			count: 1
 			path: src/IncCom/Service/FnsReceiptService.php
 
 		-
-			message: '#^Offset ''error'' on array\{check\: array\{code\: int\|null, message\: string\|null\}, ticket\: mixed\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
+			message: '#^Method IncCom\\Service\\FnsReceiptService\:\:checkAndGet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
 			count: 1
 			path: src/IncCom/Service/FnsReceiptService.php
 
 		-
-			message: '#^Offset ''fill_items'' on array\{fn\?\: string\|null, fd\?\: string\|null, fp\?\: string\|null, fpd\?\: string\|null, amount\?\: float\|int\|string\|null, date\?\: string\|null, type\?\: string\|null\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
+			message: '#^Method IncCom\\Service\\FnsReceiptService\:\:fetchIntoTransaction\(\) should return array\{check\: array\{code\: int\|null, message\: string\|null\}, ticket\: mixed, transaction\: IncCom\\Entity\\Transaction\} but returns non\-empty\-array\.$#'
+			identifier: return.type
 			count: 1
 			path: src/IncCom/Service/FnsReceiptService.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between null and object will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
+			message: '#^Method IncCom\\Service\\FnsReceiptService\:\:preview\(\) should return array\{check\: array\{code\: int\|null, message\: string\|null\}, ticket\: mixed\} but returns array\.$#'
+			identifier: return.type
 			count: 1
 			path: src/IncCom/Service/FnsReceiptService.php
 
@@ -5451,7 +5457,7 @@ parameters:
 		-
 			message: '#^Cannot call method find\(\) on IncCom\\Repository\\CategoryRepository\|null\.$#'
 			identifier: method.nonObject
-			count: 1
+			count: 3
 			path: src/IncCom/Service/IncComManager.php
 
 		-
@@ -5492,12 +5498,6 @@ parameters:
 
 		-
 			message: '#^Cannot call method remove\(\) on IncCom\\Repository\\ProductRepository\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/IncCom/Service/IncComManager.php
-
-		-
-			message: '#^Cannot call method remove\(\) on IncCom\\Repository\\TagRepository\|null\.$#'
 			identifier: method.nonObject
 			count: 1
 			path: src/IncCom/Service/IncComManager.php
@@ -5551,6 +5551,12 @@ parameters:
 			path: src/IncCom/Service/TransactionService.php
 
 		-
+			message: '#^Method IncCom\\Service\\TransactionService\:\:resolveCategory\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/IncCom/Service/TransactionService.php
+
+		-
 			message: '#^Parameter \#2 \$num2 of function bcadd expects numeric\-string, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -5561,6 +5567,12 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: src/IncCom/Service/TransactionService.php
+
+		-
+			message: '#^Method IncCom\\Service\\TransferService\:\:hasCategoryUpdate\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: src/IncCom/Service/TransferService.php
 
 		-
 			message: '#^Parameter \#1 \$date of method IncCom\\Entity\\Transaction\:\:setDate\(\) expects DateTimeInterface, DateTimeInterface\|string\|null given\.$#'
@@ -5659,24 +5671,6 @@ parameters:
 			path: src/Main/Controller/UserController.php
 
 		-
-			message: '#^Call to function array_key_exists\(\) with ''limit'' and non\-empty\-array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Main/Controller/UserSelectController.php
-
-		-
-			message: '#^Call to function array_key_exists\(\) with ''size'' and \*NEVER\* will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Main/Controller/UserSelectController.php
-
-		-
-			message: '#^Deprecated in PHP 8\.4\: Parameter \#1 \$format \(string\) is implicitly nullable via default value null\.$#'
-			identifier: parameter.implicitlyNullable
-			count: 1
-			path: src/Main/Entity/File.php
-
-		-
 			message: '#^Method Main\\Entity\\Group\:\:isActive\(\) should return bool but returns bool\|null\.$#'
 			identifier: return.type
 			count: 1
@@ -5717,12 +5711,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: src/Main/Entity/StoredAuth.php
-
-		-
-			message: '#^Cannot call method format\(\) on DateTimeInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Main/Entity/User.php
 
 		-
 			message: '#^Method Main\\Entity\\User\:\:addOptions\(\) has parameter \$options with no value type specified in iterable type array\.$#'
@@ -6469,12 +6457,6 @@ parameters:
 			path: src/Main/Service/MainManager.php
 
 		-
-			message: '#^Cannot call method hashPassword\(\) on Symfony\\Component\\PasswordHasher\\Hasher\\UserPasswordHasherInterface\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Main/Service/MainManager.php
-
-		-
 			message: '#^Cannot call method save\(\) on Main\\Repository\\ClaimantRepository\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -6499,21 +6481,9 @@ parameters:
 			path: src/Main/Service/MainManager.php
 
 		-
-			message: '#^Cannot call method upgradePassword\(\) on Main\\Repository\\UserRepository\|null\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: src/Main/Service/MainManager.php
-
-		-
 			message: '#^Cannot call method validate\(\) on Symfony\\Component\\Validator\\Validator\\ValidatorInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 4
-			path: src/Main/Service/MainManager.php
-
-		-
-			message: '#^Class Symfony\\Component\\Validator\\ConstraintViolation constructor invoked with 5 parameters, 6\-10 required\.$#'
-			identifier: arguments.count
-			count: 1
 			path: src/Main/Service/MainManager.php
 
 		-
@@ -6557,6 +6527,42 @@ parameters:
 			identifier: argument.type
 			count: 2
 			path: src/Main/Service/MainManager.php
+
+		-
+			message: '#^Parameter \#2 \$fn of method Ops\\Controller\\DockerController\:\:call\(\) expects callable\(Main\\Entity\\User\)\: array\<string, mixed\>, Closure\(Main\\Entity\\User\)\: list\<array\{id\: string, name\: string, image\: string, state\: string, status\: string\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Ops/Controller/DockerController.php
+
+		-
+			message: '#^Offset ''name'' on array\{name\: string, table\?\: string, native_type\?\: string, len\: int, flags\: array\<int, string\>, precision\: int\<0, max\>, pdo_type\: \-2147483648\|0\|1\|2\|3\|4\|5\|6\|536870912\|1073741824\} in isset\(\) always exists and is not nullable\.$#'
+			identifier: isset.offset
+			count: 1
+			path: src/Ops/Service/DbQuery.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, 65535\> and 65535 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: src/Ops/Service/DockerEndpoint.php
+
+		-
+			message: '#^Offset ''eof'' on array\{timed_out\: bool, blocked\: bool, eof\: bool, unread_bytes\: int, stream_type\: string, wrapper_type\: string, wrapper_data\: mixed, mode\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Ops/Service/VncClient.php
+
+		-
+			message: '#^Offset ''timed_out'' on array\{timed_out\: bool, blocked\: bool, eof\: bool, unread_bytes\: int, stream_type\: string, wrapper_type\: string, wrapper_data\: mixed, mode\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: src/Ops/Service/VncClient.php
+
+		-
+			message: '#^Parameter \#2 \$length of function fread expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Ops/Service/VncClient.php
 
 		-
 			message: '#^Parameter \#3 \$items of method Pkb\\Service\\VaultBookmarksService\:\:putBookmarks\(\) expects list\<array\{path\?\: mixed, title\?\: mixed, addedAt\?\: mixed\}\>, array\<mixed, mixed\> given\.$#'
@@ -6623,6 +6629,162 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/Pkb/Service/VaultFileService.php
+
+		-
+			message: '#^Parameter \#3 \$grants of method Rdp\\Service\\RdpNetworkManager\:\:replaceGrants\(\) expects list\<array\<string, mixed\>\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Rdp/Controller/RdpNetworkController.php
+
+		-
+			message: '#^Method Rdp\\Service\\CidrMatcher\:\:assertCidr\(\) has parameter \$extraDeny with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Rdp/Service/CidrMatcher.php
+
+		-
+			message: '#^Method Rdp\\Service\\RdpGatewayTicketService\:\:sessions\(\) should return list\<array\{connection_id\: int, started_at\: int, host\: string\}\> but returns list\<array\<mixed, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Rdp/Service/RdpGatewayTicketService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Rdp/Service/RdpNetworkManager.php
+
+		-
+			message: '#^Method Samba\\Entity\\SambaServer\:\:getDetected\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Samba/Entity/SambaServer.php
+
+		-
+			message: '#^Property Samba\\Entity\\SambaServer\:\:\$detected type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Samba/Entity/SambaServer.php
+
+		-
+			message: '#^Method Samba\\Security\\SambaAgentAuthenticator\:\:onAuthenticationFailure\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Samba/Security/SambaAgentAuthenticator.php
+
+		-
+			message: '#^Method Samba\\Security\\SambaAgentAuthenticator\:\:supports\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: src/Samba/Security/SambaAgentAuthenticator.php
+
+		-
+			message: '#^Cannot access offset 1 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^Parameter \#1 \$clients of method Samba\\Service\\AgentHub\:\:frames\(\) expects array\<int, array\{socket\: resource, buffer\: string, mode\: string, serverId\: int\}\>, non\-empty\-array\<int, array\{socket\?\: resource, buffer\: string, mode\: ''ws'', serverId\: int\}\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^Parameter &\$clients by\-ref type of method Samba\\Service\\AgentHub\:\:http\(\) expects array\<int, array\{socket\: resource, buffer\: string, mode\: string, serverId\: int\}\>, non\-empty\-array\<int, array\{mode\: ''ws'', serverId\: int\}\|array\{socket\: resource, buffer\: string, mode\: ''ws'', serverId\: int\}\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^Parameter &\$clients by\-ref type of method Samba\\Service\\AgentHub\:\:http\(\) expects array\<int, array\{socket\: resource, buffer\: string, mode\: string, serverId\: int\}\>, non\-empty\-array\<int, array\{mode\: ''ws''\}\|array\{socket\: resource, buffer\: string, mode\: string, serverId\: int\}\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^Parameter &\$clients by\-ref type of method Samba\\Service\\AgentHub\:\:http\(\) expects array\<int, array\{socket\: resource, buffer\: string, mode\: string, serverId\: int\}\>, non\-empty\-array\<int, array\{socket\?\: resource, buffer\: string, mode\: ''ws'', serverId\: int\}\> given\.$#'
+			identifier: parameterByRef.type
+			count: 1
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^While loop condition is always true\.$#'
+			identifier: while.alwaysTrue
+			count: 1
+			path: src/Samba/Service/AgentHub.php
+
+		-
+			message: '#^Cannot access offset 1 on array\|false\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 2
+			path: src/Samba/Service/AgentLink.php
+
+		-
+			message: '#^Parameter \#1 \$string1 of function strcasecmp expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Samba/Service/SambaCommandService.php
+
+		-
+			message: '#^Parameter \#2 \$subject of function preg_match expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Samba/Service/SambaCommandService.php
+
+		-
+			message: '#^Instanceof between Main\\Entity\\Group and Main\\Entity\\Group will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Instanceof between Main\\Entity\\OU and Main\\Entity\\OU will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Instanceof between Main\\Entity\\User and Main\\Entity\\User will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Instanceof between Main\\Entity\\User\\Group and Main\\Entity\\User\\Group will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Method Samba\\Service\\SambaImportService\:\:mapped\(\) has parameter \$map with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Method Samba\\Service\\SambaImportService\:\:put\(\) has parameter \$data with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Samba/Service/SambaImportService.php
+
+		-
+			message: '#^Call to function is_array\(\) with list\<string\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Samba/Service/SambaRights.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: src/Samba/Service/SambaRights.php
+
+		-
+			message: '#^Comparison operation "\>" between int\<1, 65535\> and 65535 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 1
+			path: src/Samba/Service/SambaServerManager.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between array\{\} and string will always evaluate to false\.$#'
@@ -7019,6 +7181,12 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: src/SchoolTask/Service/SchoolTaskManager.php
+
+		-
+			message: '#^Cannot cast array\<mixed\>\|bool\|float\|int\|string to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: src/Ssh/Controller/SftpController.php
 
 		-
 			message: '#^Parameter \#2 \$password of static method phpseclib3\\Crypt\\PublicKeyLoader\:\:load\(\) expects string, string\|false given\.$#'

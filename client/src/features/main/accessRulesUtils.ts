@@ -4,7 +4,7 @@ import type {
 } from '@/core/api/endpoints/mainApi';
 
 /** Fallback titles when `access_options` empty / missing title (legacy). */
-export const CAN_SCOPE_LABELS: Record<string, string> = {
+const CAN_SCOPE_LABELS: Record<string, string> = {
 	can_create: 'Создание',
 	can_read: 'Чтение',
 	can_update: 'Изменение',
@@ -37,7 +37,7 @@ export interface ModuleAccessGroup {
 	children: ClaimantRef[];
 }
 
-export function normalizeCanBit(value: unknown): number | null {
+function normalizeCanBit(value: unknown): number | null {
 	if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
 		return value;
 	}
@@ -116,7 +116,7 @@ export function resolveClaimantScopeLabels(
 	return result;
 }
 
-export function extractCanScopeMap(source: Record<string, unknown>): Record<string, number> {
+function extractCanScopeMap(source: Record<string, unknown>): Record<string, number> {
 	const result: Record<string, number> = {};
 	for (const [key, value] of Object.entries(source)) {
 		if (!key.startsWith('can_')) {
@@ -226,15 +226,15 @@ export function groupClaimantsByModule(claimants: ClaimantRef[]): ModuleAccessGr
 	return Array.from(modules.values()).sort((a, b) => a.moduleLabel.localeCompare(b.moduleLabel, 'ru'));
 }
 
-export function moduleRolePrefix(module: string): string {
+function moduleRolePrefix(module: string): string {
 	return module.trim().toUpperCase();
 }
 
-export function moduleAppRole(module: string): string {
+function moduleAppRole(module: string): string {
 	return `ROLE_${moduleRolePrefix(module)}`;
 }
 
-export function moduleRootRole(module: string): string {
+function moduleRootRole(module: string): string {
 	return `ROLE_${moduleRolePrefix(module)}_ROOT`;
 }
 
@@ -317,7 +317,7 @@ export function applyModuleAccessMode(
 	return { roles: nextRoles, accesses: nextAccesses };
 }
 
-export function clearModuleAccesses(
+function clearModuleAccesses(
 	accesses: Record<string, GroupAccessItem>,
 	scopeClaimants: ClaimantRef[],
 ): Record<string, GroupAccessItem> {

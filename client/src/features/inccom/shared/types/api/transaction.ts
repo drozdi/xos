@@ -1,8 +1,8 @@
-export type ApiTransactionType = 'income' | 'expense';
+type ApiTransactionType = 'income' | 'expense';
 
-export type ApiTransferCounterpartyDirection = 'to' | 'from';
+type ApiTransferCounterpartyDirection = 'to' | 'from';
 
-export interface ApiTransferCounterparty {
+interface ApiTransferCounterparty {
 	accountId: number;
 	accountLabel: string;
 	accountType: string | null;
@@ -12,7 +12,7 @@ export interface ApiTransferCounterparty {
 	ownerName: string | null;
 }
 
-export interface ApiTransactionItem {
+interface ApiTransactionItem {
 	id?: number;
 	itemId: number;
 	itemName?: string;

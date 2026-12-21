@@ -2,9 +2,10 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use IBlock\Entity\Block;
 use IBlock\Entity\Element;
 use IBlock\Entity\ElementPropertyValue;
@@ -45,9 +46,7 @@ class IBlockApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(MainFile::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     public function testIBlockCrudFlow(): void

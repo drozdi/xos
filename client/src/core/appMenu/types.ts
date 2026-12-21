@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 
 import type { CoreApi } from '@/core/context/types';
 
-export type AppMenuLayout = 'menu' | 'toolbar' | 'combined' | 'custom';
+type AppMenuLayout = 'menu' | 'toolbar' | 'combined' | 'custom';
 
 export interface AppMenuActionContext {
 	appId: string;
@@ -39,7 +39,7 @@ export interface AppMenuDividerItem {
 
 export type AppMenuEntry = AppMenuActionItem | AppMenuSubmenuItem | AppMenuDividerItem;
 
-export interface AppMenuComponentProps {
+interface AppMenuComponentProps {
 	context: AppMenuActionContext;
 }
 

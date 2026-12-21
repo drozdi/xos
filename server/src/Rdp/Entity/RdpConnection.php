@@ -10,6 +10,8 @@ use Rdp\Repository\RdpConnectionRepository;
 #[ORM\Entity(repositoryClass: RdpConnectionRepository::class)]
 #[ORM\Table(name: 'rdp_connection')]
 #[ORM\Index(name: 'IDX_rdp_connection_user', columns: ['user_id'])]
+#[ORM\Index(name: 'IDX_rdp_connection_network', columns: ['network_id'])]
+#[ORM\Index(name: 'IDX_rdp_connection_node', columns: ['node_id'])]
 #[ORM\HasLifecycleCallbacks]
 class RdpConnection
 {

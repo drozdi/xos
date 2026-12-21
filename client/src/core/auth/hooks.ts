@@ -6,7 +6,7 @@ import { getUser, loginCheck } from '@/core/api/endpoints/auth';
 import { useAuthStore } from '@/core/auth/authStore';
 import { joinLevel, setMapScopes } from '@/core/auth/coreScopes';
 
-export function useLoginCheck() {
+function useLoginCheck() {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
 	return useQuery({
@@ -27,7 +27,7 @@ export function useUser() {
 	});
 }
 
-export function useAccesses() {
+function useAccesses() {
 	const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
 	return useQuery({

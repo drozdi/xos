@@ -42,7 +42,7 @@ export function groupWindowsByTaskbarGroup(windows: WindowState[]): WindowGroup[
 }
 
 /** @deprecated use groupWindowsByTaskbarGroup */
-export function groupWindowsByWmGroup(windows: WindowState[]): WindowGroup[] {
+function groupWindowsByWmGroup(windows: WindowState[]): WindowGroup[] {
 	return groupWindowsByTaskbarGroup(windows);
 }
 

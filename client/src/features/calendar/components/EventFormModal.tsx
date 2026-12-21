@@ -62,7 +62,8 @@ export function EventFormModal({
 	const [start, setStart] = useState<string | null>(null);
 	const [end, setEnd] = useState<string | null>(null);
 	const [allDayDate, setAllDayDate] = useState<string | null>(null);
-	const [repeat, setRepeat] = useState<'none' | 'daily' | 'weekly'>('none');
+	const [repeat, setRepeat] = useState<'none' | 'daily' | 'weekly' | 'monthly' | 'yearly'>('none');
+	const [repeatUntil, setRepeatUntil] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!opened) {
@@ -76,6 +77,18 @@ export function EventFormModal({
 			setStart(event.start_at);
 			setEnd(event.end_at);
 			setAllDayDate(dayjs(event.start_at).format('YYYY-MM-DD'));
+			setRepeat(
+				event.rrule?.includes('DAILY')
+					? 'daily'
+					: event.rrule?.includes('WEEKLY')
+						? 'weekly'
+						: event.rrule?.includes('MONTHLY')
+							? 'monthly'
+							: event.rrule?.includes('YEARLY')
+								? 'yearly'
+								: 'none',
+			);
+			setRepeatUntil(event.recurrence_until ? dayjs(event.recurrence_until).format('YYYY-MM-DD') : null);
 			return;
 		}
 		setTitle('');
@@ -91,6 +104,8 @@ export function EventFormModal({
 		setStart(initialStart ?? dayjs().format('YYYY-MM-DDTHH:mm:ss'));
 		setEnd(initialEnd ?? dayjs().add(1, 'hour').format('YYYY-MM-DDTHH:mm:ss'));
 		setAllDayDate(dayjs(initialStart ?? undefined).format('YYYY-MM-DD'));
+		setRepeat('none');
+		setRepeatUntil(null);
 	}, [opened, event, initialStart, initialEnd, initialAllDay, defaultCalendarId, writable]);
 
 	const invalidate = () => {
@@ -113,6 +128,7 @@ export function EventFormModal({
 				startAt = toApiDateTime(start) ?? '';
 				endAt = toApiDateTime(end) ?? '';
 			}
+			const freq = { daily: 'DAILY', weekly: 'WEEKLY', monthly: 'MONTHLY', yearly: 'YEARLY' } as const;
 			const payload = {
 				calendar_id: calId,
 				title: title.trim(),
@@ -120,21 +136,13 @@ export function EventFormModal({
 				start_at: startAt,
 				end_at: endAt,
 				all_day: allDay,
+				rrule: repeat === 'none' ? null : `FREQ=${freq[repeat]}`,
+				recurrence_until: repeat === 'none' || !repeatUntil ? null : `${repeatUntil}T23:59:59`,
 			};
 			if (isEdit && event) {
 				return calendarApi.updateEvent(event.id, payload);
 			}
-			const created = await calendarApi.createEvent(payload);
-			const extra = repeat === 'daily' ? 6 : repeat === 'weekly' ? 3 : 0;
-			const step = repeat === 'weekly' ? 'week' : 'day';
-			for (let i = 1; i <= extra; i += 1) {
-				await calendarApi.createEvent({
-					...payload,
-					start_at: dayjs(startAt).add(i, step).format('YYYY-MM-DDTHH:mm:ss'),
-					end_at: dayjs(endAt).add(i, step).format('YYYY-MM-DDTHH:mm:ss'),
-				});
-			}
-			return created;
+			return calendarApi.createEvent(payload);
 		},
 		onSuccess: () => {
 			invalidate();
@@ -211,20 +219,48 @@ export function EventFormModal({
 					onChange={(e) => setDescription(e.currentTarget.value)}
 					minRows={2}
 				/>
-				{isEdit ? null : (
-					<Select
-						label="Повтор"
-						data={[
-							{ value: 'none', label: 'Не повторять' },
-							{ value: 'daily', label: 'Каждый день, 7 раз' },
-							{ value: 'weekly', label: 'Каждую неделю, 4 раза' },
-						]}
-						value={repeat}
-						onChange={(value) =>
-							setRepeat(value === 'daily' || value === 'weekly' ? value : 'none')
-						}
+				<Select
+					label="Повтор"
+					data={[
+						{ value: 'none', label: 'Не повторять' },
+						{ value: 'daily', label: 'Каждый день' },
+						{ value: 'weekly', label: 'Каждую неделю' },
+						{ value: 'monthly', label: 'Каждый месяц' },
+						{ value: 'yearly', label: 'Каждый год' },
+					]}
+					value={repeat}
+					onChange={(value) =>
+						setRepeat(
+							value === 'daily' || value === 'weekly' || value === 'monthly' || value === 'yearly'
+								? value
+								: 'none',
+						)
+					}
+				/>
+				{repeat !== 'none' ? (
+					<DatePickerInput
+						label="Повторять до"
+						value={repeatUntil}
+						onChange={(value) => setRepeatUntil(value)}
+						valueFormat="DD.MM.YYYY"
+						clearable
 					/>
-				)}
+				) : null}
+				{isEdit && event?.rrule ? (
+					<Button
+						variant="light"
+						onClick={() => {
+							const day = dayjs(event.start_at).format('YYYY-MM-DD');
+							const exdates = [...(event.exdates ?? []), day];
+							void calendarApi.updateEvent(event.id, { exdates }).then(() => {
+								invalidate();
+								onClose();
+							});
+						}}
+					>
+						Удалить только этот повтор
+					</Button>
+				) : null}
 				<Group justify="space-between">
 					{isEdit ? (
 						<Button

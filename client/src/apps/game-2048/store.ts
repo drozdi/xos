@@ -12,7 +12,7 @@ import {
 	type Direction,
 } from './gameLogic';
 
-export type Game2048Status = 'playing' | 'won' | 'lost';
+type Game2048Status = 'playing' | 'won' | 'lost';
 
 interface Game2048State {
 	board: Board;

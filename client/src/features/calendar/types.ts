@@ -3,7 +3,7 @@ import type { CalendarEventDto } from '@/core/api/endpoints/calendarApi';
 import type { CalendarEvent as SchooltaskCalendarEvent } from '@/core/api/endpoints/schooltaskApi';
 import type { TodoDueItem } from '@/core/api/endpoints/todoApi';
 
-export type CalendarEventSource = 'own' | 'todo' | 'schooltask' | 'board';
+type CalendarEventSource = 'own' | 'todo' | 'schooltask' | 'board';
 
 export type CalendarEventViewModel = {
 	uid: string;

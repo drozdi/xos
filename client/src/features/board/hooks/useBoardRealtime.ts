@@ -69,6 +69,7 @@ export function useBoardRealtime(boardId: number, enabled = true): void {
 		let mercureEs: EventSource | null = null;
 
 		const runSse = async () => {
+			let attempt = 0;
 			while (!cancelled && !ac.signal.aborted) {
 				const token = getAccessToken();
 				if (!token) {
@@ -97,6 +98,7 @@ export function useBoardRealtime(boardId: number, enabled = true): void {
 					}
 
 					setUsePolling(false);
+					attempt = 0;
 
 					const reader = res.body.getReader();
 					const decoder = new TextDecoder();
@@ -142,7 +144,9 @@ export function useBoardRealtime(boardId: number, enabled = true): void {
 						return;
 					}
 					setUsePolling(true);
-					await new Promise((r) => setTimeout(r, 3000));
+					const delay = Math.min(30_000, 3000 * 2 ** attempt);
+					attempt += 1;
+					await new Promise((r) => setTimeout(r, delay));
 					if (!cancelled) {
 						setUsePolling(false);
 					}

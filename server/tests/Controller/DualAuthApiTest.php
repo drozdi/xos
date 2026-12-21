@@ -2,9 +2,10 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -181,8 +182,6 @@ class DualAuthApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(\Main\Entity\AuditLog::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 }

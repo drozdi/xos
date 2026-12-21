@@ -12,13 +12,13 @@ export const EXPLORER_DEFAULT_PATH = 'home://';
 const LOCAL_BUFFER_KEY = 'xos.explorer.lastPath';
 
 /** Value shape: `{ "path": string }` — not a raw string. */
-export const explorerLastPathValueSchema = z.object({
+const explorerLastPathValueSchema = z.object({
 	path: z.string().min(1),
 });
 
 export type ExplorerLastPathValue = z.infer<typeof explorerLastPathValueSchema>;
 
-export function isExplorerUriPath(path: string): boolean {
+function isExplorerUriPath(path: string): boolean {
 	return /^[a-z0-9_-]+:\/\//i.test(path.trim());
 }
 

@@ -37,13 +37,13 @@ export interface TablePaginationProps<T = object> extends BoxProps {
 	onChangePage?: (page: number) => void;
 }
 
-export interface TableHeaderCellBase<T = object> {
+interface TableHeaderCellBase<T = object> {
 	column: ColumnEntity<T>;
 }
 export interface TableHeaderCellSlotProps<T = object> extends TableHeaderCellBase<T> {}
-export interface TableHeaderCellActionProps<T = object>
+interface TableHeaderCellActionProps<T = object>
 	extends TableHeaderCellBase<T>, ActionIconProps {}
-export interface TableHeaderCellBoxProps<T = object> extends TableHeaderCellBase<T>, BoxProps {}
+interface TableHeaderCellBoxProps<T = object> extends TableHeaderCellBase<T>, BoxProps {}
 export type TableHeaderCellExpanderProps<T = object> = TableHeaderCellActionProps<T> & {
 	kind?: ExpandKind;
 };

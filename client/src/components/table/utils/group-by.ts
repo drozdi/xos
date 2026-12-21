@@ -1,7 +1,7 @@
 import type { ColumnEntity, TableGroupLayout, TableNode } from '../type';
 import { findColumnDeep, findGroupOnlyColumn } from './column-fields';
 
-export function buildExpandKey(
+function buildExpandKey(
 	parentKey: string | undefined,
 	groupLevel: number,
 	groupValue: unknown,
@@ -14,7 +14,7 @@ export function getNodeExpandKey(node: Pick<TableNode, 'expandKey' | 'index'>): 
 	return node.expandKey ?? String(node.index);
 }
 
-export function groupBy<T = object>(
+function groupBy<T = object>(
 	nodes: TableNode<T>[],
 	key: keyof T | undefined,
 	groupLevel?: number,
@@ -138,7 +138,7 @@ export function isGroupedExpanderCell<T = object>(
 }
 
 /** Ячейка с expander (grouped или unified group+grouped). */
-export function hasGroupedCellExpander<T = object>(
+function hasGroupedCellExpander<T = object>(
 	node: TableNode<T>,
 	column: ColumnEntity<T>,
 	groupKeys: (keyof T)[],
@@ -162,7 +162,7 @@ function resolveGroupedColumnsCount<T>(
 	return dataColumns > 0 ? dataColumns : groupKeys.length;
 }
 
-export function isGroupedTableRow<T>(
+function isGroupedTableRow<T>(
 	node: Pick<TableNode, 'groupLevel' | 'isChildren' | 'expandKey'>,
 	tableNestLevel: number,
 ): boolean {
@@ -203,7 +203,7 @@ export function toGroupedPaddingStyle(
  * Глубина вложенности строки (1-based): groupLevel + 1 или max для листьев.
  * steps = nestingDepth − groupedLevel.
  */
-export function resolveNestingDepth<T>(
+function resolveNestingDepth<T>(
 	node: Pick<TableNode, 'groupLevel'>,
 	columns: ColumnEntity<T>[],
 	groupKeys: (keyof T)[] = [],
@@ -218,7 +218,7 @@ export function resolveNestingDepth<T>(
 	return groupedCount;
 }
 
-export function resolveGroupedPaddingSteps(nestingDepth: number, groupedLevel: number): number {
+function resolveGroupedPaddingSteps(nestingDepth: number, groupedLevel: number): number {
 	return nestingDepth - groupedLevel;
 }
 
@@ -227,7 +227,7 @@ export function resolveGroupedPaddingSteps(nestingDepth: number, groupedLevel: n
  * end: expander — L; вложенные — rowGroupLevel+1.
  * start: expander — 0; вложенные — rowGroupLevel+1.
  */
-export function resolveGroupedCellPaddingSteps(
+function resolveGroupedCellPaddingSteps(
 	groupedLevel: number,
 	isExpanderCell: boolean,
 	rowGroupLevel: number,
@@ -240,7 +240,7 @@ export function resolveGroupedCellPaddingSteps(
 }
 
 /** Порядок grouped-колонок: start — по groupKeys; end — с конца (reverse). */
-export function orderGroupedColumns<T>(
+function orderGroupedColumns<T>(
 	groupedColumns: ColumnEntity<T>[],
 	groupKeys: (keyof T)[],
 	groupAt?: 'start' | 'end',
@@ -266,7 +266,7 @@ export function orderGroupedColumns<T>(
 }
 
 /** Отступ grouped-колонки в заголовке (max nesting). */
-export function getGroupedHeaderPadding<T>(
+function getGroupedHeaderPadding<T>(
 	column: ColumnEntity<T>,
 	groupKeys: (keyof T)[],
 	columns?: ColumnEntity<T>[],
@@ -285,7 +285,7 @@ export function getGroupedHeaderPadding<T>(
 }
 
 /** @deprecated используйте getGroupedPaddingBySteps */
-export function getGroupedRowPadding(): string {
+function getGroupedRowPadding(): string {
 	return getGroupedPaddingBySteps(1)!;
 }
 
@@ -351,7 +351,7 @@ function resolveGroupedColumnLevel<T>(
 }
 
 /** Последняя grouped-колонка не имеет вложенных grouped-строк — отступ не нужен. */
-export function canGroupedColumnHavePadding<T>(
+function canGroupedColumnHavePadding<T>(
 	column: ColumnEntity<T>,
 	groupKeys: (keyof T)[],
 	columns?: ColumnEntity<T>[],
@@ -367,7 +367,7 @@ export function canGroupedColumnHavePadding<T>(
 }
 
 /** Индекс grouped-колонки текущего уровня строки в списке колонок. */
-export function getGroupedShiftTargetIndex<T>(
+function getGroupedShiftTargetIndex<T>(
 	columns: ColumnEntity<T>[],
 	groupKeys: (keyof T)[],
 	rowGroupLevel: number,
@@ -476,7 +476,7 @@ export function appliesGroupedCellPadding(
 }
 
 /** Строка внутри раскрытой grouped-группы (не корневой родитель). */
-export function isGroupedNestedRow<T>(
+function isGroupedNestedRow<T>(
 	node: Pick<TableNode<T>, 'groupLevel' | 'isChildren'>,
 ): boolean {
 	return (node.groupLevel ?? 0) > 0 || node.isChildren;
@@ -527,7 +527,7 @@ export function getGroupedTreeLineKind<T>(
 	return 'vertical';
 }
 
-export function shouldHideGroupedColumnValue<T>(
+function shouldHideGroupedColumnValue<T>(
 	node: TableNode<T>,
 	column: ColumnEntity<T>,
 	columns: ColumnEntity<T>[],
@@ -541,7 +541,7 @@ export function shouldHideGroupedColumnValue<T>(
  * Шаги отступа для grouped: корень — по уровню колонки (groupAt end);
  * вложенные строки — 0 (иерархия через линии дерева).
  */
-export function getGroupedNestedPaddingSteps<T>(
+function getGroupedNestedPaddingSteps<T>(
 	node: TableNode<T>,
 	column: ColumnEntity<T>,
 	groupKeys: (keyof T)[],
@@ -633,7 +633,7 @@ export function buildDataColumns<T>(
 	};
 }
 
-export function getGroupItemsField<T>(
+function getGroupItemsField<T>(
 	column: Pick<ColumnEntity<T>, 'isGroup' | 'isGrouped' | 'field'>,
 ): keyof T | undefined {
 	if (!column.isGroup || !column.field || column.isGrouped) {

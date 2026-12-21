@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: LabelRepository::class)]
 #[ORM\Table(name: 'board_label')]
 #[ORM\UniqueConstraint(name: 'uniq_board_label_board_name', columns: ['board_id', 'name'])]
+#[ORM\Index(name: 'IDX_board_label_board', columns: ['board_id'])]
 class Label
 {
     #[ORM\Id]

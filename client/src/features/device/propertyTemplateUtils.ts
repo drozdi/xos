@@ -2,7 +2,7 @@ import type { PropertyDetail } from '@/core/api/endpoints/deviceApi';
 import { normalizeEnumRecord } from '@/features/device/propertyEnumUtils';
 import type { TypePropertyItem } from '@/features/device/propertyTypes';
 
-export function resolvePrototypeId(source: PropertyDetail): number {
+function resolvePrototypeId(source: PropertyDetail): number {
 	if (source.prototype_id && source.prototype_id > 0) {
 		return source.prototype_id;
 	}

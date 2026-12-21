@@ -49,19 +49,19 @@ class GroupController extends AbstractController
                 'ou' => -1,
             ],
         ], $request->toArray());
-        $req['limit'] = (int) $req['limit'];
-        $req['offset'] = (int) $req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         if (!is_array($req['filters'] ?? null)) {
             $req['filters'] = [];
         }
         $req['filters'] = $ouScope->applyListFilter($user, $req['filters']);
         $totalItems = $GroupRepository->cnt($req['filters']);
-        $query = $GroupRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $req['limit'] > 0
+            ? $GroupRepository->findPage($req['filters'], $req['sortBy'], max(1, $req['offset']), $req['limit'])
+            : $GroupRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'])->getQuery()->execute();
         $items = [];
         switch ($req['t']) {
             case 'list':
-                foreach ($query->execute() as $group) {
+                foreach ($rows as $group) {
                     $items[] = [
                         'id' => $group->getId(),
                         'code' => $group->getCode(),
@@ -75,7 +75,7 @@ class GroupController extends AbstractController
                 }
                 break;
             case 'select':
-                foreach ($query->execute() as $group) {
+                foreach ($rows as $group) {
                     $items[] = [
                         'value' => $group->getId(),
                         'label' => sprintf('%s (%s)', $group->getName(), $group->getCode()),
@@ -83,8 +83,7 @@ class GroupController extends AbstractController
                 }
                 break;
             default:
-                $query->getResult(\Doctrine\ORM\Query::HYDRATE_ARRAY);
-                foreach ($query->execute() as $group) {
+                foreach ($rows as $group) {
                     $items[] = $group;
                 }
                 break;

@@ -59,6 +59,9 @@ export function createWindowApi(windowId: string): WindowApi {
 			useWmStore.getState().updateWindow(windowId, {
 				contentKey: current.contentKey + 1,
 			});
+			void import('@/core/api/queryClient').then(({ queryClient }) => {
+				void queryClient.invalidateQueries();
+			});
 		},
 
 		setTitle: (title: string) => {

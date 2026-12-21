@@ -11,6 +11,8 @@ use Pkb\Repository\VaultMemberRepository;
 #[ORM\Entity(repositoryClass: VaultMemberRepository::class)]
 #[ORM\Table(name: 'pkb_vault_member')]
 #[ORM\UniqueConstraint(name: 'UNIQ_pkb_vault_member_vault_user', columns: ['vault_id', 'user_id'])]
+#[ORM\Index(name: 'IDX_pkb_vault_member_vault', columns: ['vault_id'])]
+#[ORM\Index(name: 'IDX_pkb_vault_member_user', columns: ['user_id'])]
 #[ORM\HasLifecycleCallbacks]
 class VaultMember
 {

@@ -10,6 +10,7 @@ use Main\Entity\User;
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
 #[ORM\Table(name: 'board_comment')]
 #[ORM\Index(name: 'IDX_board_comment_card_created', columns: ['card_id', 'created_at'])]
+#[ORM\Index(name: 'IDX_board_comment_user', columns: ['user_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Comment
 {

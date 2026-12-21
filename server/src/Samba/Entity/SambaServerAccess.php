@@ -10,6 +10,9 @@ use Samba\Repository\SambaServerAccessRepository;
 #[ORM\Entity(repositoryClass: SambaServerAccessRepository::class)]
 #[ORM\Table(name: 'samba_server_access')]
 #[ORM\UniqueConstraint(name: 'UNIQ_samba_server_access', columns: ['server_id', 'user_id'])]
+#[ORM\Index(name: 'IDX_samba_access_server', columns: ['server_id'])]
+#[ORM\Index(name: 'IDX_samba_access_user', columns: ['user_id'])]
+#[ORM\Index(name: 'IDX_samba_access_author', columns: ['granted_by'])]
 class SambaServerAccess
 {
     #[ORM\Id]

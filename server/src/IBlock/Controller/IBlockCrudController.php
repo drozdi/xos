@@ -60,10 +60,12 @@ abstract class IBlockCrudController extends AbstractController
         }
 
         $totalItems = $repository->cnt($req['filters']);
-        $query = $repository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'], $this->getListAlias());
+        $rows = $req['limit'] > 0
+            ? $repository->findPage($req['filters'], $req['sortBy'], max(1, (int) $req['offset']), (int) $req['limit'], $this->getListAlias())
+            : $repository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'], $this->getListAlias())->getQuery()->execute();
         $items = [];
 
-        foreach ($query->getQuery()->execute() as $entity) {
+        foreach ($rows as $entity) {
             if ('select' === $req['t']) {
                 $items[] = [
                     'value' => method_exists($entity, 'getId') ? $entity->getId() : null,

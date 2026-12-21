@@ -7,6 +7,7 @@ import { opsApi, type OpsLink } from '@/core/api/endpoints/opsApi';
 import { OpsScreen } from '@/features/ops/OpsScreen';
 
 import { VncEditor } from './VncEditor';
+import { VncSession } from './VncSession';
 
 const KEYS: Record<string, number> = {
 	Enter: 0xff0d,
@@ -54,9 +55,13 @@ function Screen({ link }: { link: OpsLink }) {
 		if (!watch) {
 			return;
 		}
-		const timer = window.setInterval(() => requestFrame({}), 2000);
+		const timer = window.setInterval(() => {
+			if (!frame.isPending) {
+				requestFrame({});
+			}
+		}, 2000);
 		return () => window.clearInterval(timer);
-	}, [watch, link.id, requestFrame]);
+	}, [watch, link.id, requestFrame, frame.isPending]);
 
 	return (
 		<Stack gap="sm" h="100%">
@@ -108,6 +113,37 @@ function Screen({ link }: { link: OpsLink }) {
 	);
 }
 
+function Workspace({ link }: { link: OpsLink }) {
+	const [gateway, setGateway] = useState<boolean | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		void opsApi.vncTicket(link.id).then(
+			(ticket) => {
+				if (!cancelled) {
+					setGateway(Boolean(ticket.gateway_url));
+				}
+			},
+			() => {
+				if (!cancelled) {
+					setGateway(false);
+				}
+			},
+		);
+		return () => {
+			cancelled = true;
+		};
+	}, [link.id]);
+
+	if (gateway === null) {
+		return <Text size="sm">Подключение…</Text>;
+	}
+	if (gateway) {
+		return <VncSession link={link} />;
+	}
+	return <Screen link={link} />;
+}
+
 export default function VncApp() {
 	return (
 		<OpsScreen
@@ -116,7 +152,7 @@ export default function VncApp() {
 			kind="vnc"
 			subtitle={(link) => `${link.host}:${link.port}`}
 			editor={(link, close) => <VncEditor key={link?.id ?? 'new'} link={link} onClose={close} />}
-			workspace={(link) => <Screen key={link.id} link={link} />}
+			workspace={(link) => <Workspace key={link.id} link={link} />}
 		/>
 	);
 }

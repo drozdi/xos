@@ -8,7 +8,7 @@ import {
 } from '@mantine/core';
 
 /** Свой: «название (сумма) – тип»; чужой: «название (сумма) – владелец». */
-export function formatAccountSelectLabel(
+function formatAccountSelectLabel(
 	account: IAccount,
 	findTypeLabel: (type: string) => string,
 ): string {

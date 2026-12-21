@@ -22,7 +22,7 @@ export type TodoDraftItem = {
 };
 
 /** Собирает markdown чеклиста из items (+ notes после ---). */
-export function itemsToMarkdown(items: TodoDraftItem[], notesMd?: string | null): string {
+function itemsToMarkdown(items: TodoDraftItem[], notesMd?: string | null): string {
 	const lines = items
 		.filter((item) => item.text.trim() !== '')
 		.map((item) => {
@@ -42,7 +42,7 @@ export function itemsToMarkdown(items: TodoDraftItem[], notesMd?: string | null)
 	return body ? `${body}\n\n---\n\n${notes}` : notes;
 }
 
-export function parseMarkdown(markdown: string): { items: TodoDraftItem[]; notes_md: string | null } {
+function parseMarkdown(markdown: string): { items: TodoDraftItem[]; notes_md: string | null } {
 	const parts = markdown.split(/^\s*---\s*$/m);
 	const checklistPart = parts[0] ?? '';
 	const notes = parts[1]?.trim() || null;

@@ -1,13 +1,16 @@
 import { notifications } from '@mantine/notifications';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
+import { userDataApi } from '@/core/api/endpoints/userData';
 import { boardApi } from '@/core/api/endpoints/boardApi';
+import { calendarApi } from '@/core/api/endpoints/calendarApi';
 import { inboxApi } from '@/core/api/endpoints/inboxApi';
 import { todoApi } from '@/core/api/endpoints/todoApi';
 import { useShellNotifications } from '@/core/notifications/shellNotificationsStore';
 import { canUseBoard } from '@/features/board/boardAccess';
+import { canUseCalendar } from '@/features/calendar/calendarAccess';
 import { canUseInbox } from '@/features/inbox/inboxAccess';
 import { canUseTodo } from '@/features/todo/todoAccess';
 
@@ -16,6 +19,20 @@ const POLL_MS = 60_000;
 /** Polls todo, board dues and unread inbox into the shell notification feed. */
 export function DueNotifyWatcher() {
 	const push = useShellNotifications((s) => s.push);
+	const prefsRef = useRef<Record<string, boolean>>({});
+	useEffect(() => {
+		void userDataApi.getOptional('notifications.prefs').then((row) => {
+			if (row?.value && typeof row.value === 'object') {
+				prefsRef.current = row.value as Record<string, boolean>;
+			}
+		});
+	}, []);
+	const pushIfEnabled = (payload: Parameters<typeof push>[0]) => {
+		if (prefsRef.current[payload.kind] === false) {
+			return false;
+		}
+		return push(payload);
+	};
 	const enabled = canUseTodo();
 	const boardEnabled = canUseBoard();
 	const inboxEnabled = canUseInbox();
@@ -47,7 +64,7 @@ export function DueNotifyWatcher() {
 				instanceKey: String(item.list_id ?? 0),
 				props: { listId: item.list_id } as Record<string, unknown>,
 			};
-			const added = push({
+			const added = pushIfEnabled({
 				kind: 'todo_due',
 				title: overdue ? 'Просрочено' : 'Скоро срок',
 				body: item.text || 'Задача',
@@ -88,7 +105,7 @@ export function DueNotifyWatcher() {
 				continue;
 			}
 			const overdue = hours < 0;
-			const added = push({
+			const added = pushIfEnabled({
 				kind: 'board_due',
 				title: overdue ? 'Карточка просрочена' : 'Срок карточки',
 				body: card.title,
@@ -124,7 +141,7 @@ export function DueNotifyWatcher() {
 			if (!message.is_unread) {
 				continue;
 			}
-			const added = push({
+			const added = pushIfEnabled({
 				kind: 'inbox',
 				title: 'Новое сообщение',
 				body: message.subject || 'Без темы',
@@ -143,6 +160,35 @@ export function DueNotifyWatcher() {
 			}
 		}
 	}, [inboxQuery.data, push]);
+
+	const calendarEnabled = canUseCalendar();
+	const calendarQuery = useQuery({
+		queryKey: ['shell', 'calendar-reminder', start.slice(0, 13)],
+		queryFn: () => calendarApi.queryEvents({ start, end }),
+		enabled: calendarEnabled,
+		refetchInterval: POLL_MS,
+		refetchOnWindowFocus: false,
+		staleTime: 30_000,
+	});
+
+	useEffect(() => {
+		const now = dayjs();
+		for (const event of calendarQuery.data ?? []) {
+			const startAt = dayjs(event.start_at);
+			const minutes = startAt.diff(now, 'minute');
+			if (minutes < -15 || minutes > 30) {
+				continue;
+			}
+			pushIfEnabled({
+				kind: 'calendar_reminder',
+				title: event.title,
+				body: startAt.format('DD.MM HH:mm'),
+				dueAt: event.start_at,
+				dedupeKey: `cal:${event.id}:${event.start_at}`,
+				launch: { appId: 'calendar', instanceKey: 'default', props: { date: event.start_at } },
+			});
+		}
+	}, [calendarQuery.data, push]);
 
 	return null;
 }

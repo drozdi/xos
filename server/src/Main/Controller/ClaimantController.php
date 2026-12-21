@@ -1,15 +1,6 @@
 <?php
 
-
 namespace Main\Controller;
-
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 use App\Http\ApiResponse;
 use App\Security\UserScopeResolver;
@@ -18,9 +9,17 @@ use Main\Repository\ClaimantRepository;
 use Main\Security\MainClaimantAccessMessages;
 use Main\Service\ClaimantManager;
 use Main\Service\MainManager;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 #[Route('/api/main/claimant')]
-class ClaimantController extends AbstractController {
+class ClaimantController extends AbstractController
+{
     #[Route('/access-rules', name: 'main_claimant_access_rules', methods: ['GET'])]
     public function accessRules(
         ClaimantManager $claimantManager,
@@ -51,7 +50,7 @@ class ClaimantController extends AbstractController {
     }
 
     #[Route('/list', name: 'main_claimant_list')]
-    public function list (
+    public function list(
         Request $request,
         ClaimantRepository $ClaimantRepository,
         ClaimantManager $claimantManager,
@@ -63,24 +62,22 @@ class ClaimantController extends AbstractController {
         }
 
         $req = array_merge([
-            't' => "list",
+            't' => 'list',
             'size' => -1,
             'offset' => 1,
             'sortBy' => [[
-                'key' => "code",
-                'order' => "ASC"
+                'key' => 'code',
+                'order' => 'ASC',
             ]],
-            'filters' => []
+            'filters' => [],
         ], $request->toArray());
-        $req['limit'] = (int)$req['limit'];
-        $req['offset'] = (int)$req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         $totalItems = $ClaimantRepository->cnt($req['filters']);
-        $query = $ClaimantRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $ClaimantRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
         switch ($req['t']) {
             case 'list':
-                foreach ($query->execute() as $claimant) {
+                foreach ($rows as $claimant) {
                     $items[] = [
                         'id' => $claimant->getId(),
                         'name' => $claimant->getName(),
@@ -90,29 +87,30 @@ class ClaimantController extends AbstractController {
                 }
                 break;
             case 'select':
-                foreach ($query->execute() as $claimant) {
-                    $items[] = array(
+                foreach ($rows as $claimant) {
+                    $items[] = [
                         'value' => $claimant->getId(),
-                        'label' => (string)$claimant,
-                    );
+                        'label' => (string) $claimant,
+                    ];
                 }
                 break;
             default:
-                $query->getResult(\Doctrine\ORM\Query::HYDRATE_ARRAY);
-                foreach ($query->execute() as $c) {
+                foreach ($rows as $c) {
                     $items[] = $c;
                 }
                 break;
         }
-        $start = $req['limit']*($req['offset']-1);
-        $end = ($req['limit'] > 0? $req['limit']*$req['offset']: $totalItems)-1;
-        $end = $end > $totalItems-1? $totalItems - 1: $end;
+        $start = $req['limit'] * ($req['offset'] - 1);
+        $end = ($req['limit'] > 0 ? $req['limit'] * $req['offset'] : $totalItems) - 1;
+        $end = $end > $totalItems - 1 ? $totalItems - 1 : $end;
+
         return $this->json($items, Response::HTTP_OK, [
-            'Content-Range' => sprintf("items %d-%d/%d", $start, $end, $totalItems)
+            'Content-Range' => sprintf('items %d-%d/%d', $start, $end, $totalItems),
         ]);
     }
+
     #[Route('/', name: 'main_claimant_create', methods: ['POST'])]
-    public function create (
+    public function create(
         Request $request,
         MainManager $mainManager,
         UserScopeResolver $userScopeResolver,
@@ -123,19 +121,22 @@ class ClaimantController extends AbstractController {
         }
 
         $req = $request->toArray();
-        $req['id'] = (int)$req['id'];
+        $req['id'] = (int) $req['id'];
         $mainManager->getEntityManager()->getConnection()->beginTransaction();
         try {
             $claimant = $mainManager->claimant($req['id'], $req);
             $mainManager->getEntityManager()->getConnection()->commit();
         } catch (ValidationFailedException $e) {
             $mainManager->getEntityManager()->getConnection()->rollBack();
+
             return $this->json($mainManager->parseViolation($e->getViolations()), Response::HTTP_BAD_REQUEST);
         }
+
         return $this->json($claimant->getId(), Response::HTTP_CREATED);
     }
+
     #[Route('/{id}', name: 'main_claimant_update', methods: ['PUT'])]
-    public function update (
+    public function update(
         int $id,
         Request $request,
         MainManager $mainManager,
@@ -158,12 +159,15 @@ class ClaimantController extends AbstractController {
             $mainManager->getEntityManager()->getConnection()->commit();
         } catch (ValidationFailedException $e) {
             $mainManager->getEntityManager()->getConnection()->rollBack();
+
             return $this->json($mainManager->parseViolation($e->getViolations()), Response::HTTP_BAD_REQUEST);
         }
+
         return $this->json($claimant->getId(), Response::HTTP_CREATED);
     }
+
     #[Route('/{id}', name: 'main_claimant_detail', methods: ['GET', 'HEAD'])]
-    public function detail (
+    public function detail(
         int $id,
         ClaimantRepository $ClaimantRepository,
         ClaimantManager $claimantManager,
@@ -186,6 +190,7 @@ class ClaimantController extends AbstractController {
             'access_options' => $claimantManager->accessOptionsForApi($claimant),
         ]);
     }
+
     #[Route('/{id}', name: 'main_claimant_remove', methods: ['DELETE'])]
     public function remove(
         int $id,
@@ -208,6 +213,7 @@ class ClaimantController extends AbstractController {
             'name' => $claimant->getName(),
         ];
         $ClaimantRepository->remove($claimant, true);
+
         return $this->json($arClaimant);
     }
 }

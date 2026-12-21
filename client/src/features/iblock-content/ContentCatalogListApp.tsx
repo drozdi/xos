@@ -48,13 +48,7 @@ import {
 	type ContentCatalogConfig,
 	contentFeatures,
 } from './contentCatalog';
-import {
-	useCanCreateRecipe,
-	useCanDeleteRecipe,
-	useCanManageRecipeCategories,
-	useCanReadRecipe,
-	useCanUpdateRecipe,
-} from './recipeAccess';
+import { useCanAccessRecipeApp, useCanManageRecipeCategories } from './recipeAccess';
 import { useContentBlock } from './useContentBlock';
 
 function favoritesCode(blockCode: string): string {
@@ -66,10 +60,10 @@ export function ContentCatalogListApp({ config }: { config: ContentCatalogConfig
 	const launchApp = useLaunchIblockApp();
 	const queryClient = useQueryClient();
 	const userQuery = useUser();
-	const recipeRead = useCanReadRecipe();
-	const recipeCreate = useCanCreateRecipe();
-	const recipeUpdate = useCanUpdateRecipe();
-	const recipeDelete = useCanDeleteRecipe();
+	const recipeRead = useCanAccessRecipeApp();
+	const recipeCreate = useCanAccessRecipeApp();
+	const recipeUpdate = useCanAccessRecipeApp();
+	const recipeDelete = useCanAccessRecipeApp();
 	const canManageCategories = useCanManageRecipeCategories();
 	const iblockRead = useCanReadIblockElement();
 	const iblockCreate = useCanCreateIblockElement();

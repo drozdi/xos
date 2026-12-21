@@ -4,7 +4,7 @@ import { compareByColumnOrder } from './column-order-index';
 export const ROOT_COLUMN_GROUP = '__root__';
 
 /** Дочерний заголовок split-field (без field, только header). */
-export function isFieldSplitHeaderChild<T>(column: ColumnEntity<T>): boolean {
+function isFieldSplitHeaderChild<T>(column: ColumnEntity<T>): boolean {
 	return (
 		!column.field &&
 		!!column.isHeader &&
@@ -28,7 +28,7 @@ export function isFieldSplitColumn<T>(column: ColumnEntity<T>): boolean {
 }
 
 /** Группа колонок без field — tbody строится из дочерних колонок. */
-export function isColumnGroupOnly<T>(column: ColumnEntity<T>): boolean {
+function isColumnGroupOnly<T>(column: ColumnEntity<T>): boolean {
 	return column.isColumns && !!column.isHeader && !column.field;
 }
 
@@ -151,14 +151,14 @@ export function getColumnSegmentKey<T>(column: ColumnEntity<T>): string {
 	return getHeaderCellKey(column);
 }
 
-export function isColumnSegmentAtLevel<T>(column: ColumnEntity<T>): boolean {
+function isColumnSegmentAtLevel<T>(column: ColumnEntity<T>): boolean {
 	if (isNestedColumn(column)) {
 		return isColumnOrderReorderable(column);
 	}
 	return isColumnGroupHeader(column) || isColumnOrderReorderable(column);
 }
 
-export function collectLevelSegmentKeys<T>(columns: ColumnEntity<T>[]): string[] {
+function collectLevelSegmentKeys<T>(columns: ColumnEntity<T>[]): string[] {
 	return columns.filter(isColumnSegmentAtLevel).map(getColumnSegmentKey);
 }
 

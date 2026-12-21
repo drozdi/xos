@@ -1,9 +1,9 @@
 import type { ClassDetail, ClassSubGroup } from '@/core/api/endpoints/schooltaskApi';
 
-export const CLASS_NAME_EXISTS = 'Класс с таким названием уже существует';
-export const SUBGROUP_NAME_EXISTS = 'Подгруппа с таким названием уже существует';
+const CLASS_NAME_EXISTS = 'Класс с таким названием уже существует';
+const SUBGROUP_NAME_EXISTS = 'Подгруппа с таким названием уже существует';
 export const PARALLEL_NAME_EXISTS = 'Параллель с таким названием уже существует';
-export const SUBGROUP_NAME_REQUIRED = 'Укажите название подгруппы';
+const SUBGROUP_NAME_REQUIRED = 'Укажите название подгруппы';
 
 export type ClassFormErrors = Partial<Record<'name' | 'parent_id' | 'sub', string>>;
 
@@ -14,7 +14,7 @@ export type ValidateClassFormOptions = {
 	excludeClassId?: number;
 };
 
-export function normalizeGroupName(name: string | null | undefined): string {
+function normalizeGroupName(name: string | null | undefined): string {
 	return (name ?? '').trim();
 }
 
@@ -50,7 +50,7 @@ export function validateClassForm(
 	return errors;
 }
 
-export function validateSubGroupNames(sub: ClassSubGroup[] | undefined): string | null {
+function validateSubGroupNames(sub: ClassSubGroup[] | undefined): string | null {
 	const names = (sub ?? []).map((row) => normalizeGroupName(row.name));
 	if (names.some((name) => !name)) {
 		return SUBGROUP_NAME_REQUIRED;

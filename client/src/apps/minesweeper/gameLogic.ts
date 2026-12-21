@@ -1,4 +1,4 @@
-export type CellState = 'hidden' | 'open' | 'flagged';
+type CellState = 'hidden' | 'open' | 'flagged';
 
 export interface Cell {
 	mine: boolean;
@@ -16,11 +16,11 @@ export function createEmptyBoard(rows: number, cols: number): Cell[] {
 	}));
 }
 
-export function indexOf(row: number, col: number, cols: number): number {
+function indexOf(row: number, col: number, cols: number): number {
 	return row * cols + col;
 }
 
-export function neighbors(row: number, col: number, rows: number, cols: number): Array<[number, number]> {
+function neighbors(row: number, col: number, rows: number, cols: number): Array<[number, number]> {
 	const result: Array<[number, number]> = [];
 	for (let dr = -1; dr <= 1; dr += 1) {
 		for (let dc = -1; dc <= 1; dc += 1) {

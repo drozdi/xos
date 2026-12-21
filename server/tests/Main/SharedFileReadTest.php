@@ -2,6 +2,8 @@
 
 namespace App\Tests\Main;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Board\Entity\Attachment;
 use Board\Entity\Board;
@@ -11,7 +13,6 @@ use Board\Entity\Workspace;
 use Board\Entity\WorkspaceMember;
 use Board\Enum\MemberRole;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\File as MainFile;
 use Main\Entity\User;
 use Main\Service\FileAccess;
@@ -96,9 +97,7 @@ class SharedFileReadTest extends AuthWebTestCase
             $em->getClassMetadata(Card::class),
             $em->getClassMetadata(Attachment::class),
         ];
-        $tool = new SchemaTool($em);
-        $tool->dropSchema($metadata);
-        $tool->createSchema($metadata);
+        TestSchema::reset($em, $metadata);
 
         return $em;
     }

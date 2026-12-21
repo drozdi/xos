@@ -65,9 +65,9 @@ export function getButtonSpan(value: string | number): number {
 	return String(value) === '=' ? 6 : 3;
 }
 
-export type CalculatorButtonGroup = 'function' | 'digit' | 'operator';
+type CalculatorButtonGroup = 'function' | 'digit' | 'operator';
 
-export function getCalculatorButtonGroup(key: string): CalculatorButtonGroup {
+function getCalculatorButtonGroup(key: string): CalculatorButtonGroup {
 	if (key === 'C' || key === '+-' || key === '%') {
 		return 'function';
 	}
@@ -130,7 +130,7 @@ export function pressCalculatorKey(
 	return inputDigit(state, key);
 }
 
-export function resetCalculator(expr1 = '0'): CalculatorState {
+function resetCalculator(expr1 = '0'): CalculatorState {
 	return {
 		...INITIAL_CALCULATOR_STATE,
 		expr1,

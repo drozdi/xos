@@ -251,9 +251,9 @@ export const boardDetailSchema = boardSummarySchema.extend({
 
 export type WorkspaceSummary = z.infer<typeof workspaceSummarySchema>;
 
-export type WorkspaceDetail = z.infer<typeof workspaceDetailSchema>;
+type WorkspaceDetail = z.infer<typeof workspaceDetailSchema>;
 
-export type BoardSummary = z.infer<typeof boardSummarySchema>;
+type BoardSummary = z.infer<typeof boardSummarySchema>;
 
 export type BoardDetail = z.infer<typeof boardDetailSchema>;
 
@@ -267,18 +267,18 @@ export type BoardList = z.infer<typeof boardListSchema>;
 
 export type BoardMember = z.infer<typeof boardMemberSchema>;
 
-export const linkedBoardCardSchema = z.object({
+const linkedBoardCardSchema = z.object({
 	id: z.number(),
 	title: z.string(),
 	board_id: z.number().nullable(),
 	board_title: z.string().nullable().optional(),
 });
 
-export const linkedBoardCardsResponseSchema = z.object({
+const linkedBoardCardsResponseSchema = z.object({
 	cards: z.array(linkedBoardCardSchema).default([]),
 });
 
-export type LinkedBoardCard = z.infer<typeof linkedBoardCardSchema>;
+type LinkedBoardCard = z.infer<typeof linkedBoardCardSchema>;
 
 
 
@@ -398,7 +398,7 @@ export type BoardFilterResponse = z.infer<typeof boardFilterResponseSchema>;
 
 
 
-export const checklistItemSchema = z.object({
+const checklistItemSchema = z.object({
 
 	id: z.number(),
 
@@ -467,9 +467,9 @@ export const cardDetailSchema = boardCardSchema.extend({
 
 
 
-export type ChecklistItem = z.infer<typeof checklistItemSchema>;
+type ChecklistItem = z.infer<typeof checklistItemSchema>;
 
-export type Checklist = z.infer<typeof checklistSchema>;
+type Checklist = z.infer<typeof checklistSchema>;
 
 export type BoardComment = z.infer<typeof commentSchema>;
 
@@ -497,7 +497,7 @@ export type ChecklistItemWritePayload = {
 
 
 
-export const boardDueCardSchema = z.object({
+const boardDueCardSchema = z.object({
 	id: z.number(),
 	board_id: z.number().nullable().optional(),
 	board_title: z.string().nullable().optional(),
@@ -535,7 +535,7 @@ export const boardRealtimeConfigSchema = z.object({
 
 export type BoardRealtimeConfig = z.infer<typeof boardRealtimeConfigSchema>;
 
-export const boardSearchCardSchema = z.object({
+const boardSearchCardSchema = z.object({
 	id: z.number(),
 	title: z.string(),
 	board_id: z.number().nullable(),

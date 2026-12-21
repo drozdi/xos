@@ -1,4 +1,4 @@
-export type WeatherHour = {
+type WeatherHour = {
 	time: string;
 	temperature: number;
 	weatherCode: number;

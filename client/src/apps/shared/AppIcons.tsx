@@ -344,7 +344,7 @@ export function IdeasIcon({ size = 32 }: { size?: number }) {
 	);
 }
 
-export function NotebooksIcon({ size = 32 }: { size?: number }) {
+function NotebooksIcon({ size = 32 }: { size?: number }) {
 	return (
 		<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
 			<path d="M4 4h12v16H4z" />
@@ -381,4 +381,13 @@ export function InboxIcon({ size = 32 }: { size?: number }) {
 	);
 }
 
-export type AppIcon = ComponentType<{ size?: number }>;
+export function PlanAppIcon({ size = 32 }: { size?: number }) {
+	return (
+		<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+			<rect x="4" y="4" width="16" height="16" rx="2" />
+			<path d="M8 9h8M8 13h5" />
+		</svg>
+	);
+}
+
+type AppIcon = ComponentType<{ size?: number }>;

@@ -23,11 +23,7 @@ import {
 	type IblockElementDetail,
 } from '@/core/api/endpoints/iblockApi';
 import { useWindowTitle } from '@/core/hooks/useWindowTitle';
-import {
-	canCreateRecipe,
-	useCanReadRecipe,
-	useCanUpdateRecipe,
-} from '@/features/iblock-content/recipeAccess';
+import { canAccessRecipeApp, useCanAccessRecipeApp } from '@/features/iblock-content/recipeAccess';
 import { useEntityId, useIblockLaunchProps } from '@/features/iblock/iblockAppUtils';
 import {
 	CONTENT_PROPS,
@@ -84,9 +80,9 @@ const initialData: IblockElementDetail = {
 export default function RecipeApp() {
 	const entityId = useEntityId();
 	const launchProps = useIblockLaunchProps();
-	const canRead = useCanReadRecipe();
-	const canUpdate = useCanUpdateRecipe();
-	const canCreate = canCreateRecipe();
+	const canRead = useCanAccessRecipeApp();
+	const canUpdate = useCanAccessRecipeApp();
+	const canCreate = canAccessRecipeApp();
 	const isNew = entityId === 0;
 	const [mode, setMode] = useState<'view' | 'edit'>(() =>
 		isNew || launchProps.mode === 'edit' ? 'edit' : 'view',

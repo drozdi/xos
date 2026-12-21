@@ -44,7 +44,7 @@ export function emitWindowResize(windowId: string): void {
 	}
 }
 
-export function emitWindowClose(windowId: string): void {
+function emitWindowClose(windowId: string): void {
 	const entry = registry.get(windowId);
 	if (!entry) {return;}
 	for (const handler of entry.handlers.closeHandlers) {

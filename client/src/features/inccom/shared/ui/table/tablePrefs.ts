@@ -6,7 +6,7 @@ function localPrefix(storageKey: string): string {
 	return `${storageKey}.`;
 }
 
-export function collectInccomTablePrefs(storageKey: string): Record<string, unknown> {
+function collectInccomTablePrefs(storageKey: string): Record<string, unknown> {
 	const prefix = localPrefix(storageKey);
 	const out: Record<string, unknown> = {};
 	for (let i = 0; i < localStorage.length; i++) {
@@ -36,7 +36,7 @@ function applyBlob(storageKey: string, value: Record<string, unknown>): void {
 
 const uploadTimers = new Map<string, number>();
 
-export function scheduleInccomTableUpload(storageKey: string): void {
+function scheduleInccomTableUpload(storageKey: string): void {
 	const prev = uploadTimers.get(storageKey);
 	if (prev) {
 		window.clearTimeout(prev);

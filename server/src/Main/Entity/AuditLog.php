@@ -8,6 +8,9 @@ use Main\Repository\AuditLogRepository;
 
 #[ORM\Entity(repositoryClass: AuditLogRepository::class)]
 #[ORM\Table(name: 'main_audit_log')]
+#[ORM\Index(name: 'IDX_main_audit_log_created', columns: ['created_at'])]
+#[ORM\Index(name: 'IDX_main_audit_log_action', columns: ['action'])]
+#[ORM\Index(name: 'IDX_main_audit_log_entity', columns: ['entity_type', 'entity_id'])]
 #[ORM\HasLifecycleCallbacks]
 class AuditLog
 {

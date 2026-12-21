@@ -23,7 +23,7 @@ function registerLoadedManifest(manifest: AppManifest): void {
 	useAppManager.getState().registerApps([manifest]);
 }
 
-const MANIFEST_BATCH = 4;
+const MANIFEST_BATCH = 12;
 
 async function importWithRetry<T>(load: () => Promise<T>): Promise<T> {
 	let lastError: unknown;
@@ -62,6 +62,10 @@ export async function loadAppManifest(appId: string): Promise<AppManifest | null
  * A single Promise.all hits the host limit and nginx answers 429 with an HTML page,
  * which the browser then refuses as a script.
  */
+export function ensureCatalogLoaded(): Promise<void> {
+	return registerAllApps();
+}
+
 export function registerAllApps(): Promise<void> {
 	if (!catalogLoading) {
 		catalogLoading = (async () => {
@@ -77,5 +81,3 @@ export function registerAllApps(): Promise<void> {
 	}
 	return catalogLoading;
 }
-
-export { manifests };

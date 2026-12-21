@@ -43,7 +43,7 @@ export const pkbVaultMemberSchema = z.object({
 	is_owner: z.boolean().optional(),
 });
 
-export type PkbVaultPermissions = z.infer<typeof pkbVaultPermissionsSchema>;
+type PkbVaultPermissions = z.infer<typeof pkbVaultPermissionsSchema>;
 export type PkbVaultMember = z.infer<typeof pkbVaultMemberSchema>;
 
 export const pkbVaultSummarySchema = z.object({
@@ -68,7 +68,7 @@ export const pkbVaultDetailSchema = pkbVaultSummarySchema.extend({
 	created_at: z.string().nullable().optional(),
 });
 
-export type PkbVaultSummary = z.infer<typeof pkbVaultSummarySchema>;
+type PkbVaultSummary = z.infer<typeof pkbVaultSummarySchema>;
 export type PkbVaultDetail = z.infer<typeof pkbVaultDetailSchema>;
 
 export interface PkbFileTreeNode {
@@ -91,7 +91,7 @@ export const pkbFileTreeNodeSchema: z.ZodType<PkbFileTreeNode> = z.lazy(() =>
 	}),
 );
 
-export const pkbFileEntrySchema = z.object({
+const pkbFileEntrySchema = z.object({
 	name: z.string(),
 	path: z.string(),
 	type: z.enum(['folder', 'file']),
@@ -100,7 +100,7 @@ export const pkbFileEntrySchema = z.object({
 	modified_at: z.string().nullable().optional(),
 });
 
-export type PkbFileEntry = z.infer<typeof pkbFileEntrySchema>;
+type PkbFileEntry = z.infer<typeof pkbFileEntrySchema>;
 
 export const pkbNoteSummarySchema = z.object({
 	path: z.string(),
@@ -110,7 +110,7 @@ export const pkbNoteSummarySchema = z.object({
 	outbound_count: z.number(),
 });
 
-export type PkbNoteSummary = z.infer<typeof pkbNoteSummarySchema>;
+type PkbNoteSummary = z.infer<typeof pkbNoteSummarySchema>;
 
 export const pkbNotesResponseSchema = z.object({
 	notes: z.array(pkbNoteSummarySchema),
@@ -123,7 +123,7 @@ export const pkbBacklinkSchema = z.object({
 	alias: z.string().nullable().optional(),
 });
 
-export type PkbBacklink = z.infer<typeof pkbBacklinkSchema>;
+type PkbBacklink = z.infer<typeof pkbBacklinkSchema>;
 
 export const pkbBacklinksResponseSchema = z.object({
 	backlinks: z.array(pkbBacklinkSchema),
@@ -143,7 +143,7 @@ export const pkbNoteByTitleSchema = z.object({
 		.optional(),
 });
 
-export type PkbNoteByTitle = z.infer<typeof pkbNoteByTitleSchema>;
+type PkbNoteByTitle = z.infer<typeof pkbNoteByTitleSchema>;
 
 export const pkbGraphNodeSchema = z.object({
 	id: z.string(),
@@ -158,8 +158,8 @@ export const pkbGraphEdgeSchema = z.object({
 	type: z.string(),
 });
 
-export type PkbGraphNode = z.infer<typeof pkbGraphNodeSchema>;
-export type PkbGraphEdge = z.infer<typeof pkbGraphEdgeSchema>;
+type PkbGraphNode = z.infer<typeof pkbGraphNodeSchema>;
+type PkbGraphEdge = z.infer<typeof pkbGraphEdgeSchema>;
 
 export const pkbGraphResponseSchema = z.object({
 	nodes: z.array(pkbGraphNodeSchema),
@@ -174,7 +174,7 @@ export const pkbSearchResultSchema = z.object({
 	score: z.number().optional(),
 });
 
-export type PkbSearchResult = z.infer<typeof pkbSearchResultSchema>;
+type PkbSearchResult = z.infer<typeof pkbSearchResultSchema>;
 
 export const pkbSearchResponseSchema = z.object({
 	results: z.array(pkbSearchResultSchema),
@@ -187,7 +187,7 @@ export const pkbIndexStatusSchema = z.object({
 	index_version: z.number(),
 });
 
-export type PkbIndexStatus = z.infer<typeof pkbIndexStatusSchema>;
+type PkbIndexStatus = z.infer<typeof pkbIndexStatusSchema>;
 
 export const pkbIndexRebuildResponseSchema = z.object({
 	noteCount: z.number(),
@@ -196,7 +196,7 @@ export const pkbIndexRebuildResponseSchema = z.object({
 	index_version: z.number(),
 });
 
-export const pkbBookmarkItemSchema = z.object({
+const pkbBookmarkItemSchema = z.object({
 	path: z.string(),
 	title: z.string(),
 	addedAt: z.string(),
@@ -209,7 +209,7 @@ export const pkbBookmarksResponseSchema = z.object({
 	items: z.array(pkbBookmarkItemSchema),
 });
 
-export type PkbBookmarksResponse = z.infer<typeof pkbBookmarksResponseSchema>;
+type PkbBookmarksResponse = z.infer<typeof pkbBookmarksResponseSchema>;
 
 export const pkbSearchReplaceResponseSchema = z.object({
 	matchedFiles: z.number(),
@@ -217,7 +217,7 @@ export const pkbSearchReplaceResponseSchema = z.object({
 	paths: z.array(z.string()),
 });
 
-export type PkbSearchReplaceResponse = z.infer<typeof pkbSearchReplaceResponseSchema>;
+type PkbSearchReplaceResponse = z.infer<typeof pkbSearchReplaceResponseSchema>;
 
 const pkbFileIndexSchema = z.object({
 	path: z.string(),

@@ -10,6 +10,7 @@ use Samba\Repository\SambaCommandRepository;
 #[ORM\Entity(repositoryClass: SambaCommandRepository::class)]
 #[ORM\Table(name: 'samba_command')]
 #[ORM\Index(name: 'IDX_samba_command_queue', columns: ['server_id', 'status'])]
+#[ORM\Index(name: 'IDX_samba_command_author', columns: ['author_id'])]
 class SambaCommand
 {
     #[ORM\Id]

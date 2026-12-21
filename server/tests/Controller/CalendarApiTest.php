@@ -2,12 +2,13 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Calendar\Entity\Calendar;
 use Calendar\Entity\CalendarEvent;
 use Calendar\Entity\CalendarShare;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -152,9 +153,7 @@ class CalendarApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(\Calendar\Entity\CalendarGroupShare::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     /**

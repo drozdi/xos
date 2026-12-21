@@ -1,1 +1,1 @@
-export { publishQrScan, subscribeQrScan } from './qrScanBus';
+export { subscribeQrScan } from './qrScanBus';

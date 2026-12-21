@@ -4,7 +4,7 @@ import { CONTENT_PROPS } from './contentCatalog';
 
 type PropertyValue = IblockElementDetail['PROPERTY_VALUES'][string];
 
-export function fileIdFromProperty(value: PropertyValue | undefined): number | null {
+function fileIdFromProperty(value: PropertyValue | undefined): number | null {
 	const ids = fileIdsFromProperty(value);
 	return ids[0] ?? null;
 }
@@ -45,7 +45,7 @@ export function fileItemsFromProperty(
 	return out;
 }
 
-export function fileSrcListFromProperty(value: PropertyValue | undefined): string[] {
+function fileSrcListFromProperty(value: PropertyValue | undefined): string[] {
 	return fileItemsFromProperty(value)
 		.map((item) => item.src)
 		.filter(Boolean);
@@ -66,7 +66,7 @@ export function fileAcceptFromFileType(fileType: string | null | undefined): str
 	return parts.length > 0 ? parts.join(',') : undefined;
 }
 
-export function fileLabelFromProperty(value: PropertyValue | undefined): string {
+function fileLabelFromProperty(value: PropertyValue | undefined): string {
 	if (value == null || value === '') {return '';}
 	if (Array.isArray(value)) {
 		return value
@@ -88,7 +88,7 @@ export function fileLabelFromProperty(value: PropertyValue | undefined): string 
 	return String(value);
 }
 
-export function fileSrcFromProperty(value: PropertyValue | undefined): string | null {
+function fileSrcFromProperty(value: PropertyValue | undefined): string | null {
 	if (value == null || value === '') {return null;}
 	const item = Array.isArray(value) ? value[0] : value;
 	if (item && typeof item === 'object' && 'src' in item && typeof item.src === 'string') {
@@ -234,7 +234,7 @@ export function numberFromProperty(value: PropertyValue | undefined): number | n
 	return Number.isFinite(n) ? n : null;
 }
 
-export function getCoverValue(values: IblockElementDetail['PROPERTY_VALUES'] | undefined) {
+function getCoverValue(values: IblockElementDetail['PROPERTY_VALUES'] | undefined) {
 	return values?.[CONTENT_PROPS.COVER];
 }
 

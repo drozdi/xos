@@ -1,4 +1,4 @@
-export type PkbPluginHooks = {
+type PkbPluginHooks = {
 	onRenderMarkdown?: (content: string) => string;
 	onSaveNote?: (content: string) => string;
 };
@@ -42,7 +42,7 @@ function tocOnRenderMarkdown(content: string): string {
 	return `${lines.join('\n')}${content}`;
 }
 
-export const tocPlugin: PkbPlugin = {
+const tocPlugin: PkbPlugin = {
 	id: 'toc',
 	name: 'Table of Contents',
 	description: 'Вставляет оглавление в начало предпросмотра',
@@ -51,11 +51,11 @@ export const tocPlugin: PkbPlugin = {
 
 const registry = new Map<string, PkbPlugin>([[tocPlugin.id, tocPlugin]]);
 
-export function registerPkbPlugin(plugin: PkbPlugin): void {
+function registerPkbPlugin(plugin: PkbPlugin): void {
 	registry.set(plugin.id, plugin);
 }
 
-export function getPkbPlugin(id: string): PkbPlugin | undefined {
+function getPkbPlugin(id: string): PkbPlugin | undefined {
 	return registry.get(id);
 }
 

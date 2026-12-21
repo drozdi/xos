@@ -87,7 +87,7 @@ export const useTicTacToeStore = create<TicTacToeState>((set, get) => ({
 	},
 }));
 
-export function getGameResultFromStore() {
+function getGameResultFromStore() {
 	const { field, winLines } = useTicTacToeStore.getState();
 	return checkGameResult(field, winLines);
 }

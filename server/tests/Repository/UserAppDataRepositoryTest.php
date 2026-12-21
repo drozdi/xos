@@ -2,11 +2,12 @@
 
 namespace App\Tests\Repository;
 
+use App\Tests\TestSchema;
+
 use App\Entity\UserAppData;
 use App\Repository\UserAppDataRepository;
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -120,9 +121,7 @@ class UserAppDataRepositoryTest extends AuthWebTestCase
             $entityManager->getClassMetadata(UserAppData::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
 
         return $entityManager;
     }

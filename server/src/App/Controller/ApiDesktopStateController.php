@@ -49,4 +49,25 @@ class ApiDesktopStateController extends AbstractController
 
         return $this->json($result['snapshot']);
     }
+
+    #[Route('', name: 'patch', methods: ['PATCH'])]
+    public function patch(Request $request, #[CurrentUser] ?User $user): JsonResponse
+    {
+        if (null === $user) {
+            return $this->json(['message' => 'missing credentials'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        try {
+            $payload = $request->toArray();
+        } catch (\Throwable) {
+            return $this->json(['message' => 'Invalid JSON body'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $result = $this->desktopStateService->patch($user, $payload);
+        if (!$result['ok']) {
+            return $this->json(['message' => $result['message']], Response::HTTP_BAD_REQUEST);
+        }
+
+        return $this->json($result['snapshot']);
+    }
 }

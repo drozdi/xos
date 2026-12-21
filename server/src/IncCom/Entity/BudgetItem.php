@@ -8,6 +8,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'inccom_budget_item')]
 #[ORM\UniqueConstraint(name: 'uniq_inccom_budget_item_category', columns: ['budget_id', 'category_id'])]
+#[ORM\Index(name: 'IDX_inccom_budget_item_budget', columns: ['budget_id'])]
+#[ORM\Index(name: 'FK_inccom_budget_item_category', columns: ['category_id'])]
 class BudgetItem
 {
     #[ORM\Id]

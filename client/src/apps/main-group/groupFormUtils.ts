@@ -1,15 +1,5 @@
 import type { GroupAccessItem, GroupDetail, GroupUserItem } from '@/core/api/endpoints/mainApi';
 
-export {
-	CAN_SCOPE_LABELS,
-	checkedToLevel,
-	extractCanScopeMap,
-	getAccessLevel as getGroupAccessLevel,
-	levelToChecked,
-	resolveClaimantAccessMap,
-	updateAccessLevel as updateGroupAccessLevel,
-} from '@/features/main/accessRulesUtils';
-
 export function normalizeGroupUsers(users: GroupDetail['users']): Record<string, GroupUserItem> {
 	if (!users) {
 		return {};

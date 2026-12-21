@@ -9,6 +9,8 @@ use Main\Entity\User;
 #[ORM\Entity(repositoryClass: ElementShareRepository::class)]
 #[ORM\Table(name: 'iblock_element_share')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IBLOCK_ELEMENT_SHARE', columns: ['element_id', 'user_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_ELEMENT_SHARE_ELEMENT', columns: ['element_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_ELEMENT_SHARE_USER', columns: ['user_id'])]
 class ElementShare
 {
     #[ORM\Id]

@@ -120,7 +120,7 @@ function AppTopMenuContent({
 	);
 }
 
-export function AppTopMenu({ config }: AppTopMenuProps) {
+function AppTopMenu({ config }: AppTopMenuProps) {
 	const { appId, windowId, instanceKey } = useAppContext();
 	const coreApi = useCoreApiContext();
 	const { extraItems } = useAppMenuRuntime();

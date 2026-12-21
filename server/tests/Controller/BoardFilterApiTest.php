@@ -2,6 +2,8 @@
 
 namespace App\Tests\Controller;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Board\Entity\Board;
 use Board\Entity\BoardList;
@@ -11,7 +13,6 @@ use Board\Entity\Label;
 use Board\Entity\Workspace;
 use Board\Entity\WorkspaceMember;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
@@ -211,9 +212,7 @@ class BoardFilterApiTest extends AuthWebTestCase
             $entityManager->getClassMetadata(Label::class),
         ];
 
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     /**

@@ -138,7 +138,7 @@ class MainUserApiTest extends AuthWebTestCase
         /** @var list<array{value: int, label: string}> $found */
         $found = json_decode($client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         self::assertCount(1, $found);
-        self::assertSame('basic_user', $found[0]['label']);
+        self::assertSame('Test User', $found[0]['label']);
         self::assertStringNotContainsString('@', $found[0]['label']);
     }
 

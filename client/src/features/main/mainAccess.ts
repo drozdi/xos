@@ -104,15 +104,15 @@ export function useCanReadMainClaimant(): boolean {
 	return useMainClaimantAccess(canReadMainClaimant);
 }
 
-export function useCanCreateMainClaimant(): boolean {
+function useCanCreateMainClaimant(): boolean {
 	return useMainClaimantAccess(canCreateMainClaimant);
 }
 
-export function useCanUpdateMainClaimant(): boolean {
+function useCanUpdateMainClaimant(): boolean {
 	return useMainClaimantAccess(canUpdateMainClaimant);
 }
 
-export function useCanDeleteMainClaimant(): boolean {
+function useCanDeleteMainClaimant(): boolean {
 	return useMainClaimantAccess(canDeleteMainClaimant);
 }
 

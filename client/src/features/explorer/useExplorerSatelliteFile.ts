@@ -120,6 +120,6 @@ export function useExplorerSatelliteFile({ appId, fileTypes, extensions }: UseEx
 }
 
 /** Test helper */
-export function clearExplorerSatellitePathCache(): void {
+function clearExplorerSatellitePathCache(): void {
 	pathByWindowId.clear();
 }

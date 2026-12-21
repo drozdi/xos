@@ -9,7 +9,7 @@ import {
 	type SnakeDirection,
 } from './gameLogic';
 
-export type SnakeStatus = 'ready' | 'playing' | 'paused' | 'dead';
+type SnakeStatus = 'ready' | 'playing' | 'paused' | 'dead';
 
 interface SnakeState {
 	snake: Point[];

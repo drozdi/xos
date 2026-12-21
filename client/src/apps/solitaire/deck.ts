@@ -8,8 +8,8 @@ export interface Card {
 	faceUp: boolean;
 }
 
-export const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
-export const RANKS: Rank[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
+const RANKS: Rank[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 
 export function isRed(suit: Suit): boolean {
 	return suit === 'hearts' || suit === 'diamonds';

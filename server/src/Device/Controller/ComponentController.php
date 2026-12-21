@@ -91,10 +91,10 @@ class ComponentController extends AbstractController
             't' => 'list',
         ], $this->mergeListRequest($request));
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
+        $rows = $TypeRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->getQuery()->execute() as $type) {
+        foreach ($rows as $type) {
             $items[] = [
                 'value' => $type->getId(),
                 'title' => $type->getName(),
@@ -111,10 +111,10 @@ class ComponentController extends AbstractController
     {
         $req = $this->mergeListRequest($request);
         $totalItems = $TypeRepository->cnt($req['filters']);
-        $query = $TypeRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
+        $rows = $TypeRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->getQuery()->execute() as $type) {
+        foreach ($rows as $type) {
             $items[] = [
                 'id' => $type->getId(),
                 'name' => $type->getName(),

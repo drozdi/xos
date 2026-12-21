@@ -128,15 +128,15 @@ export function checkHasScope(scope: string, rolePrefix?: string): boolean {
 	return not ? !result : result;
 }
 
-export const CORE_SCOPES = {
+const CORE_SCOPES = {
 	READ: 'read',
 	WRITE: 'write',
 	DELETE: 'delete',
 	MANAGE: 'manage',
 } as const;
 
-export type CoreScope = (typeof CORE_SCOPES)[keyof typeof CORE_SCOPES];
+type CoreScope = (typeof CORE_SCOPES)[keyof typeof CORE_SCOPES];
 
-export function hasScope(scopes: string[], scope: CoreScope): boolean {
+function hasScope(scopes: string[], scope: CoreScope): boolean {
 	return scopes.includes(scope);
 }

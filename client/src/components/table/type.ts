@@ -128,6 +128,8 @@ export interface TableDataProps<T = object> extends Omit<TableProps, 'layout' | 
 	error?: React.ReactNode;
 	withHeader?: boolean;
 	withPagination?: boolean;
+	virtualized?: boolean;
+	rowHeight?: number;
 	groupAt?: 'start' | 'end';
 	/** Явный список ключей группировки (порядок = уровни вложенности). */
 	groupKeys?: (keyof T)[];

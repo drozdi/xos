@@ -10,6 +10,7 @@ use Ssh\Repository\SshConnectionRepository;
 #[ORM\Entity(repositoryClass: SshConnectionRepository::class)]
 #[ORM\Table(name: 'ssh_connection')]
 #[ORM\Index(name: 'IDX_ssh_connection_user', columns: ['user_id'])]
+#[ORM\Index(name: 'IDX_ssh_connection_key', columns: ['key_id'])]
 #[ORM\HasLifecycleCallbacks]
 class SshConnection
 {

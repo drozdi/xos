@@ -43,7 +43,7 @@ export function getClueCount(sizeId: string, difficultyId: string): number {
 	return CLUE_COUNTS[sizeId]?.[difficultyId] ?? 30;
 }
 
-export function findSize(id: string): SudokuSizeConfig | undefined {
+function findSize(id: string): SudokuSizeConfig | undefined {
 	return SUDOKU_SIZES.find((item) => item.id === id);
 }
 

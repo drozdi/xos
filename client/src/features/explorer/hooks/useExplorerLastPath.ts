@@ -56,6 +56,7 @@ export function persistExplorerFolderPath(
 	}
 	setWindowDocumentPath(windowId, folderPath);
 	writeExplorerLastPathLocalBuffer(folderPath);
+	getDesktopStatePersister().markExplorer();
 	getDesktopStatePersister().schedule();
 }
 

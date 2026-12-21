@@ -31,7 +31,7 @@ export const CONTENT_PROPS = {
 	CONTACT: 'CONTACT',
 } as const;
 
-export const DIFFICULTY_OPTIONS = [
+const DIFFICULTY_OPTIONS = [
 	{ value: 'easy', label: 'Легко' },
 	{ value: 'medium', label: 'Средне' },
 	{ value: 'hard', label: 'Сложно' },

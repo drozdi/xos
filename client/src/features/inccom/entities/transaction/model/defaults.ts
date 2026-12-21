@@ -26,7 +26,7 @@ export const defaultTransaction: ITransaction = {
 	items: [],
 };
 
-export const defaultTransactionPayload: ITransactionPayload = {
+const defaultTransactionPayload: ITransactionPayload = {
 	type: 'expense',
 	accountId: 0,
 	date: new Date().toISOString(),

@@ -2,9 +2,10 @@
 
 namespace App\Tests\Pkb;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\User;
 use Pkb\Entity\NoteIndex;
 use Pkb\Entity\PkbLink;
@@ -145,9 +146,7 @@ class VaultMemberApiTest extends AuthWebTestCase
             $em->getClassMetadata(NoteIndex::class),
             $em->getClassMetadata(PkbLink::class),
         ];
-        $schemaTool = new SchemaTool($em);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($em, $metadata);
 
         $user = $this->createTestUser($client, $login, 'password', ['ROLE_USER']);
         $dir = dirname(__DIR__, 2).'/var/explorer/home/'.$user->getId();

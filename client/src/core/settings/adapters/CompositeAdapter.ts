@@ -111,6 +111,7 @@ export class CompositeAdapter implements ISettingAdapter {
 		this.api.prime?.(category, key, value);
 
 		if (isDesktopStateSyncEnabled() && isManagedDesktopStateKey(category, key)) {
+			getDesktopStatePersister().markSet(category, key);
 			getDesktopStatePersister().schedule();
 			return;
 		}
@@ -147,6 +148,7 @@ export class CompositeAdapter implements ISettingAdapter {
 		this.api.forget?.(category, key);
 
 		if (isDesktopStateSyncEnabled() && isManagedDesktopStateKey(category, key)) {
+			getDesktopStatePersister().markRemove(category, key);
 			getDesktopStatePersister().schedule();
 			return;
 		}

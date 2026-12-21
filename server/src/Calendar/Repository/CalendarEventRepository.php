@@ -35,7 +35,7 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->leftJoin('gs.group', 'g')
             ->leftJoin('g.users', 'ug')
             ->andWhere('c.owner = :user OR s.user = :user OR ug.user = :user')
-            ->andWhere('e.startAt < :end AND e.endAt > :start')
+            ->andWhere('(e.rrule IS NULL AND e.startAt < :end AND e.endAt > :start) OR (e.rrule IS NOT NULL AND e.startAt <= :end AND (e.recurrenceUntil IS NULL OR e.recurrenceUntil >= :start))')
             ->setParameter('user', $user)
             ->setParameter('start', $start)
             ->setParameter('end', $end)

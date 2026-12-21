@@ -196,7 +196,7 @@ const sftpListSchema = z.object({
 	entries: z.array(sftpEntrySchema),
 });
 
-export type SftpEntry = z.infer<typeof sftpEntrySchema>;
+type SftpEntry = z.infer<typeof sftpEntrySchema>;
 export type SftpList = z.infer<typeof sftpListSchema>;
 export type SftpRequest = {
 	connection_id: number;

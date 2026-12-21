@@ -12,7 +12,7 @@ class SshConnectionPayloadTest extends TestCase
     {
         $parsed = SshConnectionPayload::parse([
             'name' => 'Дом',
-            'host' => '[::1]',
+            'host' => '[2606:4700:4700::1111]',
             'port' => 2200,
             'username' => 'root',
             'auth' => 'key',
@@ -20,7 +20,7 @@ class SshConnectionPayloadTest extends TestCase
             'passphrase' => 'phrase',
         ], true);
 
-        self::assertSame('::1', $parsed['host']);
+        self::assertSame('2606:4700:4700::1111', $parsed['host']);
         self::assertSame(2200, $parsed['port']);
         self::assertSame('key', $parsed['auth']);
         self::assertSame('phrase', $parsed['passphrase']);
@@ -40,6 +40,19 @@ class SshConnectionPayloadTest extends TestCase
 
         self::assertSame(4, $parsed['keyId']);
         self::assertNull($parsed['secret']);
+    }
+
+    public function testRejectsPrivateHost(): void
+    {
+        $this->expectException(BadRequestHttpException::class);
+        SshConnectionPayload::parse([
+            'name' => 'Дом',
+            'host' => '[::1]',
+            'port' => 22,
+            'username' => 'root',
+            'auth' => 'password',
+            'secret' => 'secret',
+        ], true);
     }
 
     public function testRejectsHostWithSpaces(): void

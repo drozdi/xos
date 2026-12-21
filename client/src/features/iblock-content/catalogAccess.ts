@@ -17,13 +17,13 @@ import {
 } from '@/features/iblock-content/recipeAccess';
 
 /** Section/category: ROLE_IBLOCK scopes or ROLE_RECIPE (+ can_category for mutate). */
-export const canReadCatalogSection = () =>
+const canReadCatalogSection = () =>
 	(canAccessApp('iblock') && canReadIblockSection()) || canAccessRecipeApp();
 export const canCreateCatalogSection = () =>
 	(canAccessApp('iblock') && canCreateIblockSection()) || canManageRecipeCategories();
-export const canUpdateCatalogSection = () =>
+const canUpdateCatalogSection = () =>
 	(canAccessApp('iblock') && canUpdateIblockSection()) || canManageRecipeCategories();
-export const canDeleteCatalogSection = () =>
+const canDeleteCatalogSection = () =>
 	(canAccessApp('iblock') && canDeleteIblockSection()) || canManageRecipeCategories();
 
 export const useCanReadCatalogSection = () => {
@@ -31,7 +31,7 @@ export const useCanReadCatalogSection = () => {
 	const recipe = useCanAccessRecipeApp();
 	return iblock || recipe;
 };
-export const useCanCreateCatalogSection = () => {
+const useCanCreateCatalogSection = () => {
 	const iblock = useCanCreateIblockSection();
 	const recipe = useCanManageRecipeCategories();
 	return iblock || recipe;

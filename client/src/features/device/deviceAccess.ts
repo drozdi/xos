@@ -72,43 +72,43 @@ export function canLocationDevice(): boolean {
 	return canDeviceScope(DEVICE_SCOPE, `can_location.${DEVICE_SCOPE}`);
 }
 
-export function canRepairDevice(): boolean {
+function canRepairDevice(): boolean {
 	return canDeviceScope(DEVICE_SCOPE, `can_repair.${DEVICE_SCOPE}`);
 }
 
-export function useCanModDevice(): boolean {
+function useCanModDevice(): boolean {
 	return useDeviceAccess(canModDevice);
 }
 
-export function useCanLocationDevice(): boolean {
+function useCanLocationDevice(): boolean {
 	return useDeviceAccess(canLocationDevice);
 }
 
-export function useCanRepairDevice(): boolean {
+function useCanRepairDevice(): boolean {
 	return useDeviceAccess(canRepairDevice);
 }
 
 export const canReadSubDevice = subDeviceCrud.canRead;
 export const canCreateSubDevice = subDeviceCrud.canCreate;
-export const canUpdateSubDevice = subDeviceCrud.canUpdate;
-export const canDeleteSubDevice = subDeviceCrud.canDelete;
+const canUpdateSubDevice = subDeviceCrud.canUpdate;
+const canDeleteSubDevice = subDeviceCrud.canDelete;
 export const useCanReadSubDevice = subDeviceCrud.useCanRead;
 export const useCanCreateSubDevice = subDeviceCrud.useCanCreate;
 export const useCanUpdateSubDevice = subDeviceCrud.useCanUpdate;
 export const useCanDeleteSubDevice = subDeviceCrud.useCanDelete;
 
-export function canModSubDevice(): boolean {
+function canModSubDevice(): boolean {
 	return canDeviceScope(SUB_DEVICE_SCOPE, `can_mod.${SUB_DEVICE_SCOPE}`);
 }
 
-export function useCanModSubDevice(): boolean {
+function useCanModSubDevice(): boolean {
 	return useDeviceAccess(canModSubDevice);
 }
 
 export const canReadDeviceType = typeCrud.canRead;
 export const canCreateDeviceType = typeCrud.canCreate;
-export const canUpdateDeviceType = typeCrud.canUpdate;
-export const canDeleteDeviceType = typeCrud.canDelete;
+const canUpdateDeviceType = typeCrud.canUpdate;
+const canDeleteDeviceType = typeCrud.canDelete;
 export const useCanReadDeviceType = typeCrud.useCanRead;
 export const useCanCreateDeviceType = typeCrud.useCanCreate;
 export const useCanUpdateDeviceType = typeCrud.useCanUpdate;
@@ -116,8 +116,8 @@ export const useCanDeleteDeviceType = typeCrud.useCanDelete;
 
 export const canReadDeviceProperty = propertyCrud.canRead;
 export const canCreateDeviceProperty = propertyCrud.canCreate;
-export const canUpdateDeviceProperty = propertyCrud.canUpdate;
-export const canDeleteDeviceProperty = propertyCrud.canDelete;
+const canUpdateDeviceProperty = propertyCrud.canUpdate;
+const canDeleteDeviceProperty = propertyCrud.canDelete;
 export const useCanReadDeviceProperty = propertyCrud.useCanRead;
 export const useCanCreateDeviceProperty = propertyCrud.useCanCreate;
 export const useCanUpdateDeviceProperty = propertyCrud.useCanUpdate;
@@ -125,8 +125,8 @@ export const useCanDeleteDeviceProperty = propertyCrud.useCanDelete;
 
 export const canReadDeviceComponent = componentCrud.canRead;
 export const canCreateDeviceComponent = componentCrud.canCreate;
-export const canUpdateDeviceComponent = componentCrud.canUpdate;
-export const canDeleteDeviceComponent = componentCrud.canDelete;
+const canUpdateDeviceComponent = componentCrud.canUpdate;
+const canDeleteDeviceComponent = componentCrud.canDelete;
 export const useCanReadDeviceComponent = componentCrud.useCanRead;
 export const useCanCreateDeviceComponent = componentCrud.useCanCreate;
 export const useCanUpdateDeviceComponent = componentCrud.useCanUpdate;
@@ -134,8 +134,8 @@ export const useCanDeleteDeviceComponent = componentCrud.useCanDelete;
 
 export const canReadDeviceSoftware = softwareCrud.canRead;
 export const canCreateDeviceSoftware = softwareCrud.canCreate;
-export const canUpdateDeviceSoftware = softwareCrud.canUpdate;
-export const canDeleteDeviceSoftware = softwareCrud.canDelete;
+const canUpdateDeviceSoftware = softwareCrud.canUpdate;
+const canDeleteDeviceSoftware = softwareCrud.canDelete;
 export const useCanReadDeviceSoftware = softwareCrud.useCanRead;
 export const useCanCreateDeviceSoftware = softwareCrud.useCanCreate;
 export const useCanUpdateDeviceSoftware = softwareCrud.useCanUpdate;
@@ -143,8 +143,8 @@ export const useCanDeleteDeviceSoftware = softwareCrud.useCanDelete;
 
 export const canReadDeviceSoftwareType = softwareTypeCrud.canRead;
 export const canCreateDeviceSoftwareType = softwareTypeCrud.canCreate;
-export const canUpdateDeviceSoftwareType = softwareTypeCrud.canUpdate;
-export const canDeleteDeviceSoftwareType = softwareTypeCrud.canDelete;
+const canUpdateDeviceSoftwareType = softwareTypeCrud.canUpdate;
+const canDeleteDeviceSoftwareType = softwareTypeCrud.canDelete;
 export const useCanReadDeviceSoftwareType = softwareTypeCrud.useCanRead;
 export const useCanCreateDeviceSoftwareType = softwareTypeCrud.useCanCreate;
 export const useCanUpdateDeviceSoftwareType = softwareTypeCrud.useCanUpdate;
@@ -152,14 +152,14 @@ export const useCanDeleteDeviceSoftwareType = softwareTypeCrud.useCanDelete;
 
 export const canReadDeviceLicense = licenseCrud.canRead;
 export const canCreateDeviceLicense = licenseCrud.canCreate;
-export const canUpdateDeviceLicense = licenseCrud.canUpdate;
-export const canDeleteDeviceLicense = licenseCrud.canDelete;
+const canUpdateDeviceLicense = licenseCrud.canUpdate;
+const canDeleteDeviceLicense = licenseCrud.canDelete;
 export const useCanReadDeviceLicense = licenseCrud.useCanRead;
 export const useCanCreateDeviceLicense = licenseCrud.useCanCreate;
 export const useCanUpdateDeviceLicense = licenseCrud.useCanUpdate;
 export const useCanDeleteDeviceLicense = licenseCrud.useCanDelete;
 
 export const canReadDeviceLicenseKey = licenseCrud.canRead;
-export const canUpdateDeviceLicenseKey = licenseCrud.canUpdate;
+const canUpdateDeviceLicenseKey = licenseCrud.canUpdate;
 export const useCanReadDeviceLicenseKey = licenseCrud.useCanRead;
 export const useCanUpdateDeviceLicenseKey = licenseCrud.useCanUpdate;

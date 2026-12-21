@@ -6,6 +6,7 @@ use App\Attribute\Access;
 use Main\Entity\User;
 use Ops\Service\OpsLinkManager;
 use Ops\Service\VncClient;
+use Ops\Service\VncGatewayTicketService;
 use Ssh\Service\SshSecretCipher;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,7 +24,23 @@ class VncController extends AbstractController
         private readonly OpsLinkManager $links,
         private readonly VncClient $client,
         private readonly SshSecretCipher $cipher,
+        private readonly VncGatewayTicketService $tickets,
     ) {
+    }
+
+    #[Route('/{id}/ticket', name: 'ticket', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[Access('ssh', checkScopes: false)]
+    public function ticket(int $id, #[CurrentUser] ?User $user): \Symfony\Component\HttpFoundation\JsonResponse
+    {
+        $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+        \assert($user instanceof User);
+        try {
+            return $this->json($this->tickets->issue($user, $id));
+        } catch (BadRequestHttpException $error) {
+            return $this->json(['message' => $error->getMessage()], Response::HTTP_BAD_REQUEST);
+        } catch (NotFoundHttpException $error) {
+            return $this->json(['message' => $error->getMessage()], Response::HTTP_NOT_FOUND);
+        }
     }
 
     #[Route('/{id}/frame', name: 'frame', methods: ['POST'], requirements: ['id' => '\d+'])]

@@ -13,6 +13,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: BlockRepository::class)]
 #[ORM\Table(name: 'iblock_block')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IBLOCK_BLOCK_TYPE_CODE', columns: ['type_id', 'code'])]
+#[ORM\Index(name: 'IDX_IBLOCK_BLOCK_PREVIEW_IMAGE', columns: ['preview_image_id'])]
+#[ORM\Index(name: 'IDX_IBLOCK_BLOCK_DETAIL_IMAGE', columns: ['detail_image_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Block
 {

@@ -288,5 +288,3 @@ export function createWikilinkExtension(options: WikilinkExtensionOptions) {
 		},
 	});
 }
-
-export { formatWikilinkMarkdown, normalizeWikilinkTitle };

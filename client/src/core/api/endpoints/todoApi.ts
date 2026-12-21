@@ -28,7 +28,7 @@ const shareSchema = z.object({
 	permission: z.enum(['read', 'write']),
 });
 
-export const todoListSummarySchema = z.object({
+const todoListSummarySchema = z.object({
 	id: z.number(),
 	title: z.string(),
 	color: z.string(),
@@ -42,7 +42,7 @@ export const todoListSummarySchema = z.object({
 	updated_at: z.string().nullable().optional(),
 });
 
-export const todoListDetailSchema = z.object({
+const todoListDetailSchema = z.object({
 	id: z.number(),
 	title: z.string(),
 	color: z.string(),
@@ -58,14 +58,14 @@ export const todoListDetailSchema = z.object({
 	updated_at: z.string().nullable().optional(),
 });
 
-export const todoUserSchema = z.object({
+const todoUserSchema = z.object({
 	id: z.number(),
 	email: z.string().nullable().optional(),
 	alias: z.string().nullable().optional(),
 	login: z.string().nullable().optional(),
 });
 
-export const todoDueItemSchema = z.object({
+const todoDueItemSchema = z.object({
 	id: z.number(),
 	list_id: z.number().nullable().optional(),
 	list_title: z.string().nullable().optional(),
@@ -79,8 +79,8 @@ export const todoDueItemSchema = z.object({
 
 export type TodoListSummary = z.infer<typeof todoListSummarySchema>;
 export type TodoListDetail = z.infer<typeof todoListDetailSchema>;
-export type TodoItem = z.infer<typeof itemSchema>;
-export type TodoShare = z.infer<typeof shareSchema>;
+type TodoItem = z.infer<typeof itemSchema>;
+type TodoShare = z.infer<typeof shareSchema>;
 export type TodoDueItem = z.infer<typeof todoDueItemSchema>;
 
 export type TodoListWritePayload = {

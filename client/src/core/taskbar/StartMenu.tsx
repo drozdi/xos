@@ -1,6 +1,8 @@
 import { Button, Menu, Text } from '@mantine/core';
 import { useEffect, useState } from 'react';
 
+import { ensureCatalogLoaded } from '@/core/appManager/registerApps';
+
 import { StartMenuPanel } from './startMenu/StartMenuPanel';
 import {
 	START_MENU_CONTEXT_ATTR,
@@ -14,6 +16,7 @@ export function StartMenu() {
 		if (!opened) {
 			return;
 		}
+		void ensureCatalogLoaded();
 
 		const handlePointerDown = (event: PointerEvent) => {
 			const target = event.target as Element | null;

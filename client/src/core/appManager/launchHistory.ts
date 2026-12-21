@@ -19,7 +19,7 @@ export async function getLaunchHistory(): Promise<LaunchHistoryEntry[]> {
 	return stored.filter(isLaunchHistoryEntry);
 }
 
-export async function saveLaunchHistory(history: LaunchHistoryEntry[]): Promise<void> {
+async function saveLaunchHistory(history: LaunchHistoryEntry[]): Promise<void> {
 	if (!settingManager.isInitialized()) {return;}
 	await settingManager.set('APP', LAUNCH_HISTORY_KEY, history);
 }

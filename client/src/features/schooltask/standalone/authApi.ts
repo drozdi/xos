@@ -49,5 +49,3 @@ export async function schooltaskEmailLogout(): Promise<void> {
 		});
 	}
 }
-
-export type { UserSummaryDto };

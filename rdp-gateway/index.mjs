@@ -18,7 +18,9 @@ const sockets = new WebSocketServer({
 });
 
 sockets.on('connection', (socket, request) => {
-	const ticket = new URL(request.url ?? '/', 'http://gateway').searchParams.get('ticket') ?? '';
+	const requestUrl = new URL(request.url ?? '/', 'http://gateway');
+	const ticket = requestUrl.searchParams.get('ticket') ?? '';
+	const kind = requestUrl.searchParams.get('kind') === 'vnc' ? 'vnc' : 'rdp';
 	const state = {
 		guacd: null,
 		creds: null,
@@ -55,6 +57,10 @@ sockets.on('connection', (socket, request) => {
 			if (!state.guacd) {
 				return;
 			}
+			if (elements[0] === 'select' && state.creds?.protocol === 'vnc') {
+				state.guacd.write(encode(['select', 'vnc']));
+				return;
+			}
 			if (elements[0] === 'connect') {
 				if (!state.argNames) {
 					state.heldConnect = elements;
@@ -82,12 +88,13 @@ sockets.on('connection', (socket, request) => {
 		release();
 	});
 
-		void open(ticket, socket, state, bump, accept);
+		void open(ticket, socket, state, bump, accept, kind);
 });
 
-async function open(ticket, socket, state, bump, accept) {
+async function open(ticket, socket, state, bump, accept, kind) {
 	try {
-		const response = await fetch(`${api}/api/rdp/gateway/redeem`, {
+		const redeemPath = kind === 'vnc' ? '/api/ops/vnc/gateway/redeem' : '/api/rdp/gateway/redeem';
+		const response = await fetch(`${api}${redeemPath}`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', 'X-Gateway-Secret': secret },
 			body: JSON.stringify({ ticket }),
@@ -144,6 +151,14 @@ function connectInstruction(elements, argNames, creds) {
 function forced(name, creds) {
 	if (!creds) {
 		return null;
+	}
+	if (creds.protocol === 'vnc') {
+		const vnc = {
+			hostname: String(creds.resolved_ip ?? ''),
+			port: String(creds.port ?? ''),
+			password: String(creds.password ?? ''),
+		};
+		return Object.prototype.hasOwnProperty.call(vnc, name) ? vnc[name] : '';
 	}
 	const map = {
 		hostname: String(creds.resolved_ip ?? ''),

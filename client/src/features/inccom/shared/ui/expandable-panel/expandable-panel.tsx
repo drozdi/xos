@@ -10,7 +10,7 @@ import {
 import { useState } from 'react';
 import { TbArrowsMaximize, TbArrowsMinimize } from 'react-icons/tb';
 
-export function ExpandablePanel({
+function ExpandablePanel({
 	title,
 	loading = false,
 	children,

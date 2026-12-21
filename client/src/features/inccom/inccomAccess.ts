@@ -40,7 +40,7 @@ function useInccomAccess(check: () => boolean): boolean {
 }
 
 export const canReadInccom = () => canInccomScope('can_read');
-export const canWriteInccom = () => canInccomScope('can_write');
+const canWriteInccom = () => canInccomScope('can_write');
 
-export const useCanReadInccom = () => useInccomAccess(canReadInccom);
-export const useCanWriteInccom = () => useInccomAccess(canWriteInccom);
+const useCanReadInccom = () => useInccomAccess(canReadInccom);
+const useCanWriteInccom = () => useInccomAccess(canWriteInccom);

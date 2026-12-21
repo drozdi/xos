@@ -29,12 +29,11 @@ final class ListRequest
             $req['limit'] = (int) $payload['size'];
         }
 
-        $limit = (int) ($req['limit'] ?? 20);
-        if ($limit < 1) {
-            $limit = 20;
-        }
-        $req['limit'] = max(1, min(100, $limit));
-        $req['offset'] = max(1, (int) ($req['offset'] ?? 1));
+        $page = PageQuery::fromListPayload($req, 20, 200);
+        $req['limit'] = $page['limit'] > 0 ? $page['limit'] : 20;
+        $req['offset'] = $page['page'];
+        $req['page'] = $page['page'];
+        $req['size'] = $req['limit'];
 
         return $req;
     }

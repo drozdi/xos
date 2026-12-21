@@ -38,6 +38,7 @@ class PropertyEnumController extends AbstractController
             ],
             'filters' => [],
         ], $request->toArray());
+        $req = \App\Http\PageQuery::applyToList($req);
         $limit = (int) $req['limit'];
         $offset = (int) $req['offset'];
         $filters = is_array($req['filters'] ?? null) ? $req['filters'] : [];

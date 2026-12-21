@@ -52,7 +52,7 @@ function sortNodesImmutable<T>(
 		}));
 }
 
-export function sortBy<T = object>(
+function sortBy<T = object>(
 	nodes: TableNode<T>[],
 	key: keyof T,
 	descending = false,

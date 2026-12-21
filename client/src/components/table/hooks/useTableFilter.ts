@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 
-export interface UseTableFilterOptions<T> {
+interface UseTableFilterOptions<T> {
 	data: T[];
 	searchValue: string;
 	searchFields?: (keyof T)[];
 }
 
-export function useTableFilter<T extends Record<string, any>>({
+function useTableFilter<T extends Record<string, any>>({
 	data,
 	searchValue,
 	searchFields = [],

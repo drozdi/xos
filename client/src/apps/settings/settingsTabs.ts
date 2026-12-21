@@ -1,4 +1,4 @@
-export const SETTINGS_TABS = ['profile', 'date', 'shell', 'ou', 'widgets'] as const;
+const SETTINGS_TABS = ['profile', 'date', 'shell', 'ou', 'widgets'] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 

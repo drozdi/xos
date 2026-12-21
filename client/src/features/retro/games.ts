@@ -2,7 +2,7 @@ export type RetroGameId = 'doom' | 'doom2' | 'quake' | 'quake2';
 
 export type RetroEngine = 'dwasm' | 'qwasm' | 'qwasm2';
 
-export type RetroFileKind = 'wad' | 'pak';
+type RetroFileKind = 'wad' | 'pak';
 
 export interface RetroAcceptedFile {
 	kind: RetroFileKind;

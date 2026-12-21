@@ -2,12 +2,13 @@
 
 namespace App\Tests\Pkb;
 
+use App\Tests\TestSchema;
+
 use App\Tests\AuthWebTestCase;
 use Main\Entity\User;
 use Pkb\Entity\Vault;
 use Pkb\Service\PkbManager;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
@@ -79,9 +80,7 @@ class PkbManagerTest extends AuthWebTestCase
             $em->getClassMetadata(Vault::class),
             $em->getClassMetadata(\Pkb\Entity\VaultMember::class),
         ];
-        $schemaTool = new SchemaTool($em);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($em, $metadata);
 
         $user = $this->createTestUser($client, $login, 'password', ['ROLE_USER']);
         $this->ensureHomeDir($user);

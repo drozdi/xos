@@ -12,6 +12,9 @@ use Main\Entity\User;
 #[ORM\Entity(repositoryClass: CardRepository::class)]
 #[ORM\Table(name: 'board_card')]
 #[ORM\Index(name: 'IDX_BOARD_CARD_LIST_UPDATED', columns: ['list_id', 'updated_at'])]
+#[ORM\Index(name: 'IDX_board_card_list_pos', columns: ['list_id', 'position'])]
+#[ORM\Index(name: 'IDX_board_card_title', columns: ['title'])]
+#[ORM\Index(name: 'IDX_board_card_created_by', columns: ['created_by_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Card
 {

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-export const WINDOWED_ROWS_THRESHOLD = 50;
+const WINDOWED_ROWS_THRESHOLD = 50;
 const OVERSCAN_ROWS = 10;
 const DEFAULT_ROW_HEIGHT = 40;
 

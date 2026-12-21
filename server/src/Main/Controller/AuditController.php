@@ -48,8 +48,7 @@ class AuditController extends AbstractController
         if (!array_key_exists('limit', $req) && array_key_exists('size', $req)) {
             $req['limit'] = (int) $req['size'];
         }
-        $req['limit'] = (int) ($req['limit'] ?? 50);
-        $req['offset'] = max(1, (int) ($req['offset'] ?? 1));
+        $req = \App\Http\PageQuery::applyToList($req);
         if (!is_array($req['filters'])) {
             $req['filters'] = [];
         }
@@ -58,16 +57,12 @@ class AuditController extends AbstractController
         }
 
         $totalItems = $auditLogRepository->cnt($req['filters']);
-        $query = $auditLogRepository->getQueryBuilder(
-            $req['filters'],
-            $req['sortBy'],
-            $req['limit'],
-            $req['offset'],
-            'a',
-        )->getQuery();
+        $rows = $req['limit'] > 0
+            ? $auditLogRepository->findPage($req['filters'], $req['sortBy'], max(1, $req['offset']), $req['limit'], 'a')
+            : $auditLogRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset'], 'a')->getQuery()->execute();
 
         $items = [];
-        foreach ($query->execute() as $entry) {
+        foreach ($rows as $entry) {
             $items[] = [
                 'id' => $entry->getId(),
                 'created_at' => $entry->getCreatedAt('Y-m-d H:i:s'),

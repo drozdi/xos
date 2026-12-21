@@ -4,7 +4,6 @@ namespace App\Tests\Controller;
 
 use App\Tests\AuthWebTestCase;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Explorer\Entity\UserDisk;
 use Main\Entity\Claimant;
 use Main\Entity\User;

@@ -1,6 +1,6 @@
 import type { ExplorerEntry } from './explorerApi';
 
-export const EXPLORER_PARENT_ENTRY_ID = '__parent__';
+const EXPLORER_PARENT_ENTRY_ID = '__parent__';
 
 export function parseExplorerDisk(path: string): string {
 	const match = /^([a-z0-9_-]+):\/\//i.exec(path);

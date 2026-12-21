@@ -47,15 +47,15 @@ export interface IAccount {
 }
 
 /** Bank-like account types (cards / deposits), excluding cash/other. */
-export const BANK_ACCOUNT_TYPES = ['debit', 'credit', 'deposit', 'saving'] as const;
+const BANK_ACCOUNT_TYPES = ['debit', 'credit', 'deposit', 'saving'] as const;
 
-export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number];
+type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number];
 
-export function isBankAccountType(type: string): boolean {
+function isBankAccountType(type: string): boolean {
 	return (BANK_ACCOUNT_TYPES as readonly string[]).includes(type);
 }
 
 
 
-export interface IStoreAccount extends IStore<IAccount> {}
+interface IStoreAccount extends IStore<IAccount> {}
 

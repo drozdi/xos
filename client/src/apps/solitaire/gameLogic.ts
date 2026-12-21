@@ -194,7 +194,7 @@ export function tryAutoFoundation(state: SolitaireState, from: PileRef): Solitai
 	return null;
 }
 
-export function tryAutoTableau(state: SolitaireState, from: PileRef): SolitaireState | null {
+function tryAutoTableau(state: SolitaireState, from: PileRef): SolitaireState | null {
 	for (let col = 0; col < state.tableau.length; col += 1) {
 		if (from.type === 'tableau' && from.col === col) {
 			continue;

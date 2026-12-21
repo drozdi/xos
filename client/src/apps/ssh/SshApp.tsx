@@ -17,7 +17,9 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconPencil, IconPlayerPlay, IconPlus, IconTrash, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+import { useAppContext } from '@/core/context/AppContext';
 
 import { extractApiErrorMessage, notifyApiError } from '@/core/api/apiError';
 import {
@@ -145,6 +147,17 @@ export default function SshApp() {
 			notifyApiError(error, 'Не удалось удалить подключение');
 		},
 	});
+
+	const { props } = useAppContext();
+	useEffect(() => {
+		const connectionId = Number(props?.connectionId ?? 0);
+		const connection = connectionsQuery.data?.find((item) => item.id === connectionId);
+		if (connection) {
+			openSession(connection);
+		}
+		// Open the requested connection once the list arrives.
+		 
+	}, [connectionsQuery.data, props?.connectionId]);
 
 	const openSession = (connection: SshConnection) => {
 		const tabId = crypto.randomUUID();

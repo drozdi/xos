@@ -11,7 +11,7 @@ import {
 	type FnsReceiptPreviewPayload,
 } from './fns';
 
-export const fnsCredentialsQueryKey = ['inccom', 'fns', 'credentials'] as const;
+const fnsCredentialsQueryKey = ['inccom', 'fns', 'credentials'] as const;
 
 export function useFnsCredentialsQuery() {
 	return useQuery({
@@ -72,7 +72,7 @@ export function useFnsReceiptFetch() {
 	});
 }
 
-export function useFnsReceiptApplyItems() {
+function useFnsReceiptApplyItems() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (transactionId: number) => applyReceiptItems(transactionId),

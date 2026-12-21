@@ -1,6 +1,6 @@
 export type TransactionType = 'income' | 'expense';
 
-export type TransferCounterpartyDirection = 'to' | 'from';
+type TransferCounterpartyDirection = 'to' | 'from';
 
 export interface ITransferCounterparty {
 	accountId: number;

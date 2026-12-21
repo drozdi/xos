@@ -2,7 +2,6 @@
 
 namespace Calendar\Service;
 
-use AbstractManager;
 use Calendar\Entity\Calendar;
 use Calendar\Entity\CalendarEvent;
 use Calendar\Entity\CalendarGroupShare;
@@ -18,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-class CalendarManager extends AbstractManager
+class CalendarManager extends \AbstractManager
 {
     private const DEFAULT_TITLE = 'Личный';
     private const DEFAULT_COLOR = '#1975d2';
@@ -507,6 +506,9 @@ class CalendarManager extends AbstractManager
             'end_at' => $event->getEndAt('Y-m-d\TH:i:s'),
             'all_day' => $event->isAllDay(),
             'color' => $calendar?->getColor(),
+            'rrule' => $event->getRrule(),
+            'recurrence_until' => $event->getRecurrenceUntil('Y-m-d\TH:i:s'),
+            'exdates' => $event->getExdates(),
         ];
     }
 
@@ -548,6 +550,23 @@ class CalendarManager extends AbstractManager
         }
         if ($endAt < $startAt) {
             throw new BadRequestHttpException('end_at не может быть раньше start_at');
+        }
+
+        if (array_key_exists('rrule', $data)) {
+            $rrule = trim((string) ($data['rrule'] ?? ''));
+            $event->setRrule('' === $rrule ? null : $rrule);
+        }
+        if (array_key_exists('recurrence_until', $data)) {
+            $until = $data['recurrence_until'];
+            $event->setRecurrenceUntil(null === $until || '' === $until ? null : $this->parseDateTime($until, 'recurrence_until'));
+        }
+        if (array_key_exists('exdates', $data)) {
+            $exdates = $data['exdates'];
+            if (null === $exdates) {
+                $event->setExdates(null);
+            } elseif (is_array($exdates)) {
+                $event->setExdates(array_values(array_filter($exdates, 'is_string')));
+            }
         }
     }
 

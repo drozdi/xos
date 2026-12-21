@@ -1,7 +1,9 @@
 import { ActionIcon, Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { IconPencil, IconPlus, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
+
+import { useAppContext } from '@/core/context/AppContext';
 
 import { extractApiErrorMessage } from '@/core/api/apiError';
 import { opsApi, type OpsKind, type OpsLink, type OpsWrite } from '@/core/api/endpoints/opsApi';
@@ -21,7 +23,14 @@ type Props = {
 export function OpsScreen({ title, hint, kind, editor, workspace, subtitle }: Props) {
 	useWindowTitle(title);
 	const queryClient = useQueryClient();
+	const { props } = useAppContext();
 	const [selectedId, setSelectedId] = useState<number | null>(null);
+	useEffect(() => {
+		const linkId = Number(props?.linkId ?? 0);
+		if (linkId > 0) {
+			setSelectedId(linkId);
+		}
+	}, [props?.linkId]);
 	const [creating, setCreating] = useState(false);
 	const [editing, setEditing] = useState<OpsLink | null>(null);
 

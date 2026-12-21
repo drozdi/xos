@@ -32,4 +32,4 @@ export const HKEY_CONFIG_DEFAULTS = {
 	},
 } as const;
 
-export type HkeyConfigDefaults = typeof HKEY_CONFIG_DEFAULTS;
+type HkeyConfigDefaults = typeof HKEY_CONFIG_DEFAULTS;

@@ -20,7 +20,7 @@ export const PROTECTED_APP_MODULES = [
 	'samba',
 ] as const;
 
-export type ProtectedAppModule = (typeof PROTECTED_APP_MODULES)[number];
+type ProtectedAppModule = (typeof PROTECTED_APP_MODULES)[number];
 
 export function isProtectedAppModule(module: string): boolean {
 	return (PROTECTED_APP_MODULES as readonly string[]).includes(module.toLowerCase());

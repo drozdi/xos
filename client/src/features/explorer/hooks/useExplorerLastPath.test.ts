@@ -19,6 +19,7 @@ const scheduleDesktopState = vi.fn();
 vi.mock('@/core/settings/desktopStatePersister', () => ({
 	getDesktopStatePersister: () => ({
 		schedule: () => scheduleDesktopState(),
+		markExplorer: () => undefined,
 	}),
 }));
 

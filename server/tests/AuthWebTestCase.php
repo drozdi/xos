@@ -6,7 +6,6 @@ use App\Entity\RefreshToken;
 use App\Entity\UserAppData;
 use App\Entity\UserSetting;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Tools\SchemaTool;
 use Main\Entity\AuditLog;
 use Main\Entity\Claimant;
 use Main\Entity\Group as MainGroup;
@@ -56,9 +55,7 @@ abstract class AuthWebTestCase extends WebTestCase
      */
     protected function resetMetadataSchema(EntityManagerInterface $entityManager, array $metadata): void
     {
-        $schemaTool = new SchemaTool($entityManager);
-        $schemaTool->dropSchema($metadata);
-        $schemaTool->createSchema($metadata);
+        TestSchema::reset($entityManager, $metadata);
     }
 
     protected function createTestUser(

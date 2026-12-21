@@ -1,7 +1,7 @@
 import { ENGINE_BASE, ENGINE_SCRIPT, type RetroGame } from './games';
 import { isGameReady, type RetroFile } from './validate';
 
-export interface LaunchFile {
+interface LaunchFile {
 	path: string;
 	name: string;
 }
@@ -14,7 +14,7 @@ export interface LaunchPlan {
 	files: LaunchFile[];
 }
 
-export function pickIwad(game: RetroGame, names: Iterable<string>): string | null {
+function pickIwad(game: RetroGame, names: Iterable<string>): string | null {
 	const have = new Set(names);
 	for (const group of game.requires) {
 		const found = group.anyOf.find((name) => have.has(name));

@@ -1,5 +1,5 @@
 /** Мапперы, которые умеет jsnes. */
-export const SUPPORTED_MAPPERS = new Set([
+const SUPPORTED_MAPPERS = new Set([
 	0, 1, 2, 3, 4, 5, 7, 9, 11, 34, 38, 66, 71, 79, 94, 118, 119, 140, 180, 240, 241,
 ]);
 

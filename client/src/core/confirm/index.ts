@@ -1,3 +1,3 @@
-export { alertAction, type AlertActionOptions } from './alertAction';
-export { confirmAction, type ConfirmActionOptions } from './confirmAction';
-export { promptAction, type PromptActionOptions } from './promptAction';
+
+export { confirmAction } from './confirmAction';
+export { promptAction } from './promptAction';

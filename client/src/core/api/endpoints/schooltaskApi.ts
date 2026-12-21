@@ -62,7 +62,7 @@ const subjectOptionSchema = optionSchema.extend({
 		.default([]),
 });
 
-export const subjectListItemSchema = z.object({
+const subjectListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	sort: z.number().nullable().optional(),
@@ -73,7 +73,7 @@ const subjectUserSchema = z.object({
 	name: z.string().optional(),
 });
 
-export const subjectDetailSchema = z
+const subjectDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -93,7 +93,7 @@ export const subjectDetailSchema = z
 	})
 	.passthrough();
 
-export const classListItemSchema = z.object({
+const classListItemSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	tutor: z.string().nullable().optional().transform((v) => v ?? ''),
@@ -123,7 +123,7 @@ const classSubSchema = z.object({
 	users: z.array(classUserSchema).optional(),
 });
 
-export const classDetailSchema = z
+const classDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -136,7 +136,7 @@ export const classDetailSchema = z
 	})
 	.passthrough();
 
-export const parallelDetailSchema = z
+const parallelDetailSchema = z
 	.object({
 		id: z.number(),
 		name: z.string().nullable().optional(),
@@ -146,25 +146,25 @@ export const parallelDetailSchema = z
 	})
 	.passthrough();
 
-export const lessonTemplateSchema = z.object({
+const lessonTemplateSchema = z.object({
 	lesson_number: z.number(),
 	start: z.string(),
 	end: z.string(),
 });
 
-export const calendarClassSchema = z.object({
+const calendarClassSchema = z.object({
 	id: z.number(),
 	name: z.string(),
 	teacher: z.string().nullable().optional(),
 	can_edit: z.boolean().optional(),
 });
 
-export const calendarClassInfoSchema = z.object({
+const calendarClassInfoSchema = z.object({
 	name: z.string(),
 	teacher: z.string().nullable().optional(),
 });
 
-export const calendarEventSchema = z.object({
+const calendarEventSchema = z.object({
 	id: z.number(),
 	name: z.string().nullable().optional().transform((v) => v ?? ''),
 	start: z.string(),
@@ -181,12 +181,12 @@ export const calendarEventSchema = z.object({
 		}),
 });
 
-export const calendarRangeSchema = z.object({
+const calendarRangeSchema = z.object({
 	start: z.string(),
 	end: z.string(),
 });
 
-export const studentEventDetailSchema = z.object({
+const studentEventDetailSchema = z.object({
 	subject: z.string().nullable().optional(),
 	start: z.string().nullable().optional(),
 	end: z.string().nullable().optional(),
@@ -208,7 +208,7 @@ export const studentEventDetailSchema = z.object({
 		.optional(),
 });
 
-export const editorEventDetailSchema = z.object({
+const editorEventDetailSchema = z.object({
 	user_id: z.number().nullable().optional(),
 	class_id: z.number().nullable().optional(),
 	group_id: z.number().nullable().optional(),
@@ -219,7 +219,7 @@ export const editorEventDetailSchema = z.object({
 	repeat_until: z.string().nullable().optional(),
 });
 
-export const teacherEventDetailSchema = z.object({
+const teacherEventDetailSchema = z.object({
 	theme: z.string().nullable().optional(),
 	ht: z.string().nullable().optional(),
 	pt: z.string().nullable().optional(),
@@ -236,21 +236,21 @@ export const teacherEventDetailSchema = z.object({
 		.optional(),
 });
 
-export const teacherFileSchema = z.object({
+const teacherFileSchema = z.object({
 	id: z.coerce.number(),
 	name: z.string(),
 	src: z.string().optional(),
 });
 
 export type ParallelDetail = z.infer<typeof parallelDetailSchema>;
-export type LessonTemplate = z.infer<typeof lessonTemplateSchema>;
+type LessonTemplate = z.infer<typeof lessonTemplateSchema>;
 export type SubjectDetail = z.infer<typeof subjectDetailSchema>;
 export type ClassDetail = z.infer<typeof classDetailSchema>;
 export type CalendarEvent = z.infer<typeof calendarEventSchema>;
 export type CalendarRange = z.infer<typeof calendarRangeSchema>;
-export type StudentEventDetail = z.infer<typeof studentEventDetailSchema>;
+type StudentEventDetail = z.infer<typeof studentEventDetailSchema>;
 export type EditorEventDetail = z.infer<typeof editorEventDetailSchema>;
-export type TeacherEventDetail = z.infer<typeof teacherEventDetailSchema>;
+type TeacherEventDetail = z.infer<typeof teacherEventDetailSchema>;
 export type ClassSubGroup = z.infer<typeof classSubSchema>;
 
 export interface EditorEventPayload {
@@ -359,7 +359,7 @@ export const schooltaskParallelApi = {
 	graduate: (id: number) => postJson(`${BASE}/parallels/${id}/graduate`, {}, parallelDetailSchema),
 };
 
-export const schooltaskMemberApi = {
+const schooltaskMemberApi = {
 	sync: async (groupId: number, users: Array<{ id?: number; user_id: number }>) => {
 		const { data } = await apiClient.post<unknown>(`${BASE}/members/sync`, {
 			group_id: groupId,
@@ -534,7 +534,7 @@ export const schooltaskClassShareApi = {
 	},
 };
 
-export const schooltaskEndpoints = {
+const schooltaskEndpoints = {
 	base: BASE,
 } as const;
 

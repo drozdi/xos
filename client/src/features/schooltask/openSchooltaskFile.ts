@@ -27,7 +27,7 @@ export async function openSchooltaskFile(id: number, fileName: string): Promise<
 	}
 }
 
-export async function downloadSchooltaskFile(id: number, fileName: string): Promise<void> {
+async function downloadSchooltaskFile(id: number, fileName: string): Promise<void> {
 	try {
 		const blob = await schooltaskApi.downloadFile(id, 'attachment');
 		triggerBlobDownload(blob, fileName);

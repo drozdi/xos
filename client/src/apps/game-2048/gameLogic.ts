@@ -8,7 +8,7 @@ export function emptyBoard(): Board {
 	return Array.from({ length: SIZE }, () => Array.from({ length: SIZE }, () => 0));
 }
 
-export function cloneBoard(board: Board): Board {
+function cloneBoard(board: Board): Board {
 	return board.map((row) => [...row]);
 }
 

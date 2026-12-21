@@ -17,7 +17,7 @@ import {
 import { canUseBoard } from '@/features/board/boardAccess';
 
 import { canUseCalendar } from '../calendarAccess';
-import { mapBoardCardDue, mapOwnEvent, mapSchooltaskEvent, mapTodoDue } from '../mappers';
+import { expandRecurringEvent, mapBoardCardDue, mapSchooltaskEvent, mapTodoDue } from '../mappers';
 import type { CalendarEventViewModel, CalendarViewMode } from '../types';
 import {
 	OVERLAY_BOARD_ID,
@@ -186,7 +186,7 @@ export function CalendarShell({ initialDate }: { initialDate?: string }) {
 				continue;
 			}
 			result.push(
-				mapOwnEvent(event, {
+				...expandRecurringEvent(event, new Date(range?.start ?? event.start_at), new Date(range?.end ?? event.end_at), {
 					editable: cal?.can_write ?? false,
 				}),
 			);

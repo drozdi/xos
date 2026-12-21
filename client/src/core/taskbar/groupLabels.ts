@@ -1,4 +1,4 @@
-export const TASKBAR_GROUP_LABELS: Record<string, string> = {
+const TASKBAR_GROUP_LABELS: Record<string, string> = {
 	system: 'Система',
 	tools: 'Стандартные',
 	manage: 'Управление',

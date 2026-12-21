@@ -11,6 +11,8 @@ use Rdp\Repository\RdpNetworkRepository;
 
 #[ORM\Entity(repositoryClass: RdpNetworkRepository::class)]
 #[ORM\Table(name: 'rdp_network')]
+#[ORM\Index(name: 'IDX_rdp_network_node', columns: ['node_id'])]
+#[ORM\Index(name: 'IDX_rdp_network_author', columns: ['created_by'])]
 #[ORM\HasLifecycleCallbacks]
 class RdpNetwork
 {

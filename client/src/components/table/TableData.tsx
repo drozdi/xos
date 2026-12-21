@@ -1,5 +1,5 @@
 import { Box, Card, Group, SimpleGrid, Stack, Text } from '@mantine/core';
-import { useMounted } from '@mantine/hooks';
+import { useElementSize, useMounted } from '@mantine/hooks';
 import { Children, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loading } from '../loading';
 import { TableColumnMetaProvider } from './context/TableColumnMetaContext';
@@ -22,6 +22,7 @@ import type {
 	TableStorage,
 } from './type';
 import { Table, TableBodyCellSlot, TableEmpty, TableHeaderCellSlot, TablePagination } from "./ui";
+import { VirtualTableBody } from './VirtualTableBody';
 import { TableBulkActionsPanel, TableRowActionsPanel } from './ui/row-actions/panel';
 import { TableError } from './ui/TableError';
 import { calculateColspan, calculateIsColumns, convertNodes, getColumnFields, groupByFirstKey, limitBy, purgeRemovedColumnStorage, resolveColumnFlag, sortByRules } from './utils';
@@ -71,6 +72,8 @@ export function TableData<T = object>({
 	error: initialError,
 	withHeader = true,
 	withPagination = true,
+	virtualized = false,
+	rowHeight = 40,
 	groupAt = 'start',
 	groupKeys: initialGroupKeys,
 	sortKey,
@@ -887,6 +890,9 @@ export function TableData<T = object>({
 		],
 	);
 
+	const { ref: listAreaRef, height: listAreaHeight } = useElementSize<HTMLDivElement>();
+	const useVirtual = Boolean(virtualized && !initialGroupKeys?.length && nodes.length > 50);
+
 	const tableContextValue = useMemo(
 		() => ({
 			selectable: initialSelectable,
@@ -911,6 +917,7 @@ export function TableData<T = object>({
 									<TableRowActionsProvider value={rowActionsContextValue}>
 										<TableDataProvider value={tableContextValue}>
 											<Box
+												ref={listAreaRef}
 												style={{
 													flex: 1,
 													minHeight: 0,
@@ -922,12 +929,21 @@ export function TableData<T = object>({
 												<Loading
 													active={loading}
 													keepMounted
-													style={{ flex: 1, minHeight: 0, overflow: 'auto' }}
+													style={{ flex: 1, minHeight: 0, overflow: useVirtual ? 'hidden' : 'auto' }}
 												>
 													{error && <TableError>{error}</TableError>}
 													{!error &&
 														(nodes.length
-															? render(nodes, columns, visibleColumns)
+															? useVirtual
+																? (
+																	<VirtualTableBody
+																		nodes={nodes}
+																		columns={visibleColumns}
+																		rowHeight={rowHeight}
+																		height={listAreaHeight}
+																	/>
+																)
+																: render(nodes, columns, visibleColumns)
 															: <TableEmpty text={noDataText} />)}
 												</Loading>
 												{withPagination && (

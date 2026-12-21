@@ -2,7 +2,6 @@
 
 namespace IBlock\Service;
 
-use AbstractRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -17,20 +16,16 @@ abstract class AbstractIBlockManager
     ) {
     }
 
-    abstract protected function getRepository(): AbstractRepository;
+    abstract protected function getRepository(): \AbstractRepository;
 
     abstract protected function getListAlias(): string;
 
-    /** @param object $entity */
     abstract protected function serializeListItem(object $entity): array;
 
-    /** @param object $entity */
     abstract protected function serializeDetail(object $entity): array;
 
-    /** @return object */
     abstract protected function createEntity(array $fields): object;
 
-    /** @param object $entity */
     abstract protected function applyFields(object $entity, array $fields): void;
 
     public function getById(int $id): ?array
@@ -51,7 +46,7 @@ abstract class AbstractIBlockManager
      */
     public function getList(array $order, array $filter, ?int $limit = null, ?int $offset = null): array
     {
-        $entities = $this->getRepository()->findFilter(
+        $entities = $this->getRepository()->fetchList(
             $filter,
             $this->normalizeOrder($order),
             null === $limit ? 0 : $limit,

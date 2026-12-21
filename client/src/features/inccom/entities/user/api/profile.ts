@@ -1,6 +1,6 @@
 ﻿import { api } from '@inccom/shared/api';
 
-export async function requestUserProfileGet(): Promise<
+async function requestUserProfileGet(): Promise<
 	IResponse<{
 		user: IUser;
 	}>

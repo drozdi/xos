@@ -18,7 +18,7 @@ const PATHS = {
 	user: '/api/user',
 } as const;
 
-export const authEndpoints = PATHS;
+const authEndpoints = PATHS;
 
 export const loginRequestSchema = z.object({
 	username: z.string().min(1, 'Введите логин'),
@@ -51,7 +51,7 @@ export const logoutResponseSchema = z.object({
 	status: z.string(),
 });
 
-export type LoginRequestInput = z.infer<typeof loginRequestSchema>;
+type LoginRequestInput = z.infer<typeof loginRequestSchema>;
 export type UserSummaryDto = z.infer<typeof userSummarySchema>;
 
 export async function login(credentials: LoginRequest): Promise<LoginResponse> {
@@ -61,7 +61,7 @@ export async function login(credentials: LoginRequest): Promise<LoginResponse> {
 	return loginResponseSchema.parse(data);
 }
 
-export async function refreshToken(): Promise<RefreshResponse> {
+async function refreshToken(): Promise<RefreshResponse> {
 	const { data } = await apiClient.post<unknown>(PATHS.refresh, {}, { withCredentials: true });
 	return refreshResponseSchema.parse(data);
 }

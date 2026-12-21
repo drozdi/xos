@@ -8,8 +8,6 @@ import {
 import type { TableHeaderCellWrapProps } from '../type';
 import { useColumnDrag } from './use-column-drag';
 
-export { useColumnDrag } from './use-column-drag';
-
 export function TableHeaderCellWrap<T = object>({
 	column,
 	maxCol,

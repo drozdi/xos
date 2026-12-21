@@ -7,10 +7,12 @@ vi.mock('@mantine/notifications', () => ({
 }));
 
 const saveDesktopState = vi.fn();
+const patchDesktopState = vi.fn();
 
 vi.mock('@/core/api/endpoints/desktopState', () => ({
 	desktopStateApi: {
 		save: (...args: unknown[]) => saveDesktopState(...args),
+		patch: (...args: unknown[]) => patchDesktopState(...args),
 	},
 }));
 
@@ -74,6 +76,8 @@ describe('DesktopStatePersister', () => {
 		vi.useFakeTimers();
 		saveDesktopState.mockReset();
 		saveDesktopState.mockImplementation(async (snapshot) => snapshot);
+		patchDesktopState.mockReset();
+		patchDesktopState.mockResolvedValue({ settings: [], explorerLastPath: null });
 		vi.stubEnv('VITE_USE_API_SETTINGS', 'true');
 		vi.stubGlobal('localStorage', createStorage());
 		installDomStubs();
@@ -112,39 +116,33 @@ describe('DesktopStatePersister', () => {
 		localStorage.setItem('xos.explorer.lastPath', JSON.stringify({ path: 'home://Docs/' }));
 		getDesktopStatePersister().schedule();
 
-		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(patchDesktopState).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(DESKTOP_STATE_SAVE_DEBOUNCE_MS);
 
-		expect(saveDesktopState).toHaveBeenCalledTimes(1);
-		const snapshot = saveDesktopState.mock.calls[0]![0] as {
-			settings: Array<{ category: string; key: string; value: unknown }>;
-			explorerLastPath: { path: string } | null;
+		expect(patchDesktopState).toHaveBeenCalledTimes(1);
+		expect(saveDesktopState).not.toHaveBeenCalled();
+		const delta = patchDesktopState.mock.calls[0]![0] as {
+			set: Record<string, Record<string, unknown>>;
 		};
-		expect(snapshot.explorerLastPath).toEqual({ path: 'home://Docs/' });
-		expect(snapshot.settings).toEqual(
-			expect.arrayContaining([
-				{ category: 'USER', key: 'theme', value: 'dark' },
-				{ category: 'USER', key: 'date.locale', value: 'ru' },
-				{ category: 'WIN', key: 'explorer/explorer__default', value: { x: 2 } },
-			]),
+		expect(delta.set.USER).toEqual(
+			expect.objectContaining({ theme: 'dark', 'date.locale': 'ru' }),
 		);
+		expect(delta.set.WIN).toEqual({ 'explorer/explorer__default': { x: 2 } });
 	});
 
 	it('saves launchHistory on explicit flush without waiting for debounce', async () => {
 		const history = [{ appId: 'notes', instanceKey: 'default', launchedAt: 1 }];
 		await settingManager.set('APP', 'launchHistory', history);
 
-		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(patchDesktopState).not.toHaveBeenCalled();
 
 		await getDesktopStatePersister().flush();
 
-		expect(saveDesktopState).toHaveBeenCalledTimes(1);
-		const snapshot = saveDesktopState.mock.calls[0]![0] as {
-			settings: Array<{ category: string; key: string; value: unknown }>;
+		expect(patchDesktopState).toHaveBeenCalledTimes(1);
+		const delta = patchDesktopState.mock.calls[0]![0] as {
+			set: Record<string, Record<string, unknown>>;
 		};
-		expect(snapshot.settings).toEqual(
-			expect.arrayContaining([{ category: 'APP', key: 'launchHistory', value: history }]),
-		);
+		expect(delta.set.APP).toEqual({ launchHistory: history });
 	});
 
 	it('pagehide sends keepalive save instead of waiting for the debounce timer', async () => {
@@ -153,10 +151,11 @@ describe('DesktopStatePersister', () => {
 
 		const history = [{ appId: 'notes', instanceKey: 'default', launchedAt: 2 }];
 		await settingManager.set('APP', 'launchHistory', history);
-		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(patchDesktopState).not.toHaveBeenCalled();
 
 		window.dispatchEvent(new Event('pagehide'));
 
+		expect(patchDesktopState).not.toHaveBeenCalled();
 		expect(saveDesktopState).not.toHaveBeenCalled();
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -171,7 +170,7 @@ describe('DesktopStatePersister', () => {
 		);
 
 		await vi.advanceTimersByTimeAsync(DESKTOP_STATE_SAVE_DEBOUNCE_MS);
-		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(patchDesktopState).not.toHaveBeenCalled();
 	});
 
 	it('flushes pending save immediately', async () => {
@@ -179,15 +178,15 @@ describe('DesktopStatePersister', () => {
 		await settingManager.set('USER', 'date.locale', 'en');
 		await getDesktopStatePersister().flush();
 
-		expect(saveDesktopState).toHaveBeenCalledTimes(1);
-		const snapshot = saveDesktopState.mock.calls[0]![0] as {
-			settings: Array<{ category: string; key: string; value: unknown }>;
+		expect(patchDesktopState).toHaveBeenCalledTimes(1);
+		const delta = patchDesktopState.mock.calls[0]![0] as {
+			set: Record<string, Record<string, unknown>>;
 		};
-		expect(snapshot.settings).toEqual(
-			expect.arrayContaining([
-				{ category: 'USER', key: 'startMenu.pinnedApps', value: ['explorer'] },
-				{ category: 'USER', key: 'date.locale', value: 'en' },
-			]),
+		expect(delta.set.USER).toEqual(
+			expect.objectContaining({
+				'startMenu.pinnedApps': ['explorer'],
+				'date.locale': 'en',
+			}),
 		);
 	});
 
@@ -207,5 +206,6 @@ describe('DesktopStatePersister', () => {
 		await vi.advanceTimersByTimeAsync(DESKTOP_STATE_SAVE_DEBOUNCE_MS);
 
 		expect(saveDesktopState).not.toHaveBeenCalled();
+		expect(patchDesktopState).not.toHaveBeenCalled();
 	});
 });

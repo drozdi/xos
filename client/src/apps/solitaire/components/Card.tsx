@@ -130,4 +130,4 @@ export function EmptySlot({
 	);
 }
 
-export { CARD_H, CARD_W };
+export { CARD_W };

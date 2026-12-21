@@ -15,7 +15,7 @@ export interface ValidateIncomingResult {
 	errors: string[];
 }
 
-export function basename(name: string): string {
+function basename(name: string): string {
 	const slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
 	return name.slice(slash + 1).toLowerCase();
 }
@@ -34,7 +34,7 @@ export function fileKind(data: Uint8Array): 'wad' | 'pak' | null {
 	return null;
 }
 
-export function displayFileName(name: string): string {
+function displayFileName(name: string): string {
 	return name.toUpperCase();
 }
 

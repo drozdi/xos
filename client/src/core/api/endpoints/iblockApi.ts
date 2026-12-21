@@ -62,7 +62,7 @@ const iblockImageFieldsSchema = {
 	detail_image_id: nullableNumber.optional().default(null),
 };
 
-export const iblockTypeListItemSchema = z.object({
+const iblockTypeListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -70,7 +70,7 @@ export const iblockTypeListItemSchema = z.object({
 	active: nullableBool,
 });
 
-export const iblockTypeDetailSchema = z.object({
+const iblockTypeDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -84,7 +84,7 @@ export const iblockTypeDetailSchema = z.object({
 	x_timestamp: nullableString,
 });
 
-export const iblockBlockListItemSchema = z.object({
+const iblockBlockListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -94,7 +94,7 @@ export const iblockBlockListItemSchema = z.object({
 	...iblockImageFieldsSchema,
 });
 
-export const iblockBlockDetailSchema = z.object({
+const iblockBlockDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -112,7 +112,7 @@ export const iblockBlockDetailSchema = z.object({
 	...iblockImageFieldsSchema,
 });
 
-export const iblockSectionListItemSchema = z.object({
+const iblockSectionListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -122,7 +122,7 @@ export const iblockSectionListItemSchema = z.object({
 	...iblockImageFieldsSchema,
 });
 
-export const iblockSectionDetailSchema = z.object({
+const iblockSectionDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -150,7 +150,7 @@ const iblockElementShareSchema = z.object({
 	permission: z.string().optional().default('read'),
 });
 
-export const iblockElementListItemSchema = z.object({
+const iblockElementListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -201,7 +201,7 @@ const propertyValueSchema = z.union([
 	z.array(z.union([propertyValueItemSchema, prototypeTupleSchema])),
 ]);
 
-export const iblockElementDetailSchema = z.object({
+const iblockElementDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -227,7 +227,7 @@ export const iblockElementDetailSchema = z.object({
 	...iblockImageFieldsSchema,
 });
 
-export const iblockPropertyChildSchema = z.object({
+const iblockPropertyChildSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -242,7 +242,7 @@ export const iblockPropertyChildSchema = z.object({
 	parent_id: nullableNumber,
 });
 
-export const iblockPropertyListItemSchema = z.object({
+const iblockPropertyListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -254,7 +254,7 @@ export const iblockPropertyListItemSchema = z.object({
 	link_iblock_id: nullableNumber,
 });
 
-export const iblockPropertyDetailSchema = z.object({
+const iblockPropertyDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -279,7 +279,7 @@ export const iblockPropertyDetailSchema = z.object({
 	date_created: nullableString,
 });
 
-export const iblockPropertyEnumListItemSchema = z.object({
+const iblockPropertyEnumListItemSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -288,7 +288,7 @@ export const iblockPropertyEnumListItemSchema = z.object({
 	property_id: nullableNumber,
 });
 
-export const iblockPropertyEnumDetailSchema = z.object({
+const iblockPropertyEnumDetailSchema = z.object({
 	id: z.number(),
 	code: nullableString,
 	name: nullableString,
@@ -298,7 +298,7 @@ export const iblockPropertyEnumDetailSchema = z.object({
 	x_timestamp: nullableString,
 });
 
-export const iblockSectionPropertyListItemSchema = z.object({
+const iblockSectionPropertyListItemSchema = z.object({
 	id: z.number(),
 	section_id: nullableNumber,
 	property_id: nullableNumber,
@@ -310,7 +310,7 @@ export const iblockSectionPropertyListItemSchema = z.object({
 	active: nullableBool,
 });
 
-export const iblockSectionPropertyDetailSchema = z.object({
+const iblockSectionPropertyDetailSchema = z.object({
 	id: z.number(),
 	section_id: nullableNumber,
 	property_id: nullableNumber,
@@ -325,18 +325,18 @@ export const iblockSectionPropertyDetailSchema = z.object({
 	field_type: nullableString,
 });
 
-export type IblockTypeListItem = z.infer<typeof iblockTypeListItemSchema>;
+type IblockTypeListItem = z.infer<typeof iblockTypeListItemSchema>;
 export type IblockTypeDetail = z.infer<typeof iblockTypeDetailSchema>;
-export type IblockBlockListItem = z.infer<typeof iblockBlockListItemSchema>;
+type IblockBlockListItem = z.infer<typeof iblockBlockListItemSchema>;
 export type IblockBlockDetail = z.infer<typeof iblockBlockDetailSchema>;
 export type IblockSectionListItem = z.infer<typeof iblockSectionListItemSchema>;
 export type IblockSectionDetail = z.infer<typeof iblockSectionDetailSchema>;
 export type IblockElementListItem = z.infer<typeof iblockElementListItemSchema>;
 export type IblockElementDetail = z.infer<typeof iblockElementDetailSchema>;
-export type IblockPropertyListItem = z.infer<typeof iblockPropertyListItemSchema>;
+type IblockPropertyListItem = z.infer<typeof iblockPropertyListItemSchema>;
 export type IblockPropertyDetail = z.infer<typeof iblockPropertyDetailSchema>;
 export type IblockPropertyEnumListItem = z.infer<typeof iblockPropertyEnumListItemSchema>;
-export type IblockPropertyEnumDetail = z.infer<typeof iblockPropertyEnumDetailSchema>;
+type IblockPropertyEnumDetail = z.infer<typeof iblockPropertyEnumDetailSchema>;
 export type IblockSectionPropertyListItem = z.infer<typeof iblockSectionPropertyListItemSchema>;
 export type IblockSectionPropertyDetail = z.infer<typeof iblockSectionPropertyDetailSchema>;
 
@@ -425,7 +425,7 @@ export async function uploadIblockFile(file: File): Promise<{ id: number; name: 
 	return parsed[0];
 }
 
-export const iblockEndpoints = {
+const iblockEndpoints = {
 	type: iblockTypeApi,
 	block: iblockBlockApi,
 	section: iblockSectionApi,

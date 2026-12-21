@@ -1,5 +1,5 @@
 /** Make image URL safe for markdown `![alt](url)` (spaces etc.). */
-export function markdownSafeSrc(src: string): string {
+function markdownSafeSrc(src: string): string {
 	try {
 		return encodeURI(decodeURI(src));
 	} catch {

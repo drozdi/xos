@@ -10,7 +10,7 @@ const userRefSchema = z.object({
 	alias: z.string().nullable().optional(),
 });
 
-export const inboxMessageSummarySchema = z.object({
+const inboxMessageSummarySchema = z.object({
 	id: z.number(),
 	subject: z.string(),
 	from: userRefSchema,

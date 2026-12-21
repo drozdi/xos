@@ -232,14 +232,12 @@ class SubDeviceController extends AbstractController
                 'order' => 'ASC',
             ]];
         }
-        $req['limit'] = (int) $req['limit'];
-        $req['offset'] = (int) $req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         $totalItems = $DeviceRepository->cnt($req['filters']);
-        $query = $DeviceRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $DeviceRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->execute() as $t) {
+        foreach ($rows as $t) {
             $items[] = [
                 'value' => $t->getId(),
                 'title' => $t->getName(),
@@ -286,14 +284,12 @@ class SubDeviceController extends AbstractController
             ['type' => ['property!' => null]],
             (array) ($req['filters'] ?? []),
         );
-        $req['limit'] = (int) $req['limit'];
-        $req['offset'] = (int) $req['offset'];
+        $req = \App\Http\PageQuery::applyToList($req);
         $totalItems = $DeviceRepository->cnt($req['filters']);
-        $query = $DeviceRepository->getQueryBuilder($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
-        $query = $query->getQuery();
+        $rows = $DeviceRepository->fetchList($req['filters'], $req['sortBy'], $req['limit'], $req['offset']);
         $items = [];
 
-        foreach ($query->execute() as $device) {
+        foreach ($rows as $device) {
             $loc = 'Пока не привязан';
             if ($device->getParent()) {
                 $loc = $device->getParent()->getCode();
