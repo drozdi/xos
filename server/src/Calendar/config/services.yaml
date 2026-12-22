@@ -16,6 +16,9 @@ services:
     Calendar\Repository\:
         resource: '../Repository/'
 
+    Calendar\Command\:
+        resource: '../Command/'
+
     Calendar\Service\CalendarManager:
         lazy: true
         calls:

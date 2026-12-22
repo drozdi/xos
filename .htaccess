@@ -58,11 +58,11 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
-# SPA (не подменять /api и /uploads)
-RewriteCond %{REQUEST_URI} !^/(api|uploads)(/|$)
-RewriteCond %{DOCUMENT_ROOT}/index.html -f
-RewriteRule ^ index.html [L]
-
-RewriteCond %{REQUEST_URI} !^/(api|uploads)(/|$)
+# SPA (сначала client/dist — OSPanel; на prod после FTP в корень сработает index.html ниже)
+RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro)(/|$)
 RewriteCond %{DOCUMENT_ROOT}/client/dist/index.html -f
 RewriteRule ^ client/dist/index.html [L]
+
+RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro)(/|$)
+RewriteCond %{DOCUMENT_ROOT}/index.html -f
+RewriteRule ^ index.html [L]

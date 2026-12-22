@@ -3,8 +3,10 @@
 namespace App\EventSubscriber;
 
 use App\Exception\UserFacingException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Exception\JsonException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -17,6 +19,7 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
     public function __construct(
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -78,6 +81,20 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
 
             return;
         }
+
+        if ($throwable instanceof JsonException) {
+            $event->setResponse(new JsonResponse([
+                'message' => 'Некорректное тело запроса (ожидается JSON)',
+            ], JsonResponse::HTTP_BAD_REQUEST));
+
+            return;
+        }
+
+        $this->logger->error('API internal error: {message}', [
+            'message' => $throwable->getMessage(),
+            'path' => $event->getRequest()->getPathInfo(),
+            'exception' => $throwable,
+        ]);
 
         $payload = ['message' => 'Внутренняя ошибка'];
         if ('prod' !== $this->environment) {
