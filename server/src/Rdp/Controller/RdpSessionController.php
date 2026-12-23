@@ -57,4 +57,43 @@ final class RdpSessionController extends AbstractController
             );
         }
     }
+
+    #[Route('', name: 'close', methods: ['DELETE'])]
+    #[Access('rdp', checkScopes: false)]
+    public function close(Request $request, #[CurrentUser] ?User $user): JsonResponse
+    {
+        try {
+            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_FULLY');
+            if (!$user instanceof User) {
+                return $this->json(['message' => 'Требуется авторизация'], Response::HTTP_UNAUTHORIZED);
+            }
+
+            $connectionId = null;
+            if ($request->getContent() !== '') {
+                try {
+                    $data = $request->toArray();
+                } catch (\Throwable) {
+                    return $this->json(['message' => 'Некорректное тело запроса'], Response::HTTP_BAD_REQUEST);
+                }
+                $raw = $data['connection_id'] ?? null;
+                if (null !== $raw) {
+                    if (!\is_int($raw) && !(\is_string($raw) && ctype_digit($raw))) {
+                        return $this->json(['message' => 'Подключение не указано'], Response::HTTP_BAD_REQUEST);
+                    }
+                    $connectionId = (int) $raw;
+                }
+            }
+
+            $this->sessions->release($user, $connectionId);
+
+            return $this->json(['ok' => true]);
+        } catch (HttpExceptionInterface $error) {
+            return $this->json(['message' => $error->getMessage()], $error->getStatusCode());
+        } catch (\Throwable $error) {
+            return $this->json(
+                ['message' => $error->getMessage() !== '' ? $error->getMessage() : 'Сервис RDP недоступен'],
+                Response::HTTP_SERVICE_UNAVAILABLE,
+            );
+        }
+    }
 }

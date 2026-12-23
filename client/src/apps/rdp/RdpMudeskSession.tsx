@@ -36,6 +36,7 @@ export function RdpMudeskSession({ connectionId, title }: { connectionId: number
 
 		return () => {
 			cancelled = true;
+			void rdpApi.closeSession({ connection_id: connectionId }).catch(() => undefined);
 		};
 	}, [connectionId]);
 

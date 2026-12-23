@@ -123,6 +123,9 @@ export const rdpApi = {
 			})
 			.parse(data);
 	},
+	closeSession: async (body?: { connection_id: number }) => {
+		await apiClient.delete('/api/rdp/sessions', body ? { data: body } : undefined);
+	},
 	networks: async () => {
 		const { data } = await apiClient.get<unknown>('/api/rdp/networks');
 		return z.array(networkSchema).parse(data);

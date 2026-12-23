@@ -38,7 +38,15 @@ final class RdpSessionManager
         if (null === $userId) {
             throw new NotFoundHttpException('Пользователь не найден');
         }
-        if (\count($this->sessions($userId)) >= self::MAX_SESSIONS) {
+        $sessions = $this->sessions($userId);
+        $alreadyOpen = false;
+        foreach ($sessions as $session) {
+            if ((int) $session['connection_id'] === $connectionId) {
+                $alreadyOpen = true;
+                break;
+            }
+        }
+        if (!$alreadyOpen && \count($sessions) >= self::MAX_SESSIONS) {
             throw new TooManyRequestsHttpException(60, 'Слишком много сессий рабочего стола');
         }
 
@@ -50,8 +58,20 @@ final class RdpSessionManager
 
         $result = $this->mudesk->launch($user, $connectionId, $width, $height);
 
-        $sessions = $this->sessions($userId);
-        $sessions[] = ['connection_id' => $connectionId, 'started_at' => time(), 'host' => $connection->getHost()];
+        $now = time();
+        $replaced = false;
+        foreach ($sessions as &$session) {
+            if ((int) $session['connection_id'] === $connectionId) {
+                $session['started_at'] = $now;
+                $session['host'] = $connection->getHost();
+                $replaced = true;
+                break;
+            }
+        }
+        unset($session);
+        if (!$replaced) {
+            $sessions[] = ['connection_id' => $connectionId, 'started_at' => $now, 'host' => $connection->getHost()];
+        }
         $this->saveSessions($userId, $sessions);
 
         $this->audit->log('rdp.session.open', 'rdp_connection', $connectionId, $connection->getName(), [
@@ -65,6 +85,36 @@ final class RdpSessionManager
         return $result;
     }
 
+    public function release(User $user, ?int $connectionId = null): void
+    {
+        $userId = $user->getId();
+        if (null === $userId) {
+            return;
+        }
+        $sessions = $this->sessions($userId);
+        $spent = null;
+        $kept = [];
+        foreach ($sessions as $session) {
+            $matches = null === $spent && (null === $connectionId || (int) $session['connection_id'] === $connectionId);
+            if ($matches) {
+                $spent = $session;
+
+                continue;
+            }
+            $kept[] = $session;
+        }
+        if (null === $spent) {
+            return;
+        }
+        $this->saveSessions($userId, $kept);
+        $duration = max(0, time() - (int) $spent['started_at']);
+        $this->audit->log('rdp.session.close', 'rdp_connection', $connectionId ?? (int) $spent['connection_id'], 'Сессия закрыта', [
+            'host' => $spent['host'] ?? null,
+            'duration' => $duration,
+            'transport' => 'mudesk',
+        ], $user);
+    }
+
     /**
      * @return list<array{connection_id: int, started_at: int, host: string}>
      */
@@ -75,8 +125,11 @@ final class RdpSessionManager
             return [];
         }
         $value = $item->get();
+        if (!\is_array($value)) {
+            return [];
+        }
 
-        return \is_array($value) ? $value : [];
+        return array_values(array_filter($value, 'is_array'));
     }
 
     /**
