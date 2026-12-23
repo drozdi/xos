@@ -1,0 +1,9 @@
+# MuDeskClient - https://miguelenred.es/mudeskclient - Apache License 2.0
+# Scripts run by Linux or a Mac, with their line ends also in a Windows clone (with CR, sh does not run them)
+*.sh text eol=lf
+docker/* text eol=lf
+Dockerfile text eol=lf
+deploy/helm/** text eol=lf
+deploy/macos/* text eol=lf
+# and one run by Windows, with its own
+*.cmd text eol=crlf

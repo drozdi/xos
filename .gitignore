@@ -51,6 +51,12 @@ xos.explorer
 .env.production.local
 /deploy.ftp.json
 
+# MuDeskClient (secrets and runtime data)
+/server/mudesk/config.php
+/server/mudesk/data/*
+!/server/mudesk/data/.gitignore
+!/server/mudesk/data/.htaccess
+
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*

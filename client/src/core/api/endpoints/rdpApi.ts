@@ -101,9 +101,27 @@ export const rdpApi = {
 		const { data } = await apiClient.post<unknown>('/api/rdp/connections/check-host', { host });
 		return checkSchema.parse(data);
 	},
-	ticket: async (connectionId: number) => {
-		const { data } = await apiClient.post<unknown>('/api/rdp/gateway/ticket', { connection_id: connectionId });
-		return z.object({ ticket: z.string(), gateway_url: z.string().nullable() }).parse(data);
+	capabilities: async () => {
+		const { data } = await apiClient.get<unknown>('/api/rdp/capabilities');
+		return z
+			.object({
+				transport: z.literal('mudesk'),
+				mudesk_available: z.boolean(),
+			})
+			.parse(data);
+	},
+	openSession: async (body: { connection_id: number; width: number; height: number }) => {
+		const { data } = await apiClient.post<unknown>('/api/rdp/sessions', body);
+		return z
+			.object({
+				transport: z.literal('mudesk'),
+				launch_url: z.string(),
+				mudesk_conn_id: z.string(),
+				width: z.number(),
+				height: z.number(),
+				expires_at: z.number(),
+			})
+			.parse(data);
 	},
 	networks: async () => {
 		const { data } = await apiClient.get<unknown>('/api/rdp/networks');

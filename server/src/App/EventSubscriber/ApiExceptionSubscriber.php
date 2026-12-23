@@ -32,6 +32,10 @@ class ApiExceptionSubscriber implements EventSubscriberInterface
 
     public function onException(ExceptionEvent $event): void
     {
+        if ($event->hasResponse()) {
+            return;
+        }
+
         if (!str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
             return;
         }

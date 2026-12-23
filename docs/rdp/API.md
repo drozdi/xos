@@ -9,7 +9,9 @@
 | PUT | `/api/rdp/connections/{id}` | Изменить |
 | DELETE | `/api/rdp/connections/{id}` | Удалить |
 | POST | `/api/rdp/connections/check-host` | `{host}` → зона, имя своей сети, `allowed`, `reason` |
-| POST | `/api/rdp/gateway/ticket` | `{connection_id}` → `{ticket, gateway_url}` |
+| GET | `/api/rdp/capabilities` | `{transport: "mudesk", mudesk_available}` |
+| POST | `/api/rdp/sessions` | `{connection_id, width?, height?}` → `{transport, launch_url, mudesk_conn_id, expires_at}` |
+| POST | `/api/rdp/gateway/ticket` | legacy `{connection_id}` → `{ticket, gateway_url}` |
 | POST | `/api/rdp/gateway/redeem` | Заголовок `X-Gateway-Secret`, тело `{ticket}` |
 | POST | `/api/rdp/gateway/release` | `{user_id, connection_id}` и тот же заголовок |
 | GET | `/api/rdp/networks` | Сети, доступные пользователю |

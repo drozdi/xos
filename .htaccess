@@ -20,8 +20,15 @@ RewriteBase /
 RewriteCond %{HTTP:Authorization} .
 RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
+# RDP capabilities — без index.php (устойчиво к устаревшему кешу)
+RewriteRule ^api/rdp/capabilities$ server/public/rdp-capabilities.php [L,QSA]
+
+# MuDeskClient (PHP RDP в браузере)
+RewriteRule ^server/mudesk/data(?:/|$) - [F,L]
+RewriteRule ^mudesk/?(.*)$ server/mudesk/public/$1 [L,QSA]
+
 # Не отдавать исходники и зависимости напрямую
-RewriteRule ^(?:\.git|vendor|server/(?!public/)) - [F,L]
+RewriteRule ^(?:\.git|vendor|server/(?!public/|mudesk/public/)) - [F,L]
 
 # Symfony API и uploads
 RewriteRule ^(?:api|uploads)(?:/.*)?$ server/public/index.php [L,QSA]
@@ -59,10 +66,10 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # SPA (сначала client/dist — OSPanel; на prod после FTP в корень сработает index.html ниже)
-RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro)(/|$)
+RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro|mudesk)(/|$)
 RewriteCond %{DOCUMENT_ROOT}/client/dist/index.html -f
 RewriteRule ^ client/dist/index.html [L]
 
-RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro)(/|$)
+RewriteCond %{REQUEST_URI} !^/(api|uploads|assets|retro|mudesk)(/|$)
 RewriteCond %{DOCUMENT_ROOT}/index.html -f
 RewriteRule ^ index.html [L]

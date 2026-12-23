@@ -20,6 +20,7 @@
     { "from": "server/symfony.lock", "to": "server/symfony.lock" },
     { "from": "server/migrations", "to": "server/migrations" },
     { "from": "server/src", "to": "server/src" },
+    { "from": "server/mudesk", "to": "server/mudesk" },
     { "from": "server/agent", "to": "server/agent" },
     { "from": "server/.env.prod", "to": "server", "remote": "server/.env" }
   ]

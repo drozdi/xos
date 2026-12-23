@@ -1,0 +1,10 @@
+# MuDeskClient - https://miguelenred.es/mudeskclient - Apache License 2.0
+/config.php
+/vendor/
+/composer.lock
+/data/*
+!/data/.gitignore
+!/data/.htaccess
+# made by tools/windows/install-websocket-service.ps1 on the server where it is installed
+/tools/windows/*.exe
+/tools/windows/*.dirs

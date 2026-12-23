@@ -1,0 +1,16 @@
+# MuDeskClient - https://miguelenred.es/mudeskclient - Apache License 2.0
+# What never goes into the image: the local configuration and data, the history, tests and documents
+.git
+.github
+config.php
+data/*
+!data/.gitignore
+!data/.htaccess
+!data/web.config
+tests
+docs
+deploy
+tools/windows
+vendor
+*.zip
+compose.yaml

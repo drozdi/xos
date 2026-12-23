@@ -12,7 +12,7 @@ import { useAppContext } from '@/core/context/AppContext';
 import { useWindowTitle } from '@/core/hooks/useWindowTitle';
 
 import { RdpEditor } from './RdpEditor';
-import { RdpSession } from './RdpSession';
+import { RdpMudeskSession } from './RdpMudeskSession';
 
 function zoneLabel(connection: RdpConnection): string {
 	if (!connection.reachable) {
@@ -113,7 +113,7 @@ export default function RdpApp() {
 	const { props } = useAppContext();
 	const connectionId = Number(props?.connectionId ?? 0);
 	if (connectionId > 0) {
-		return <RdpSession connectionId={connectionId} title={String(props?.name ?? 'Удалённый рабочий стол')} />;
+		return <RdpMudeskSession connectionId={connectionId} title={String(props?.name ?? 'Удалённый рабочий стол')} />;
 	}
 	return (
 		<Box style={{ position: 'absolute', inset: 0 }}>

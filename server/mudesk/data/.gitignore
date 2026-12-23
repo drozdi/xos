@@ -1,0 +1,5 @@
+# MuDeskClient - https://miguelenred.es/mudeskclient - Apache License 2.0
+*
+!.gitignore
+!.htaccess
+!web.config

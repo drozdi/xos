@@ -1,0 +1,337 @@
+// MuDeskClient - https://miguelenred.es/mudeskclient - Apache License 2.0
+// Web Worker: reads the session stream and decodes bitmaps off the main thread, so input stays responsive.
+'use strict';
+
+import { bitmapUpdate, paletteUpdate } from './gfx.js';
+import { OrderParser } from './orders.js';
+import { GfxPipeline } from './rdpgfx.js';
+import { CompressedStream } from './bulk.js';
+
+const MAX_FRAME = 1 << 27;                               // 128 MB: twice the largest channel message
+const palette = new Uint32Array(256);
+let orders = new OrderParser();
+let ctrl = null, bpp = 16, diag = 0, received = 0, rate = 0;
+// the most pixels of a bitmap (update or cached): the desktop (sent before any update) rounded up to whole 64 x 64 tiles
+let maxBitmap = 0;
+let bulk = new CompressedStream();
+// a live session's stream watched (the page's 'watch', once connected): nothing for `ms` (the gateway's keep-alive comes every
+// 2 s) and it is taken as cut off by the network, `stalled` the time of the last thing that came. Only once two keep-alives
+// came in time (armed): a proxy that holds them back is no cut. A look that comes late (the worker busy, the computer asleep)
+// waits for the next one. The connection made again inside the session (a guest joining, a broker's late redirection: frame
+// 14) not watched until it draws again (held): its sign-in can be silent for seconds (a slow KDC, a computer slow to answer),
+// and taken for a cut, the page connected again and ended the very process doing it, at every guest
+const watch = { ms: 0, timer: 0, data: 0, ping: 0, armed: false, held: false, look: 0, stalled: 0 };
+const PING_GAP = 3500;                                   // ms between two keep-alives that came in time, at most
+function look() {
+  const now = Date.now(), late = now - watch.look > 1500;
+  watch.look = now;
+  if (late || !watch.armed || now - watch.data < watch.ms || watch.stalled) return;
+  watch.stalled = watch.data;
+  ctrl?.abort();
+  ws?.close();
+}
+// the graphics pipeline's operations of one channel message go to the page in one message (a message each: 450 small ones
+// took 7.6 ms of the two threads, one 0.8 ms); those made later (a video picture decoded, the watchdog) in one of their own,
+// at the end of the task that made them. The page draws a message's operations together (GfxSurfaces.applyAll)
+// A message's operations held past 64 MB of pixels go then, in their order, and the rest after them: before, all of one
+// message went together (68 bytes from the server made 3 GiB of pixels, held here at once)
+let gfxOps = [], gfxMove = [], gfxHeld = false, gfxBytes = 0;
+const GFX_HELD_MAX = 64 << 20;
+function gfxSend() {
+  if (gfxOps.length) postMessage({ t: 'gfx', ops: gfxOps }, gfxMove);
+  gfxOps = [];
+  gfxMove = [];
+  gfxBytes = 0;
+}
+const gfxOut = (op, transfer = []) => {                  // (a note, a log, a refresh: nothing to move)
+  gfxOps.push(op);
+  for (const x of transfer) { gfxMove.push(x); gfxBytes += x.byteLength || 0; }   // (a video frame: none of its own here)
+  if (gfxBytes > GFX_HELD_MAX) gfxSend();
+  else if (!gfxHeld && gfxOps.length === 1) queueMicrotask(gfxSend);
+};
+let gfx = new GfxPipeline(gfxOut);
+
+/**
+ * A recording played back (rdp.php?a=replay): frames with their time, [u32 ms][u8 type][u32 length][payload], given at the
+ * pace they were recorded (times speed). What comes before `from` is decoded at once (a jump forward), without its sound.
+ * The page pauses, plays and changes the speed; the position is told four times a second.
+ * Made into a video (exp): as fast as it goes, the page told to take a picture ('cap', its time) before a frame that comes
+ * at least STEP after the last one, if something was drawn since: once every decoded picture is drawn there, the page
+ * answering ('ack') when it took it. Each frame goes with its time (the sound is placed by it).
+ */
+const STEP = 1000 / 15;                                  // the video's pictures: 15 a second at most
+const play = { on: false, from: 0, speed: 1, paused: false, at: 0, ms: 0, told: 0, whole: false, exp: false, cur: 0,
+  dirty: false, drawn: 0, cap: -1, ack: null };
+const clock = () => (play.paused || !play.at ? play.ms : play.ms + (performance.now() - play.at) * play.speed);
+/** A picture taken by the page: at the time of the last thing drawn, STEP after the one before at least (the first at 0). */
+async function capture(ms) {
+  await gfx.idle();                                      // the video frames being decoded, drawn there first
+  if (ctrl?.signal.aborted) throw new Error('stopped');   // (stopped while waiting for them)
+  const at = play.cap < 0 ? 0 : Math.max(play.drawn, play.cap + STEP);
+  if (at > ms) return;
+  Object.assign(play, { cap: at, dirty: false });
+  postMessage({ t: 'cap', ms: at });
+  await new Promise((r) => { play.ack = r; });
+  if (ctrl?.signal.aborted) throw new Error('stopped');   // (the page stopped it meanwhile)
+  if (performance.now() - play.told >= 250) { play.told = performance.now(); postMessage({ t: 'pos', ms: at }); }
+}
+async function pace(ms) {
+  if (play.exp) {
+    if (play.dirty && (play.cap < 0 || ms >= play.cap + STEP)) await capture(ms);
+    return;
+  }
+  if (ms < play.from) return;
+  if (!play.at && !play.paused) play.at = performance.now();   // the clock starts where asked (play.ms: from, or where it was paused)
+  for (;;) {
+    if (ctrl?.signal.aborted) throw new Error('stopped');   // the page left: no more waiting
+    const now = clock();
+    if (performance.now() - play.told >= 250) { play.told = performance.now(); postMessage({ t: 'pos', ms: Math.min(now, ms) }); }
+    if (!play.paused && now >= ms) return;
+    await new Promise((r) => setTimeout(r, play.paused ? 100 : Math.max(1, Math.min(100, (ms - now) / play.speed))));
+  }
+}
+function playCmd({ cmd, v }) {
+  if (cmd === 'ack') { const r = play.ack; play.ack = null; r?.(); return; }
+  const now = clock();
+  if (cmd === 'pause') Object.assign(play, { ms: now, paused: true });
+  else if (cmd === 'play') Object.assign(play, { ms: now, at: performance.now(), paused: false });
+  else if (cmd === 'speed') Object.assign(play, { ms: now, at: play.paused ? 0 : performance.now(), speed: v });
+}
+
+/** The gateway connected again (a guest joined a shared session): every decoder starts anew, as on a new connection. */
+function reset() {
+  gfx.dispose();                                         // (AVC444's decoders too: their late pictures went to the new one)
+  // (the desktop the page asked for, too: before, lost here, the surfaces were measured against the output the server
+  // declares alone once the connection was made again, a late redirection's or a guest's: four of 8192 x 8192 passed)
+  const { stats, software, asked } = gfx;
+  gfx = new GfxPipeline(gfxOut);
+  Object.assign(gfx, { stats, software, asked });
+  orders = new OrderParser();
+  bulk = new CompressedStream();
+  palette.fill(0);
+}
+
+/** Diagnostic mode: graphics pipeline counts every 10 s (the gateway only sees the compressed channel). */
+function diagTick() {
+  if (gfx.stats && Object.keys(gfx.stats).length) postMessage({ t: 'diag', d: { gfx: gfx.stats } });
+  gfx.stats = {};
+}
+
+function frame(type, d) {
+  if (type === 6 && !play.on && !watch.held) {           // a keep-alive: in time after the one before, the stream is watched
+    const now = Date.now();
+    if (watch.ping && now - watch.ping <= PING_GAP) watch.armed = true;
+    watch.ping = now;
+  }
+  // a guest's or a recording's stream: the desktop its owner asked for, when the gateway says it (a status's "area": the
+  // largest said), the surfaces measured against it (see GfxPipeline#room); an owner's page says its own (cmd 'size')
+  if (type === 3) {
+    try { const a = +JSON.parse(new TextDecoder().decode(d)).area; if (a > 0) gfx.asked = Math.max(gfx.asked, a); } catch { /* (the page reads it) */ }
+  }
+  if (type === 14) {                                     // (and told to the page, below)
+    reset();
+    Object.assign(watch, { armed: false, held: true, ping: 0 });   // (watched again once it draws: see watch)
+  }
+  if (watch.held && (type === 1 || type === 9 || type === 10 || type === 11)) watch.held = false;
+  if (type === 10) {                                     // bulk compression: decompress and reassemble
+    const u = bulk.update(d);
+    if (u) frame(1, u);
+    return;
+  }
+  if (type === 11) { const u = bulk.slow(d); if (u) frame(1, u); return; }
+  if (type === 1 && d[0] === 1) {
+    // the bitmaps of an update go to the page together, up to 64 in a message: a message for each one was half of the
+    // page's time on them (a console listing in 16 bits: 24,388 messages took the page's thread 371 ms; 385, 210 ms); and
+    // about 4 million pixels at most (64 bitmaps of a whole 1080p desktop, from a few hundred bytes, held 506 MB here)
+    let rects = [], move = [], pixels = 0;
+    const post = () => { if (rects.length) postMessage({ t: 'rects', rects }, move); rects = []; move = []; pixels = 0; };
+    try {
+      bitmapUpdate(d.subarray(1), palette, (x, y, w, h, px, cw, ch) => {
+        rects.push({ x, y, w, h, cw, ch, px });
+        move.push(px.buffer);
+        if (rects.length === 64 || (pixels += px.length) >= 1 << 22) post();
+      }, maxBitmap);
+    } catch (e) {
+      post();
+      postMessage({ t: 'log', msg: 'bitmap: ' + e.message });
+    }
+    post();
+  } else if (type === 1 && d[0] === 0) {
+    // the orders of an update to the page together too, as the bitmaps above (a console's screenful of text, 335 orders:
+    // 57 ms a message each, 45 ms together); up to 256 in a message, and 4 million pixels of cached bitmaps
+    let cmds = [], move = [], pixels = 0;
+    const post = () => { if (cmds.length) postMessage({ t: 'ops', cmds }, move); cmds = []; move = []; pixels = 0; };
+    const ok = orders.parse(d.subarray(1), bpp, (cmd) => {
+      cmds.push(cmd);
+      if (cmd.px) { move.push(cmd.px.buffer); pixels += cmd.px.length; }
+      if (cmds.length === 256 || pixels >= 1 << 22) post();
+    }, palette, maxBitmap);
+    post();
+    if (!ok) postMessage({ t: 'log', msg: 'unsupported drawing order' });
+  } else if (type === 9) {
+    gfxHeld = true;
+    try {
+      gfx.onData(d);
+    } catch (e) {
+      gfxSend();
+      postMessage({ t: 'log', msg: 'gfx: ' + e.message });
+    } finally {
+      gfxHeld = false;
+      gfxSend();
+    }
+  } else if (type === 1 && d[0] === 2) {
+    paletteUpdate(d.subarray(1), palette);
+  } else if (type !== 0 && type !== 6) {
+    if (type === 2) {                                    // a Demand Active (also a reactivation): the orders' history starts anew
+      bpp = d[4];
+      maxBitmap = Math.min(1 << 26, (((d[0] | (d[1] << 8)) + 63) & ~63) * (((d[2] | (d[3] << 8)) + 63) & ~63));   // (desktops past that are refused)
+      orders.resetState();
+    }
+    // a recording: its sound left out while what comes before `from` is decoded at once (its formats kept); with its time
+    if (play.on && !play.exp && play.cur < play.from && ((type === 7 && d[0] !== 70) || type === 32)) return;
+    postMessage(play.on ? { t: 'frame', type, d, ms: play.cur } : { t: 'frame', type, d }, [d.buffer]);
+  }
+}
+
+async function read(reader) {
+  let buf = new Uint8Array(1 << 16), len = 0, last = 0;
+  const hs = play.on ? 9 : 5;                            // a recording's frames have their time first
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) {
+      if (play.on && (!play.whole || len > 0)) throw new Error('recording damaged');   // not read to its end (the gateway's "end")
+      if (play.exp && play.dirty) await capture(Infinity);   // the last picture
+      if (play.on) postMessage({ t: 'pos', ms: last, done: true });
+      return;
+    }
+    received += value.length;
+    watch.data = Date.now();
+    if (len + value.length > buf.length) {
+      const nb = new Uint8Array(Math.max(buf.length * 2, len + value.length));
+      nb.set(buf.subarray(0, len));
+      buf = nb;
+    }
+    buf.set(value, len);
+    len += value.length;
+    let p = 0;
+    while (len - p >= hs) {
+      // unsigned (a length read as -5 never moved on: the worker spun for ever) and within the largest frame the gateway
+      // sends (a channel message of 64 MB at most): anything else is a broken stream, never a reason to grow the buffer
+      const q = p + hs - 5;                              // (the type and the length)
+      const n = (buf[q + 1] | (buf[q + 2] << 8) | (buf[q + 3] << 16) | (buf[q + 4] << 24)) >>> 0;
+      if (n > MAX_FRAME) throw new Error('stream: frame length ' + n);
+      if (len - p < hs + n) break;
+      if (play.on && buf[q] !== 0) {                     // (the gateway's "end" has no time of its own)
+        last = (buf[p] | (buf[p + 1] << 8) | (buf[p + 2] << 16) | (buf[p + 3] << 24)) >>> 0;
+        await pace(last);
+        play.cur = last;
+        if (![3, 6, 7, 13, 32].includes(buf[q])) Object.assign(play, { dirty: true, drawn: last });   // (not the state, a ping or sound)
+      }
+      if (play.on && buf[q] === 0 && n === 3 && buf[q + 5] === 101) play.whole = true;   // "end": all of it was read
+      frame(buf[q], buf.slice(q + 5, q + 5 + n));
+      p += hs + n;
+    }
+    if (p) {                                             // a frame still arriving stays where it is
+      buf.copyWithin(0, p, len);
+      len -= p;
+    }
+  }
+}
+
+/**
+ * The WebSocket service (tools/ws-server.php), when the page found it: opened with the session's request ({csrf, body}),
+ * or null when it does not open within 2 s (then HTTP, as always).
+ */
+function openWs(url, csrf, body) {
+  return new Promise((resolve) => {
+    let s;
+    const fail = () => { clearTimeout(timer); try { s?.close(); } catch { /* (already closed) */ } resolve(null); };
+    const timer = setTimeout(fail, 2000);
+    try { s = new WebSocket(url); } catch { fail(); return; }
+    s.binaryType = 'arraybuffer';
+    s.onerror = fail;
+    s.onclose = fail;
+    s.onopen = () => { clearTimeout(timer); s.onerror = s.onclose = null; s.send(JSON.stringify({ csrf, body: JSON.parse(body) })); resolve(s); };
+  });
+}
+
+/**
+ * The service's messages as a stream reader, for read(): binary ones are the frames, as over HTTP; a text one, the session
+ * refused before its first frame (its answer, as HTTP would have given it: refusal), ends it. got: whether a frame came.
+ */
+function wsReader(s) {
+  const chunks = [], waiting = [];
+  const r = { refusal: null, got: false };
+  const give = (x) => (waiting.length ? waiting.shift()(x) : chunks.push(x));
+  s.onmessage = (e) => {
+    if (typeof e.data === 'string') { try { r.refusal = JSON.parse(e.data); } catch { r.refusal = {}; } give({ done: true }); return; }
+    r.got = true;
+    give({ value: new Uint8Array(e.data), done: false });
+  };
+  s.onclose = s.onerror = () => give({ done: true });
+  r.read = () => (chunks.length ? Promise.resolve(chunks.shift()) : new Promise((res) => waiting.push(res)));
+  return r;
+}
+
+let ws = null;                                           // the session's WebSocket, when it came through the service
+
+onmessage = async ({ data }) => {
+  if (data.cmd === 'stop') { ctrl?.abort(); ws?.close(); play.ack?.(); for (const r of gfx.idlers.splice(0)) r(); clearInterval(diag); clearInterval(rate); clearInterval(watch.timer); return; }
+  if (data.cmd === 'watch') { watch.ms = data.ms; watch.look = Date.now(); watch.timer ||= setInterval(look, 500); return; }
+  if (data.cmd === 'send') { if (ws?.readyState === 1) ws.send(data.body); return; }   // (input, through the service)
+  if (data.cmd === 'token') { if (ws?.readyState === 1) ws.send(JSON.stringify({ token: data.token })); return; }
+  if (data.cmd === 'diag') { gfx.stats = {}; diag ||= setInterval(diagTick, 10000); return; }
+  if (data.cmd === 'size') { gfx.asked = Math.max(gfx.asked, +data.area || 0); return; }   // (the desktop the page asks for: see GfxPipeline#room)
+  if (data.cmd) { playCmd(data); return; }
+  Object.assign(play, { on: !!data.timed, from: data.from || 0, speed: data.speed || 1, paused: false, at: 0, ms: data.from || 0, told: 0, whole: false,
+    exp: !!data.exp, cur: 0, dirty: false, drawn: 0, cap: -1, ack: null });
+  if (play.exp) {                                       // a video made: H.264 decoded in software, each picture out at once, where
+    gfx.software = await (globalThis.VideoDecoder?.isConfigSupported({ codec: 'avc1.42e01f', hardwareAcceleration: 'prefer-software' })   // the browser has it
+      .then((r) => !!r.supported, () => false) ?? false);
+  }
+  ctrl = new AbortController();
+  Object.assign(watch, { ms: 0, data: Date.now(), ping: 0, armed: false, stalled: 0 });
+  rate ||= setInterval(() => postMessage({ t: 'bytes', n: received, at: Date.now() }), 1000);   // for the quality indicator
+  let err = null, end, reason;
+  try {
+    ws = data.ws ? await openWs(data.ws, data.headers['X-CSRF'], data.body) : null;
+    if (ws && ctrl.signal.aborted) {                     // stopped while it opened (the session was not to go on)
+      ws.close();
+      ws = null;
+      throw new Error('stopped');
+    }
+    let http = !ws;
+    if (ws) {                                            // the WebSocket service: the same frames, the input back on it
+      postMessage({ t: 'transport', ws: true });
+      const reader = wsReader(ws);
+      await read(reader);
+      if (reader.refusal) {
+        ({ error: end, reason } = reader.refusal);
+        throw new Error('refused');
+      }
+      // closed before its first frame, with no word (the service could not start the session, say): this time over HTTP,
+      // which may well work (every attempt went to the service again, the page said "network" each time)
+      if (!reader.got && !ctrl.signal.aborted) {
+        ws = null;
+        postMessage({ t: 'transport', ws: false });
+        http = true;
+      }
+    }
+    if (http) {                                          // over HTTP, as always
+      const res = await fetch(data.url, { method: 'POST', signal: ctrl.signal, cache: 'no-store', headers: data.headers, body: data.body });
+      if (!res.ok || !res.body) {
+        ({ error: end, reason } = await res.json().catch(() => ({})));   // the gateway's refusal: 'auth', 'csrf', 'pending'... (and why)
+        throw new Error('http ' + res.status);
+      }
+      await read(res.body.getReader());
+    }
+  } catch (e) {
+    err = String(e.message || e);
+    if (err === 'recording damaged') end = 'recording_damaged';
+    ctrl.abort();                                        // a broken stream: the gateway stops writing it
+    ws?.close();                                         // (through the WebSocket service: the same)
+  }
+  clearInterval(watch.timer);
+  watch.timer = 0;
+  postMessage({ t: 'end', err, end, reason, stalled: watch.stalled || undefined });
+};
