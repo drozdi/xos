@@ -1,8 +1,9 @@
 import { Alert, Select, Stack, Text } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 
 import { HKEY_CONFIG_DEFAULTS } from '@/config/defaults';
-import { useLayoutContext } from '@/core/layout/LayoutContext';
 import { useSetting } from '@/core/settings/hooks';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 import { SHELL_MODE_SETTING_KEY, type ShellModeSetting } from '@/core/shell/useShellMode';
 
 const LAYOUT_PRESETS = [
@@ -11,7 +12,9 @@ const LAYOUT_PRESETS = [
 ];
 
 export function ShellLayoutPanel() {
-	const { isMobile } = useLayoutContext();
+	const mobileShell = useIsMobileShell();
+	const narrow = useMediaQuery('(max-width: 767px)', false, { getInitialValueInEffect: true });
+	const isMobile = mobileShell || Boolean(narrow);
 	const [view, setView] = useSetting<string>(
 		'USER',
 		'layout.view',

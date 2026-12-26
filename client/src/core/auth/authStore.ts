@@ -83,16 +83,11 @@ export const useAuthStore = create<AuthStore>((set) => ({
 	isLoading: true,
 
 	login: async (credentials) => {
-		set({ isLoading: true });
-		try {
-			const response = await loginRequest(credentials);
-			tokenStorage.setAccessToken(response.token, 'desktop');
+		const response = await loginRequest(credentials);
+		tokenStorage.setAccessToken(response.token, 'desktop');
 
-			const user = response.user ?? (await fetchUser());
-			await applyUserSession(user);
-		} finally {
-			set({ isLoading: false });
-		}
+		const user = response.user ?? (await fetchUser());
+		await applyUserSession(user);
 	},
 
 	logout: async () => {

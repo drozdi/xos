@@ -1,8 +1,9 @@
 import { Alert, Button, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { notifications } from '@mantine/notifications';
 import { zod4Resolver } from 'mantine-form-zod-resolver';
-import { useState } from 'react';
 import { isAxiosError } from 'axios';
+import { useState } from 'react';
 
 import { loginRequestSchema } from '@/core/api/endpoints/auth';
 import { useAuthStore } from '@/core/auth/authStore';
@@ -10,8 +11,8 @@ import type { ApiError } from '@/types/api.types';
 
 export function LoginScreen() {
 	const login = useAuthStore((state) => state.login);
-	const isLoading = useAuthStore((state) => state.isLoading);
 	const [error, setError] = useState<string | null>(null);
+	const [submitting, setSubmitting] = useState(false);
 
 	const form = useForm({
 		mode: 'uncontrolled',
@@ -24,18 +25,23 @@ export function LoginScreen() {
 
 	const handleSubmit = form.onSubmit(async (values) => {
 		setError(null);
+		setSubmitting(true);
 		try {
 			await login(values);
 		} catch (err) {
-			if (isAxiosError<ApiError>(err)) {
-				const message =
-					err.response?.data?.message ??
+			const message = isAxiosError<ApiError>(err)
+				? (err.response?.data?.message ??
 					err.response?.data?.error ??
-					'Неверный логин или пароль';
-				setError(message);
-				return;
-			}
-			setError('Не удалось выполнить вход');
+					'Неверный логин или пароль')
+				: 'Не удалось выполнить вход';
+			setError(message);
+			notifications.show({
+				color: 'red',
+				title: 'Вход',
+				message,
+			});
+		} finally {
+			setSubmitting(false);
 		}
 	});
 
@@ -66,7 +72,7 @@ export function LoginScreen() {
 							{...form.getInputProps('password')}
 							required
 						/>
-						<Button type="submit" fullWidth loading={isLoading}>
+						<Button type="submit" fullWidth loading={submitting}>
 							Sign in
 						</Button>
 					</Stack>

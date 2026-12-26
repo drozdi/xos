@@ -44,7 +44,7 @@ export function MobileAppLibrary() {
 				value={query}
 				onChange={(event) => setQuery(event.currentTarget.value)}
 			/>
-			<Accordion multiple defaultValue={groups.map((group) => group.id)}>
+			<Accordion multiple>
 				{groups.map((group) => (
 					<Accordion.Item key={group.id} value={group.id}>
 						<Accordion.Control>{group.label}</Accordion.Control>

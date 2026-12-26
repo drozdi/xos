@@ -20,6 +20,8 @@ test.describe('XOS mobile shell', () => {
 
 		await expect(page.getByRole('button', { name: 'Домой' })).toBeVisible({ timeout: 15_000 });
 		await page.getByRole('button', { name: 'Приложения' }).click();
+		await expect(page.getByRole('button', { name: 'Стандартные' })).toHaveAttribute('aria-expanded', 'false');
+		await page.getByRole('button', { name: 'Стандартные' }).click();
 		await page.getByText('Calculator', { exact: true }).click();
 		await expect(page.getByText('Calculator').first()).toBeVisible({ timeout: 10_000 });
 
