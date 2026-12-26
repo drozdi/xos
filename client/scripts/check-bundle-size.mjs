@@ -71,4 +71,9 @@ if (total > budget) {
 	process.exit(1);
 }
 
+if (html.includes('app-catalog.json') || [...seen].some((ref) => ref.includes('app-catalog'))) {
+	console.error('app catalog must not be part of the startup entry');
+	process.exit(1);
+}
+
 console.log('bundle checks ok');

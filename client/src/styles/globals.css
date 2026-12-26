@@ -14,6 +14,18 @@
 	--color-dimmed: var(--mantine-color-dimmed);
 }
 
+:root {
+	--xos-safe-top: env(safe-area-inset-top, 0px);
+	--xos-safe-bottom: env(safe-area-inset-bottom, 0px);
+	--xos-app-height: 100vh;
+}
+
+@supports (height: 100dvh) {
+	:root {
+		--xos-app-height: 100dvh;
+	}
+}
+
 body {
 	background-color: var(--mantine-color-body);
 	color: var(--mantine-color-text);

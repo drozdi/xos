@@ -65,6 +65,8 @@ export interface AppManifest {
 	showInTaskbar?: boolean;
 	/** Краткое описание для каталога виджетов */
 	widgetDescription?: string;
+	/** Запись из app-catalog.json: нет компонента, манифест грузится при запуске */
+	catalogOnly?: boolean;
 }
 
 export interface RunningApp {

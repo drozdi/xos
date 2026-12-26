@@ -9,6 +9,8 @@ export interface AppContextValue {
 	props?: Record<string, unknown>;
 	manifest: AppManifest;
 	refreshTick?: number;
+	/** False while the window is minimized or hidden in the mobile switcher. */
+	visible?: boolean;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);

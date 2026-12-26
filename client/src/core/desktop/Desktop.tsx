@@ -2,7 +2,7 @@ import { Box } from '@mantine/core';
 import { useEffect, useRef } from 'react';
 
 import { HKEY_CONFIG_DEFAULTS } from '@/config/defaults';
-import { registerAllApps, useAppManager } from '@/core/appManager';
+import { useAppManager } from '@/core/appManager';
 import { DesktopSurface } from '@/core/desktop/DesktopSurface';
 import { readDesktopPage, switchDesktopPage } from '@/core/desktop/desktopWidgets';
 import { ShellSearch } from '@/core/desktop/ShellSearch';
@@ -16,12 +16,15 @@ import { DueNotifyWatcher } from '@/core/notifications';
 import { getDesktopStatePersister } from '@/core/settings/desktopStatePersister';
 import { Taskbar } from '@/core/taskbar';
 import { WindowManager } from '@/core/windowManager';
+import { MobileShell } from '@/core/mobile/MobileShell';
+import { ShellModeProvider, useShellModeValue } from '@/core/shell/ShellModeContext';
 
 /**
  * After auth + settings hydrate: restore open apps from APP.launchHistory + WIN geometry.
  * Same path for fresh login and returning session (token hydrate after browser reopen).
  */
-export function Desktop() {
+function DesktopRoot() {
+	const mode = useShellModeValue();
 	const restoreFromHistory = useAppManager((state) => state.restoreFromHistory);
 	const initializedRef = useRef(false);
 
@@ -58,16 +61,12 @@ export function Desktop() {
 
 		void (async () => {
 			await restoreFromHistory();
-			const startCatalog = () => {
-				void registerAllApps();
-			};
-			if (typeof requestIdleCallback === 'function') {
-				requestIdleCallback(startCatalog);
-			} else {
-				setTimeout(startCatalog, 300);
-			}
 		})();
 	}, [restoreFromHistory]);
+
+	if (mode === 'mobile') {
+		return <MobileShell />;
+	}
 
 	return (
 		<>
@@ -89,5 +88,13 @@ export function Desktop() {
 				</LayoutArea>
 			</Layout>
 		</>
+	);
+}
+
+export function Desktop() {
+	return (
+		<ShellModeProvider>
+			<DesktopRoot />
+		</ShellModeProvider>
 	);
 }

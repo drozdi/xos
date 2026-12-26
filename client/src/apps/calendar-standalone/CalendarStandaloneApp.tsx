@@ -1,3 +1,4 @@
+import '@mantine/schedule/styles.css';
 import { BrowserRouter, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 

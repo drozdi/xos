@@ -68,6 +68,10 @@ class ApiDesktopStateController extends AbstractController
             return $this->json(['message' => $result['message']], Response::HTTP_BAD_REQUEST);
         }
 
+        if ($request->query->getBoolean('compact') || '1' === $request->headers->get('X-Desktop-State-Compact')) {
+            return $this->json(['ok' => true]);
+        }
+
         return $this->json($result['snapshot']);
     }
 }

@@ -13,6 +13,7 @@ import { TableSelectionProvider } from './context/TableSelectionContext';
 import { TableSortProvider } from './context/TableSortContext';
 import { useColumnHidden, useColumnOrder, useColumnSort, useNodeSelect, useTableExpands } from './hooks';
 import { useBreakpoint } from './hooks/use-breakpoint';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 import type {
 	ColumnEntity,
 	DataColumnProps,
@@ -41,7 +42,7 @@ import {
 import { createHoverSlotColumn, createSelectColumn, genStorage } from './utils/table-data-factories';
 
 export function TableData<T = object>({
-	breakpoint: initialBreakpoint,
+	breakpoint: breakpointProp,
 	storage: initialStorage,
 	columns: initialColumns,
 	multiple: initialMultiple,
@@ -131,6 +132,8 @@ export function TableData<T = object>({
 }: TableDataProps<T>) {
 	const selectColumn = useMemo(() => createSelectColumn<T>(), []);
 	const mounted = useMounted();
+	const mobileShell = useIsMobileShell();
+	const initialBreakpoint = breakpointProp ?? (mobileShell ? 'sm' : undefined);
 	const matchesBreakpoint = useBreakpoint(initialBreakpoint ?? 'xs');
 	const breakpoint = !!initialBreakpoint && matchesBreakpoint;
 	const fetcher = typeof initialData === 'function';

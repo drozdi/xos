@@ -122,8 +122,8 @@ export const useAppManager = create<AppManagerStore>((set, get) => ({
 	launchApp: async (appId, params) => {
 		initCloseCleanup();
 
-		let manifest = get().registry.get(appId) ?? AppRegistry.get(appId);
-		if (!manifest) {
+		let manifest = (await loadAppManifest(appId)) ?? get().registry.get(appId) ?? AppRegistry.get(appId);
+		if (manifest?.catalogOnly) {
 			manifest = (await loadAppManifest(appId)) ?? undefined;
 		}
 		if (!manifest) {
@@ -223,7 +223,6 @@ export const useAppManager = create<AppManagerStore>((set, get) => ({
 		if (!params?.skipHistory) {
 			await addToLaunchHistory(appId, instanceKey);
 			getDesktopStatePersister().schedule();
-			await getDesktopStatePersister().flush();
 		}
 
 		return openedId;
@@ -231,6 +230,8 @@ export const useAppManager = create<AppManagerStore>((set, get) => ({
 
 	restoreFromHistory: async () => {
 		initCloseCleanup();
+		const { ensureCatalogLoaded } = await import('./registerApps');
+		await ensureCatalogLoaded();
 		await restoreFromHistoryEntries((appId, params) => get().launchApp(appId, params));
 		await syncDesktopWidgetsFromCatalog();
 	},

@@ -1,9 +1,10 @@
 import { Box, Loader } from '@mantine/core';
 import { useElementSize } from '@mantine/hooks';
-import { memo, Suspense, useCallback, useMemo, useState } from 'react';
+import { memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
 import { AppRegistry } from '@/core/appManager/AppRegistry';
+import { loadAppManifest } from '@/core/appManager/registerApps';
 import { AppShell } from '@/core/appMenu';
 import { AppProvider } from '@/core/context/AppContext';
 import { CoreApiProvider } from '@/core/context/CoreApiContext';
@@ -15,10 +16,18 @@ import { Window } from './Window';
 import { WindowErrorBoundary } from './WindowErrorBoundary';
 import { WindowManagerViewportContext } from './WindowManagerContext';
 import { useWmStore } from './useWmStore';
-import { selectContentWindow, selectVisibleWindowIds, type ContentWindow } from './windowSelectors';
+import { selectContentWindow, selectMountedWindowIds, type ContentWindow } from './windowSelectors';
 
-const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
+export const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
+	const [, setManifestTick] = useState(0);
 	const manifest = AppRegistry.get(window.appId);
+
+	useEffect(() => {
+		if (manifest && !manifest.catalogOnly) {
+			return;
+		}
+		void loadAppManifest(window.appId).then(() => setManifestTick((value) => value + 1));
+	}, [manifest, window.appId]);
 	const coreApi = getOrCreateCoreApi(window.id, window.appId);
 	const isWidget = (window.shellRole ?? manifest?.shellRole) === 'widget';
 	const appContextValue = useMemo(
@@ -36,6 +45,7 @@ const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
 						},
 						manifest,
 						refreshTick: window.contentKey,
+						visible: window.visible,
 					}
 				: null,
 		[
@@ -46,11 +56,18 @@ const AppWindowContent = memo(({ window }: { window: ContentWindow }) => {
 			window.props,
 			window.widgetSettingsTick,
 			window.contentKey,
+			window.visible,
 		],
 	);
 
-	if (!manifest || !appContextValue) {
-		return <DemoWindowContent window={window} />;
+	if (!manifest || manifest.catalogOnly || !appContextValue) {
+		return manifest?.catalogOnly ? (
+			<Box p="md">
+				<Loader size="sm" />
+			</Box>
+		) : (
+			<DemoWindowContent window={window} />
+		);
 	}
 
 	const AppComponent = manifest.component;
@@ -121,7 +138,7 @@ export function WindowManager() {
 		[roundedWidth, roundedHeight],
 	);
 
-	const visibleWindowIds = useWmStore(useShallow(selectVisibleWindowIds));
+	const mountedWindowIds = useWmStore(useShallow(selectMountedWindowIds));
 
 	return (
 		<WindowManagerViewportContext.Provider value={viewport}>
@@ -133,7 +150,7 @@ export function WindowManager() {
 					pointerEvents: 'none',
 				}}
 			>
-				{visibleWindowIds.map((windowId) => (
+				{mountedWindowIds.map((windowId) => (
 					<WindowSlot key={windowId} windowId={windowId} />
 				))}
 			</Box>

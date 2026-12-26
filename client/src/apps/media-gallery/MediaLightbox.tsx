@@ -1,5 +1,5 @@
 import { Button, Group, Modal } from '@mantine/core';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { getExplorerDownloadUrl, type ExplorerEntry } from '@/features/explorer/explorerApi';
 import { openVfsPathWithApp } from '@/features/explorer/openWithRegistry';
@@ -22,6 +22,8 @@ export function MediaLightbox({
 	const url = useExplorerMediaUrl(kind === 'image' ? (entry?.path ?? null) : null);
 	const videoUrl = useExplorerMediaUrl(kind === 'video' ? (entry?.path ?? null) : null);
 	const [slideshow, setSlideshow] = useState(false);
+	const [zoom, setZoom] = useState(1);
+	const pinch = useRef<number | null>(null);
 
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
@@ -58,7 +60,29 @@ export function MediaLightbox({
 	return (
 		<Modal opened onClose={onClose} size="xl" title={entry.name}>
 			{kind === 'video' && videoUrl ? <video src={videoUrl} controls autoPlay style={{ width: '100%' }} /> : null}
-			{kind === 'image' && url ? <img src={url} alt="" style={{ maxWidth: '100%' }} /> : null}
+			{kind === 'image' && url ? (
+				<img
+					src={url}
+					alt=""
+					style={{ maxWidth: '100%', transform: `scale(${zoom})`, transformOrigin: 'center center' }}
+					onTouchStart={(event) => {
+						const a = event.touches[0];
+						const b = event.touches[1];
+						if (a && b) {
+							pinch.current = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+						}
+					}}
+					onTouchMove={(event) => {
+						const a = event.touches[0];
+						const b = event.touches[1];
+						if (a && b && pinch.current) {
+							const distance = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+							setZoom((value) => Math.min(4, Math.max(1, value * (distance / pinch.current!))));
+							pinch.current = distance;
+						}
+					}}
+				/>
+			) : null}
 			<Group mt="sm">
 				<Button
 					size="xs"

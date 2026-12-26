@@ -4,8 +4,8 @@
 	"version": "0.0.0",
 	"type": "module",
 	"scripts": {
-		"dev": "vite",
-		"build": "tsc --noEmit && vite build",
+		"dev": "node scripts/build-app-catalog.mjs && vite",
+		"build": "node scripts/build-app-catalog.mjs && tsc --noEmit && vite build",
 		"build:ignore": "vite build",
 		"analyze": "vite build --mode analyze",
 		"lint": "eslint .",

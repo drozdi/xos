@@ -120,8 +120,12 @@ export function setWindowDocumentPath(windowId: string, documentPath: string | n
 	useWmStore.getState().updateWindow(windowId, { documentPath: next });
 }
 
+function isMobileShell(): boolean {
+	return typeof document !== 'undefined' && document.documentElement?.dataset?.xosShell === 'mobile';
+}
+
 async function persistWindowNow(windowId: string): Promise<void> {
-	if (!settingManager.isInitialized()) {return;}
+	if (!settingManager.isInitialized() || isMobileShell()) {return;}
 
 	const window = useWmStore.getState().windows[windowId];
 	if (!window) {return;}
@@ -147,6 +151,10 @@ export function writeOpenWindowsToLocalStorageSync(): void {
 		clearTimeout(timer);
 	}
 	timers.clear();
+
+	if (isMobileShell()) {
+		return;
+	}
 
 	for (const [windowId, window] of Object.entries(useWmStore.getState().windows)) {
 		const key = makeWinSettingKey(window.appId, windowId);

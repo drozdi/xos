@@ -29,6 +29,7 @@ class CalendarEventRepository extends ServiceEntityRepository
         ?array $calendarIds = null,
     ): array {
         $qb = $this->createQueryBuilder('e')
+            ->distinct()
             ->innerJoin('e.calendar', 'c')
             ->leftJoin('c.shares', 's')
             ->leftJoin('c.groupShares', 'gs')

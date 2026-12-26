@@ -205,6 +205,28 @@ final class YandexDiskVolumeAdapter implements VolumeAdapterInterface
         return $this->info($targetRelative);
     }
 
+    public function previewBytes(string $relativePath, int $width): ?string
+    {
+        $size = $width <= 120 ? 'S' : ($width <= 240 ? 'M' : 'L');
+        $response = $this->client->request('GET', '/disk/resources', [
+            'path' => $this->toDiskPath($relativePath),
+            'preview_size' => $size,
+        ]);
+        $data = is_array($response['data']) ? $response['data'] : [];
+        $preview = (string) ($data['preview'] ?? '');
+        if ('' === $preview) {
+            return null;
+        }
+        $stream = $this->client->openUrlStream($preview);
+        try {
+            $contents = stream_get_contents($stream);
+
+            return false === $contents ? null : $contents;
+        } finally {
+            fclose($stream);
+        }
+    }
+
     public function readContents(string $relativePath): string
     {
         $stream = $this->openDownload($relativePath);

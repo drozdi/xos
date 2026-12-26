@@ -2,7 +2,7 @@ import { Box, Text } from '@mantine/core';
 import { useEffect, useRef, useState } from 'react';
 
 import type { ExplorerEntry } from '@/features/explorer/explorerApi';
-import { useExplorerMediaUrl } from '@/features/explorer/useExplorerMediaUrl';
+import { useExplorerThumbUrl } from '@/features/explorer/useExplorerThumbUrl';
 import { mediaKind } from '@/features/media-gallery/mediaGalleryUtils';
 
 export function MediaThumb({
@@ -18,7 +18,8 @@ export function MediaThumb({
 	const [visible, setVisible] = useState(false);
 	const kind = mediaKind(entry.name);
 	const path = entry.path ?? null;
-	const url = useExplorerMediaUrl(visible && kind === 'image' ? path : null);
+	const thumbWidth = size <= 120 ? 120 : size <= 240 ? 240 : 480;
+	const url = useExplorerThumbUrl(visible && kind === 'image' ? path : null, thumbWidth);
 
 	useEffect(() => {
 		const node = ref.current;

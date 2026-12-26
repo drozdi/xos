@@ -178,4 +178,4 @@ jobs:
         run: node scripts/check-bundle-size.mjs
 
       - name: Playwright login smoke
-        run: npx playwright install --with-deps chromium && npx playwright test e2e/smoke.spec.ts e2e/theme-switch.spec.ts e2e/calculator-loop.spec.ts --grep "login page|theme switch|calculator"
+        run: npx playwright install --with-deps chromium webkit && npx playwright test e2e/smoke.spec.ts e2e/theme-switch.spec.ts e2e/calculator-loop.spec.ts e2e/mobile.spec.ts --project=chromium --project=pixel-7 --project=iphone-13 --grep "login page|theme switch|calculator|login page fits"

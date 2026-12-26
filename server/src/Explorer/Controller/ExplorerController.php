@@ -5,6 +5,7 @@ namespace Explorer\Controller;
 use App\Attribute\Access;
 use App\Http\ApiResponse;
 use Explorer\Service\ExplorerManager;
+use Explorer\Service\ExplorerThumbService;
 use Main\Entity\User;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -97,6 +98,36 @@ class ExplorerController extends AbstractController
         }
     }
 
+    #[Route('/thumb', methods: ['GET'])]
+    #[Access('can_read')]
+    public function thumb(Request $request, ExplorerThumbService $thumbs, #[CurrentUser] User $user): Response
+    {
+        $path = (string) $request->query->get('path', '');
+        $width = (int) $request->query->get('w', 240);
+        if ('' === $path) {
+            return ApiResponse::badRequest('path is required');
+        }
+
+        try {
+            $thumb = $thumbs->render($user, $path, $width);
+        } catch (\Throwable $e) {
+            return ApiResponse::badRequest($e->getMessage());
+        }
+
+        if ($request->headers->get('If-None-Match') === $thumb['etag']) {
+            return new Response('', Response::HTTP_NOT_MODIFIED, [
+                'ETag' => $thumb['etag'],
+                'Cache-Control' => 'private, max-age=86400',
+            ]);
+        }
+
+        return new Response($thumb['bytes'], Response::HTTP_OK, [
+            'Content-Type' => $thumb['mime'],
+            'Cache-Control' => 'private, max-age=86400',
+            'ETag' => $thumb['etag'],
+        ]);
+    }
+
     #[Route('/content', methods: ['GET'])]
     #[Access('can_read')]
     public function content(Request $request, ExplorerManager $manager, #[CurrentUser] User $user): Response
@@ -117,11 +148,7 @@ class ExplorerController extends AbstractController
     {
         $info = $manager->info($user, $path);
         if ('folder' === ($info['type'] ?? '')) {
-            throw new \InvalidArgumentException(
-                ResponseHeaderBag::DISPOSITION_ATTACHMENT === $disposition
-                    ? 'Cannot download a folder'
-                    : 'Cannot read folder as content',
-            );
+            throw new \InvalidArgumentException(ResponseHeaderBag::DISPOSITION_ATTACHMENT === $disposition ? 'Cannot download a folder' : 'Cannot read folder as content');
         }
 
         $fileName = (string) ($info['name'] ?? 'file');

@@ -12,6 +12,7 @@
 | GET | `/api/explorer/info` | Метаданные пути |
 | GET | `/api/explorer/download` | Скачать файл |
 | GET | `/api/explorer/content` | Прочитать содержимое |
+| GET | `/api/explorer/thumb` | Миниатюра изображения, `path` и `w` = 120, 240 или 480 |
 | PUT | `/api/explorer/content` | Записать содержимое |
 
 ## Диски

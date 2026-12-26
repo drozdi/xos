@@ -34,9 +34,8 @@ export type DesktopStateDelta = {
 	explorerLastPath?: { path: string } | null;
 };
 
-async function patch(delta: DesktopStateDelta): Promise<DesktopStateSnapshot> {
-	const { data } = await apiClient.patch<unknown>(PATH, delta);
-	return desktopStateSnapshotSchema.parse(data);
+async function patch(delta: DesktopStateDelta): Promise<void> {
+	await apiClient.patch<unknown>(PATH, delta, { params: { compact: 1 } });
 }
 
 export const desktopStateApi = {

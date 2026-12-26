@@ -1,9 +1,10 @@
-import { Box } from '@mantine/core';
+import { Box, Button, Group } from '@mantine/core';
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { useEffect, useRef } from 'react';
 
 import { extractApiErrorMessage } from '@/core/api/apiError';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 import { sshApi, SshHostKeyError } from '@/core/api/endpoints/sshApi';
 
 import '@xterm/xterm/css/xterm.css';
@@ -21,8 +22,11 @@ export function SshTerminal({
 	onHostKey: (fingerprint: string) => void;
 	onSourceIp: (sourceIp: string | null) => void;
 }) {
+	const mobileShell = useIsMobileShell();
 	const hostRef = useRef<HTMLDivElement>(null);
 	const termRef = useRef<Terminal | null>(null);
+	const sendRef = useRef<(data: string) => void>(() => undefined);
+	const ctrlRef = useRef(false);
 	const onHostKeyRef = useRef(onHostKey);
 	const onSourceIpRef = useRef(onSourceIp);
 	onHostKeyRef.current = onHostKey;
@@ -58,13 +62,25 @@ export function SshTerminal({
 		let closed = false;
 
 		const send = (data: string) => {
-			if (!sessionId || closed) {
+			if (closed) {
+				return;
+			}
+			let payload = data;
+			if (ctrlRef.current && data.length === 1) {
+				const code = data.toUpperCase().charCodeAt(0);
+				if (code >= 64 && code <= 95) {
+					payload = String.fromCharCode(code - 64);
+				}
+				ctrlRef.current = false;
+			}
+			if (!sessionId) {
 				return;
 			}
 			inputChain = inputChain
-				.then(() => sshApi.sendInput(sessionId, data))
+				.then(() => sshApi.sendInput(sessionId, payload))
 				.catch(() => undefined);
 		};
+		sendRef.current = send;
 
 		const disposable = term.onData(send);
 		const observer = new ResizeObserver(() => {
@@ -73,6 +89,12 @@ export function SshTerminal({
 			}
 		});
 		observer.observe(host);
+		const onViewport = () => {
+			if (host.clientWidth > 0 && host.clientHeight > 0) {
+				fit.fit();
+			}
+		};
+		window.visualViewport?.addEventListener('resize', onViewport);
 
 		const fail = (message: string) => {
 			term.writeln(`\r\n${message}`);
@@ -103,11 +125,13 @@ export function SshTerminal({
 						}
 					});
 					abort.signal.addEventListener('abort', () => ws.close());
-					term.onData((data) => {
+					const sendGateway = (data: string) => {
 						if (ws.readyState === WebSocket.OPEN) {
 							ws.send(data);
 						}
-					});
+					};
+					sendRef.current = sendGateway;
+					term.onData(sendGateway);
 					return;
 				}
 				const session = await sshApi.openSession({
@@ -160,6 +184,7 @@ export function SshTerminal({
 			abort.abort();
 			disposable.dispose();
 			observer.disconnect();
+			window.visualViewport?.removeEventListener('resize', onViewport);
 			termRef.current = null;
 			term.dispose();
 			if (sessionId) {
@@ -185,6 +210,37 @@ export function SshTerminal({
 			}}
 		>
 			<Box ref={hostRef} style={{ flex: 1, minHeight: 0, background: '#111111', padding: 4 }} />
+			{mobileShell ? (
+				<Group gap={4} p={4} wrap="nowrap" style={{ overflowX: 'auto' }}>
+					{[
+						['Esc', '\u001b'],
+						['Tab', '\t'],
+						['Ctrl', ''],
+						['←', '\u001b[D'],
+						['↑', '\u001b[A'],
+						['↓', '\u001b[B'],
+						['→', '\u001b[C'],
+					].map(([label, seq]) => (
+						<Button
+							key={label}
+							size="xs"
+							variant="default"
+							mih={44}
+							onClick={() => {
+								if (label === 'Ctrl') {
+									ctrlRef.current = true;
+									return;
+								}
+								if (seq) {
+									sendRef.current(seq);
+								}
+							}}
+						>
+							{label}
+						</Button>
+					))}
+				</Group>
+			) : null}
 		</Box>
 	);
 }

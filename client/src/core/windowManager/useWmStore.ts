@@ -242,7 +242,7 @@ export const useWmStore = create<WmStore>((set, get) => ({
 	},
 
 	minimizeWindow: (id) => {
-		get().updateWindow(id, { minimized: true });
+		get().updateWindow(id, { minimized: true, minimizedAt: Date.now() });
 	},
 
 	maximizeWindow: (id, bounds) => {

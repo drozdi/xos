@@ -1,6 +1,6 @@
 import { Center, Loader, MantineProvider } from '@mantine/core';
 import { ModalsProvider } from '@mantine/modals';
-import { Notifications } from '@mantine/notifications';
+import { Notifications, notifications } from '@mantine/notifications';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
@@ -46,6 +46,20 @@ function DesktopShell() {
 
 	useEffect(() => {
 		void useAuthStore.getState().hydrate();
+	}, []);
+
+	useEffect(() => {
+		const onUpdate = () => {
+			notifications.show({
+				id: 'xos-sw-update',
+				title: 'Доступна новая версия',
+				message: 'Обновить',
+				autoClose: false,
+				onClick: () => window.location.reload(),
+			});
+		};
+		window.addEventListener('xos-sw-update', onUpdate);
+		return () => window.removeEventListener('xos-sw-update', onUpdate);
 	}, []);
 
 	useEffect(() => {

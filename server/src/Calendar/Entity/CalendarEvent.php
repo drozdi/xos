@@ -9,6 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: CalendarEventRepository::class)]
 #[ORM\Table(name: 'calendar_event')]
 #[ORM\Index(name: 'IDX_CALENDAR_EVENT_RANGE', columns: ['start_at', 'end_at'])]
+#[ORM\Index(name: 'IDX_CALENDAR_EVENT_CAL_START', columns: ['calendar_id', 'start_at'])]
 #[ORM\Index(name: 'IDX_CALENDAR_EVENT_UNTIL', columns: ['recurrence_until'])]
 #[ORM\HasLifecycleCallbacks]
 class CalendarEvent

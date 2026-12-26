@@ -1,3 +1,4 @@
+import '@mantine/schedule/styles.css';
 import { Alert, Group, Loader, Stack } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +16,8 @@ import {
 	useCanUpdateSchooltaskEvent,
 } from '@/features/schooltask/schooltaskAccess';
 import { canUseBoard } from '@/features/board/boardAccess';
+
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 
 import { canUseCalendar } from '../calendarAccess';
 import { expandRecurringEvent, mapBoardCardDue, mapSchooltaskEvent, mapTodoDue } from '../mappers';
@@ -46,7 +49,8 @@ export function CalendarShell({ initialDate }: { initialDate?: string }) {
 	const canUpdateSt = useCanUpdateSchooltaskEvent();
 	const showSchooltaskByRights = canReadSt || canUpdateSt;
 
-	const [view, setView] = useState<CalendarViewMode>('week');
+	const mobileShell = useIsMobileShell();
+	const [view, setView] = useState<CalendarViewMode>(mobileShell ? 'day' : 'week');
 	const [date, setDate] = useState(() => initialDate ?? new Date().toISOString().slice(0, 10));
 	const [range, setRange] = useState<{ start: string; end: string } | null>(null);
 	const [schooltaskForbidden, setSchooltaskForbidden] = useState(false);

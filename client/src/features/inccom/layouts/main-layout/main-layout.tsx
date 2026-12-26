@@ -160,10 +160,10 @@ export function MainLayout() {
 						background: 'var(--mantine-color-body)',
 					}}
 				>
-					<Button component={Link} to="/accounts" variant="subtle" size="compact-xs">Обзор</Button>
-					<Button component={Link} to="/transactions" variant="subtle" size="compact-xs">Журнал</Button>
-					<Button component={Link} to="/transactions/new?type=expense" size="compact-xs">＋</Button>
-					<Button component={Link} to="/budget" variant="subtle" size="compact-xs">Бюджет</Button>
+					<Button component={Link} to="/accounts" variant="subtle" mih={44}>Обзор</Button>
+					<Button component={Link} to="/transactions" variant="subtle" mih={44}>Журнал</Button>
+					<Button component={Link} to="/transactions/new?type=expense" mih={44}>＋</Button>
+					<Button component={Link} to="/budget" variant="subtle" mih={44}>Бюджет</Button>
 					<Menu position="top" withinPortal>
 						<Menu.Target>
 							<Button variant="subtle" size="compact-xs">Ещё</Button>

@@ -172,7 +172,7 @@ function WindowComponent({ windowId, children }: WindowProps) {
 				element.classList.remove(XOS_WINDOW_DRAG_HANDLE_CLASS);
 			});
 		};
-	}, [dragConfig.dragHandles, windowState?.contentKey]);
+	}, [dragConfig.dragHandles, windowId]);
 
 	useEffect(() => {
 		getOrCreateWindowApi(windowId);
@@ -255,23 +255,6 @@ function WindowComponent({ windowId, children }: WindowProps) {
 		windowId,
 		windowState?.height,
 		windowState?.width,
-	]);
-
-	useEffect(() => {
-		if (!windowState?.maximized || isMobile || !boundsReady) {
-			return;
-		}
-		const bounds = desktopMaxBounds;
-		rndRef.current?.updateSize({ width: bounds.width, height: bounds.height });
-		rndRef.current?.updatePosition({ x: bounds.x, y: bounds.y });
-		emitWindowResize(windowId);
-	}, [
-		boundsReady,
-		desktopMaxBounds.height,
-		desktopMaxBounds.width,
-		isMobile,
-		windowId,
-		windowState?.maximized,
 	]);
 
 	// Keep app content mounted across mobile/desktop layout changes (do not remount Rnd).
@@ -623,8 +606,8 @@ function WindowComponent({ windowId, children }: WindowProps) {
 			enableUserSelectHack={false}
 			style={{
 				zIndex: windowState.zIndex,
-				pointerEvents: 'auto',
-				display: 'flex',
+				pointerEvents: windowState.minimized ? 'none' : 'auto',
+				display: windowState.minimized ? 'none' : 'flex',
 				flexDirection: 'column',
 				// Avoid sticky will-change on widgets — blocks paint until interaction.
 				willChange: !isWidget && isDragging ? 'transform' : undefined,

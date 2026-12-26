@@ -17,6 +17,8 @@ export interface WindowState {
 	height: number;
 	zIndex: number;
 	minimized: boolean;
+	/** When the window was minimized; used to keep the last few minimized windows mounted. */
+	minimizedAt?: number;
 	maximized: boolean;
 	wmGroup: string;
 	wmSort: number;

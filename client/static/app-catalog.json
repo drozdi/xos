@@ -1,0 +1,2033 @@
+{
+	"apps": [
+		{
+			"id": "announcement",
+			"name": "Событие",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "announcements",
+			"name": "События",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "article",
+			"name": "Статья",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "articles",
+			"name": "Статьи",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "board",
+			"name": "Доска",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "board",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1000,
+				"height": 700
+			}
+		},
+		{
+			"id": "browser",
+			"name": "Браузер",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": false,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 640
+			}
+		},
+		{
+			"id": "browser-bookmarks",
+			"name": "Закладки",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 520,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 820,
+				"height": 560
+			}
+		},
+		{
+			"id": "calendar",
+			"name": "Календарь",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "calendar",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1000,
+				"height": 700
+			}
+		},
+		{
+			"id": "chess",
+			"name": "Шахматы",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 560
+			},
+			"defaultSize": {
+				"width": 920,
+				"height": 720
+			}
+		},
+		{
+			"id": "contact",
+			"name": "Контакт",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "contacts",
+			"name": "Контакты",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "db",
+			"name": "База",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "demo-calculator",
+			"name": "Calculator",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 280,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 320,
+				"height": 480
+			}
+		},
+		{
+			"id": "dendy",
+			"name": "Dendy (NES)",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 520,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 780,
+				"height": 640
+			}
+		},
+		{
+			"id": "device-component",
+			"name": "Тип комплектующих",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-components",
+			"name": "Типы комплектующих",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-device",
+			"name": "Устройство",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 440
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 560
+			}
+		},
+		{
+			"id": "device-devices",
+			"name": "Устройства",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-license",
+			"name": "Лицензия",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 480
+			}
+		},
+		{
+			"id": "device-license-key",
+			"name": "Ключ лицензии",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 480
+			}
+		},
+		{
+			"id": "device-licenses",
+			"name": "Лицензии",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 800,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-properties",
+			"name": "Свойства",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-property",
+			"name": "Свойство",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-software",
+			"name": "Программа",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 360,
+				"height": 300
+			},
+			"defaultSize": {
+				"width": 440,
+				"height": 360
+			}
+		},
+		{
+			"id": "device-software-type",
+			"name": "Тип программы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 320,
+				"height": 240
+			},
+			"defaultSize": {
+				"width": 400,
+				"height": 280
+			}
+		},
+		{
+			"id": "device-software-types",
+			"name": "Типы программ",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 640,
+				"height": 480
+			}
+		},
+		{
+			"id": "device-softwares",
+			"name": "Программы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-sub-device",
+			"name": "Комплектующее",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-sub-devices",
+			"name": "Комплектующие",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-type",
+			"name": "Тип устройства",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 520
+			}
+		},
+		{
+			"id": "device-types",
+			"name": "Типы устройств",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "docker",
+			"name": "Docker",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "doom",
+			"name": "doom",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"defaultSize": {
+				"width": 800,
+				"height": 600
+			}
+		},
+		{
+			"id": "doom2",
+			"name": "doom2",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"defaultSize": {
+				"width": 800,
+				"height": 600
+			}
+		},
+		{
+			"id": "explorer",
+			"name": "Проводник",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 760,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1100,
+				"height": 720
+			}
+		},
+		{
+			"id": "explorer-archiver",
+			"name": "Архиватор",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 420,
+				"height": 280
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 420
+			}
+		},
+		{
+			"id": "explorer-audio-player",
+			"name": "Аудиоплеер",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": true,
+			"startMenu": true,
+			"minSize": {
+				"width": 280,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 340,
+				"height": 460
+			}
+		},
+		{
+			"id": "explorer-code-viewer",
+			"name": "Код",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 640
+			}
+		},
+		{
+			"id": "explorer-diff",
+			"name": "Сравнение",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 560,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 680
+			}
+		},
+		{
+			"id": "explorer-image-viewer",
+			"name": "Изображения",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 420,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 640
+			}
+		},
+		{
+			"id": "explorer-map-viewer",
+			"name": "Карта",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 480,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 680
+			}
+		},
+		{
+			"id": "explorer-markdown-viewer",
+			"name": "Markdown",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 520,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 720
+			}
+		},
+		{
+			"id": "explorer-notepad",
+			"name": "Блокнот",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 560
+			}
+		},
+		{
+			"id": "explorer-office-viewer",
+			"name": "Документы",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 880,
+				"height": 680
+			}
+		},
+		{
+			"id": "explorer-open-picker",
+			"name": "Открыть файл",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": true,
+			"startMenu": false,
+			"minSize": {
+				"width": 760,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1100,
+				"height": 720
+			}
+		},
+		{
+			"id": "explorer-pdf-viewer",
+			"name": "PDF",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"startMenu": true,
+			"minSize": {
+				"width": 480,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 720
+			}
+		},
+		{
+			"id": "explorer-save-picker",
+			"name": "Сохранить файл",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": true,
+			"startMenu": false,
+			"minSize": {
+				"width": 760,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1100,
+				"height": 720
+			}
+		},
+		{
+			"id": "explorer-video-player",
+			"name": "Видеоплеер",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": true,
+			"startMenu": true,
+			"minSize": {
+				"width": 520,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1100,
+				"height": 640
+			}
+		},
+		{
+			"id": "faq",
+			"name": "Вопрос",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "faqs",
+			"name": "FAQ",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "galleries",
+			"name": "Галерея",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "gallery",
+			"name": "Фото",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "game-2048",
+			"name": "2048",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 320,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 400,
+				"height": 480
+			}
+		},
+		{
+			"id": "github",
+			"name": "GitHub",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "github",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 700
+			}
+		},
+		{
+			"id": "habits",
+			"name": "Привычки",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 820,
+				"height": 520
+			}
+		},
+		{
+			"id": "iblock-block",
+			"name": "Инфоблок",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 600
+			}
+		},
+		{
+			"id": "iblock-blocks",
+			"name": "Инфоблоки",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "iblock-element",
+			"name": "Элемент",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 420,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 680
+			}
+		},
+		{
+			"id": "iblock-elements",
+			"name": "Элементы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 800,
+				"height": 520
+			}
+		},
+		{
+			"id": "iblock-properties",
+			"name": "Свойства инфоблоков",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "iblock-property",
+			"name": "Свойство инфоблока",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 420,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 680
+			}
+		},
+		{
+			"id": "iblock-section",
+			"name": "Раздел",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 420,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 640
+			}
+		},
+		{
+			"id": "iblock-sections",
+			"name": "Разделы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "iblock-type",
+			"name": "Тип инфоблока",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 560
+			}
+		},
+		{
+			"id": "iblock-types",
+			"name": "Типы инфоблоков",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 520
+			}
+		},
+		{
+			"id": "idea",
+			"name": "Идея",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "ideas",
+			"name": "Идеи",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "inbox",
+			"name": "Inbox",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "inbox",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "inbox-message",
+			"name": "Сообщение",
+			"startMenuGroup": "inbox-message",
+			"shellRole": "app",
+			"requiredRole": "inbox",
+			"singleInstance": false,
+			"startMenu": false,
+			"minSize": {
+				"width": 420,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 640,
+				"height": 560
+			}
+		},
+		{
+			"id": "inccom",
+			"name": "Доходы и расходы",
+			"startMenuGroup": "inccom",
+			"shellRole": "app",
+			"requiredRole": "inccom",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 600
+			},
+			"defaultSize": {
+				"width": 1200,
+				"height": 800
+			}
+		},
+		{
+			"id": "inccom-qr",
+			"name": "Сканер QR",
+			"startMenuGroup": "inccom",
+			"shellRole": "app",
+			"requiredRole": "inccom",
+			"singleInstance": true,
+			"startMenu": false,
+			"minSize": {
+				"width": 320,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 420,
+				"height": 560
+			}
+		},
+		{
+			"id": "infra-map",
+			"name": "Карта инфраструктуры",
+			"startMenuGroup": "system",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1080,
+				"height": 700
+			}
+		},
+		{
+			"id": "lead",
+			"name": "Лид",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "leads",
+			"name": "Лиды",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "main-audit",
+			"name": "Аудит",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 560
+			}
+		},
+		{
+			"id": "main-claimant",
+			"name": "Доступное право",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 320,
+				"height": 280
+			},
+			"defaultSize": {
+				"width": 440,
+				"height": 420
+			}
+		},
+		{
+			"id": "main-claimants",
+			"name": "Доступные права",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 640,
+				"height": 480
+			}
+		},
+		{
+			"id": "main-group",
+			"name": "Группа",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 360,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 480,
+				"height": 520
+			}
+		},
+		{
+			"id": "main-groups",
+			"name": "Группы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 800,
+				"height": 520
+			}
+		},
+		{
+			"id": "main-ou",
+			"name": "Подразделение",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 360,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 480,
+				"height": 520
+			}
+		},
+		{
+			"id": "main-ous",
+			"name": "Подразделения",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 800,
+				"height": 520
+			}
+		},
+		{
+			"id": "main-user",
+			"name": "Пользователь",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 360,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 480,
+				"height": 560
+			}
+		},
+		{
+			"id": "main-users",
+			"name": "Пользователи",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 800,
+				"height": 520
+			}
+		},
+		{
+			"id": "media-gallery",
+			"name": "Медиа-галерея",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "explorer",
+			"singleInstance": false,
+			"minSize": {
+				"width": 640,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 1020,
+				"height": 680
+			}
+		},
+		{
+			"id": "memory",
+			"name": "Memory",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 340,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 420,
+				"height": 480
+			}
+		},
+		{
+			"id": "minesweeper",
+			"name": "Сапёр",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 360,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 400,
+				"height": 520
+			}
+		},
+		{
+			"id": "note",
+			"name": "Заметка",
+			"startMenuGroup": "notes",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "notebooks",
+			"name": "Заметки: Блокноты",
+			"startMenuGroup": "notes",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"startMenu": false,
+			"minSize": {
+				"width": 420,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 520
+			}
+		},
+		{
+			"id": "notes",
+			"name": "Заметки",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "notifications-center",
+			"name": "Центр уведомлений",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 560
+			}
+		},
+		{
+			"id": "pkb",
+			"name": "База знаний",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"requiredRole": "pkb",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 1000,
+				"height": 700
+			}
+		},
+		{
+			"id": "quake",
+			"name": "quake",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"defaultSize": {
+				"width": 800,
+				"height": 600
+			}
+		},
+		{
+			"id": "quake2",
+			"name": "quake2",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"defaultSize": {
+				"width": 800,
+				"height": 600
+			}
+		},
+		{
+			"id": "rdp",
+			"name": "Удалённый рабочий стол",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "rdp",
+			"singleInstance": false,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 1100,
+				"height": 720
+			}
+		},
+		{
+			"id": "rdp-networks",
+			"name": "Сети RDP",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "rdp",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 640
+			}
+		},
+		{
+			"id": "recipe",
+			"name": "Рецепт",
+			"startMenuGroup": "recipes",
+			"shellRole": "app",
+			"requiredRole": "recipe",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 780
+			}
+		},
+		{
+			"id": "recipe-categories",
+			"name": "Рецепты: Категории",
+			"startMenuGroup": "recipes",
+			"shellRole": "app",
+			"requiredRole": "recipe",
+			"singleInstance": true,
+			"startMenu": false,
+			"minSize": {
+				"width": 420,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 560,
+				"height": 520
+			}
+		},
+		{
+			"id": "recipes",
+			"name": "Рецепты",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "recipe",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 580
+			}
+		},
+		{
+			"id": "samba-servers",
+			"name": "Серверы Samba",
+			"startMenuGroup": "admin",
+			"shellRole": "app",
+			"requiredRole": "samba",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "schooltask-calendar",
+			"name": "Календарь класса",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 640
+			}
+		},
+		{
+			"id": "schooltask-calendar-editor",
+			"name": "Редактор расписания",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 640
+			}
+		},
+		{
+			"id": "schooltask-calendar-teacher",
+			"name": "Мои уроки",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 960,
+				"height": 640
+			}
+		},
+		{
+			"id": "schooltask-calendars",
+			"name": "Расписание",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 420,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 640,
+				"height": 480
+			}
+		},
+		{
+			"id": "schooltask-class",
+			"name": "Класс",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 640,
+				"height": 520
+			}
+		},
+		{
+			"id": "schooltask-classes",
+			"name": "Классы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 760,
+				"height": 480
+			}
+		},
+		{
+			"id": "schooltask-homeworks",
+			"name": "Домашние задания",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 520
+			}
+		},
+		{
+			"id": "schooltask-subject",
+			"name": "Предмет",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 420
+			}
+		},
+		{
+			"id": "schooltask-subjects",
+			"name": "Предметы",
+			"startMenuGroup": "default",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 320
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 480
+			}
+		},
+		{
+			"id": "service",
+			"name": "Услуга",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 720
+			}
+		},
+		{
+			"id": "services",
+			"name": "Услуги",
+			"startMenuGroup": "content",
+			"shellRole": "app",
+			"requiredRole": "iblock",
+			"singleInstance": true,
+			"minSize": {
+				"width": 560,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "settings",
+			"name": "Настройки",
+			"startMenuGroup": "system",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 400,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 520,
+				"height": 640
+			}
+		},
+		{
+			"id": "sftp",
+			"name": "SFTP",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "shell-settings",
+			"name": "Макет оболочки",
+			"startMenuGroup": "system",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 280,
+				"height": 160
+			},
+			"defaultSize": {
+				"width": 320,
+				"height": 200
+			}
+		},
+		{
+			"id": "snake",
+			"name": "Змейка",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 340,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 420,
+				"height": 520
+			}
+		},
+		{
+			"id": "solitaire",
+			"name": "Косынка",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 520
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 640
+			}
+		},
+		{
+			"id": "ssh",
+			"name": "SSH",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "sticky-note",
+			"name": "Стикер",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": false,
+			"minSize": {
+				"width": 180,
+				"height": 160
+			},
+			"defaultSize": {
+				"width": 240,
+				"height": 220
+			}
+		},
+		{
+			"id": "sudoku",
+			"name": "Судоку",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 300,
+				"height": 400
+			},
+			"defaultSize": {
+				"width": 400,
+				"height": 560
+			}
+		},
+		{
+			"id": "teamstorm",
+			"name": "TeamStorm",
+			"startMenuGroup": "ts",
+			"shellRole": "app",
+			"requiredRole": "ts",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 480
+			},
+			"defaultSize": {
+				"width": 900,
+				"height": 700
+			}
+		},
+		{
+			"id": "tic-tac-toe",
+			"name": "Крестики-нолики",
+			"startMenuGroup": "games",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 300,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 360,
+				"height": 480
+			}
+		},
+		{
+			"id": "time-tracker",
+			"name": "Трекер времени",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 480,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 780,
+				"height": 580
+			}
+		},
+		{
+			"id": "todo",
+			"name": "Заметки",
+			"startMenuGroup": "tools",
+			"shellRole": "app",
+			"singleInstance": true,
+			"minSize": {
+				"width": 420,
+				"height": 360
+			},
+			"defaultSize": {
+				"width": 720,
+				"height": 560
+			}
+		},
+		{
+			"id": "tunnel",
+			"name": "Туннель",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 640,
+				"height": 420
+			},
+			"defaultSize": {
+				"width": 860,
+				"height": 560
+			}
+		},
+		{
+			"id": "vnc",
+			"name": "Стол",
+			"startMenuGroup": "manage",
+			"shellRole": "app",
+			"requiredRole": "ssh",
+			"singleInstance": true,
+			"minSize": {
+				"width": 720,
+				"height": 460
+			},
+			"defaultSize": {
+				"width": 980,
+				"height": 640
+			}
+		},
+		{
+			"id": "widget-clock",
+			"name": "Часы",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 100,
+				"height": 56
+			},
+			"defaultSize": {
+				"width": 120,
+				"height": 72
+			}
+		},
+		{
+			"id": "widget-explorer",
+			"name": "Файлы",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"requiredRole": "explorer",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 120
+			},
+			"defaultSize": {
+				"width": 240,
+				"height": 200
+			}
+		},
+		{
+			"id": "widget-external",
+			"name": "Внешние задачи",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 120
+			},
+			"defaultSize": {
+				"width": 260,
+				"height": 220
+			}
+		},
+		{
+			"id": "widget-reminders",
+			"name": "Напоминания",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 180
+			},
+			"defaultSize": {
+				"width": 220,
+				"height": 240
+			}
+		},
+		{
+			"id": "widget-school",
+			"name": "Уроки",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 120
+			},
+			"defaultSize": {
+				"width": 240,
+				"height": 200
+			}
+		},
+		{
+			"id": "widget-today",
+			"name": "Сегодня",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 120
+			},
+			"defaultSize": {
+				"width": 240,
+				"height": 200
+			}
+		},
+		{
+			"id": "widget-upcoming",
+			"name": "Ближайшее",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 140
+			},
+			"defaultSize": {
+				"width": 240,
+				"height": 220
+			}
+		},
+		{
+			"id": "widget-weather",
+			"name": "Погода",
+			"startMenuGroup": "tools",
+			"shellRole": "widget",
+			"singleInstance": true,
+			"minSize": {
+				"width": 180,
+				"height": 80
+			},
+			"defaultSize": {
+				"width": 220,
+				"height": 96
+			}
+		}
+	]
+}

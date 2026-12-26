@@ -114,7 +114,7 @@ async function buildSnapshotFromLocal(): Promise<DesktopStateSnapshot> {
 	};
 }
 
-function sendDesktopStateKeepalive(snapshot: DesktopStateSnapshot): void {
+function sendDesktopStateKeepalive(snapshot: DesktopStateSnapshot, delta: DesktopStateDelta | null): void {
 	if (typeof fetch === 'undefined') {
 		return;
 	}
@@ -124,12 +124,14 @@ function sendDesktopStateKeepalive(snapshot: DesktopStateSnapshot): void {
 		headers.Authorization = `Bearer ${token}`;
 	}
 	const base = apiBaseURL.replace(/\/$/, '');
-	void fetch(`${base}/api/desktop-state`, {
-		method: 'PUT',
+	const snapshotBody = JSON.stringify(snapshot);
+	const useDelta = Boolean(delta) && snapshotBody.length > 60_000;
+	void fetch(`${base}/api/desktop-state${useDelta ? '?compact=1' : ''}`, {
+		method: useDelta ? 'PATCH' : 'PUT',
 		keepalive: true,
 		credentials: 'include',
 		headers,
-		body: JSON.stringify(snapshot),
+		body: useDelta ? JSON.stringify(delta) : snapshotBody,
 	}).catch(() => undefined);
 }
 
@@ -178,19 +180,27 @@ export class DesktopStatePersister {
 		return keys;
 	}
 
-	private takeDelta(): DesktopStateDelta | null {
+	private snapshotDelta(): {
+		delta: DesktopStateDelta | null;
+		setKeys: Map<SettingCategory, string[]>;
+		removeKeys: Map<SettingCategory, string[]>;
+		explorer: boolean;
+	} {
 		const set: NonNullable<DesktopStateDelta['set']> = {};
 		const remove: NonNullable<DesktopStateDelta['remove']> = {};
+		const setKeys = new Map<SettingCategory, string[]>();
+		const removeKeys = new Map<SettingCategory, string[]>();
 		let empty = true;
 		for (const category of MANAGED_SETTING_CATEGORIES) {
 			if (category !== 'USER' && category !== 'APP' && category !== 'WIN') {
 				continue;
 			}
-			const setKeys = this.dirtySet.get(category);
-			if (setKeys && setKeys.size > 0) {
+			const dirtySet = this.dirtySet.get(category);
+			if (dirtySet && dirtySet.size > 0) {
 				const values: Record<string, unknown> = {};
 				const local = readCategorySync(category);
-				for (const key of setKeys) {
+				const keys = [...dirtySet];
+				for (const key of keys) {
 					if (key in local) {
 						values[key] = local[key];
 					}
@@ -199,12 +209,13 @@ export class DesktopStatePersister {
 					set[category] = values;
 					empty = false;
 				}
-				setKeys.clear();
+				setKeys.set(category, keys);
 			}
-			const removeKeys = this.dirtyRemove.get(category);
-			if (removeKeys && removeKeys.size > 0) {
-				remove[category] = [...removeKeys];
-				removeKeys.clear();
+			const dirtyRemove = this.dirtyRemove.get(category);
+			if (dirtyRemove && dirtyRemove.size > 0) {
+				const keys = [...dirtyRemove];
+				remove[category] = keys;
+				removeKeys.set(category, keys);
 				empty = false;
 			}
 		}
@@ -215,10 +226,31 @@ export class DesktopStatePersister {
 		}
 		if (this.explorerDirty) {
 			delta.explorerLastPath = readExplorerLastPathSnapshot();
-			this.explorerDirty = false;
-			return delta;
+			return { delta, setKeys, removeKeys, explorer: true };
 		}
-		return empty ? null : delta;
+		return { delta: empty ? null : delta, setKeys, removeKeys, explorer: false };
+	}
+
+	private clearSentDelta(
+		setKeys: Map<SettingCategory, string[]>,
+		removeKeys: Map<SettingCategory, string[]>,
+		explorer: boolean,
+	): void {
+		for (const [category, keys] of setKeys) {
+			const bucket = this.dirtySet.get(category);
+			for (const key of keys) {
+				bucket?.delete(key);
+			}
+		}
+		for (const [category, keys] of removeKeys) {
+			const bucket = this.dirtyRemove.get(category);
+			for (const key of keys) {
+				bucket?.delete(key);
+			}
+		}
+		if (explorer) {
+			this.explorerDirty = false;
+		}
 	}
 
 	private readonly onVisibilityChange = (): void => {
@@ -257,7 +289,8 @@ export class DesktopStatePersister {
 			this.debounceTimer = null;
 		}
 		this.scheduled = false;
-		sendDesktopStateKeepalive(buildSnapshotFromLocalSync());
+		const pending = this.snapshotDelta();
+		sendDesktopStateKeepalive(buildSnapshotFromLocalSync(), pending.delta);
 	}
 
 	async flush(): Promise<void> {
@@ -276,11 +309,12 @@ export class DesktopStatePersister {
 		}
 
 		this.scheduled = false;
-		const delta = this.takeDelta();
+		const pending = this.snapshotDelta();
 		const run = (async () => {
 			try {
-				if (delta) {
-					await desktopStateApi.patch(delta);
+				if (pending.delta) {
+					await desktopStateApi.patch(pending.delta);
+					this.clearSentDelta(pending.setKeys, pending.removeKeys, pending.explorer);
 				} else {
 					await desktopStateApi.save(await buildSnapshotFromLocal());
 				}

@@ -74,7 +74,7 @@ describe('windowSelectors', () => {
 		useWmStore.getState().updateWindow(second, { title: 'Renamed' });
 		useWmStore.getState().minimizeWindow(second);
 
-		expect(slot.renders).toBe(1);
+		expect(slot.renders).toBe(2);
 		expect(taskbar.renders).toBe(2);
 		expect(list.renders).toBe(1);
 

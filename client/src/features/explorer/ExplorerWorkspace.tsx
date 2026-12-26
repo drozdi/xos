@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Stack, TextInput } from '@mantine/core';
+import { ActionIcon, Box, Button, Drawer, Group, Stack, TextInput } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { queryKeys } from '@/core/api/queryKeys';
 import { promptAction } from '@/core/confirm';
 import { useAppContext } from '@/core/context/AppContext';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 import { useCoreApi } from '@/core/hooks/useCoreApi';
 
 import { invalidateExplorerFolder } from './explorerQueryUtils';
@@ -109,6 +110,8 @@ export function ExplorerWorkspace({ initialPath, pickerMode }: ExplorerWorkspace
 	const [listViewMode, setListViewMode] = useState<ExplorerViewMode>('table');
 	const [sortBy, setSortBy] = useState<ExplorerSortBy>('name');
 	const [sortDir, setSortDir] = useState<ExplorerSortDir>('asc');
+	const mobileShell = useIsMobileShell();
+	const [sidebarOpened, { open: openSidebar, close: closeSidebar }] = useDisclosure(false);
 	const [newFolderOpened, { open: openNewFolder, close: closeNewFolder }] = useDisclosure(false);
 	const [disksOpened, { open: openDisks, close: closeDisks }] = useDisclosure(false);
 	const [newFolderName, setNewFolderName] = useState('');
@@ -619,14 +622,30 @@ export function ExplorerWorkspace({ initialPath, pickerMode }: ExplorerWorkspace
 				</Group>
 			)}
 
-			<Box style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-				{!isTrashView && (
+			<Box style={{ display: 'flex', flexDirection: mobileShell ? 'column' : 'row', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+				{mobileShell && !isTrashView ? (
+					<Button size="xs" variant="light" m={4} onClick={openSidebar}>
+						Папки
+					</Button>
+				) : null}
+				{mobileShell ? (
+					<Drawer opened={sidebarOpened} onClose={closeSidebar} title="Папки" padding="sm">
+						<ExplorerSidebar
+							disks={configQuery.data?.disks ?? []}
+							currentPath={currentPath}
+							onNavigate={(path) => {
+								navigateTo(path);
+								closeSidebar();
+							}}
+						/>
+					</Drawer>
+				) : !isTrashView ? (
 					<ExplorerSidebar
 						disks={configQuery.data?.disks ?? []}
 						currentPath={currentPath}
 						onNavigate={navigateTo}
 					/>
-				)}
+				) : null}
 				<Box
 					style={{
 						flex: 1,

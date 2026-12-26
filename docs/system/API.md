@@ -13,6 +13,7 @@
 | GET | `/api/account/map` | Карта прав |
 | GET | `/api/desktop-state` | Старт стола |
 | PUT | `/api/desktop-state` | Сохранение окон, темы, виджетов, истории |
+| PATCH | `/api/desktop-state?compact=1` | Дельта настроек. Ответ `{ ok: true }` |
 | GET | `/api/user-data` | Снимок prefs, в том числе активное подразделение и стикеры |
 | PUT | `/api/user-data` | Запись ключа `{ code, value }` |
 | DELETE | `/api/user-data/{code}` | Удаление ключа |

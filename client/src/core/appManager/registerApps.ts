@@ -1,3 +1,6 @@
+import { lazy } from 'react';
+import { IconApps } from '@tabler/icons-react';
+
 import { AppRegistry } from './AppRegistry';
 import type { AppManifest } from './types';
 import { useAppManager } from './useAppManager';
@@ -15,15 +18,54 @@ for (const [path, load] of Object.entries(loaders)) {
 	}
 }
 
+const CatalogPlaceholder = lazy(async () => ({
+	default: function CatalogPlaceholderApp() {
+		return null;
+	},
+}));
+
+interface CatalogApp {
+	id: string;
+	name: string;
+	startMenuGroup?: string;
+	shellRole?: 'app' | 'widget';
+	requiredRole?: string;
+	singleInstance?: boolean;
+	startMenu?: boolean;
+	minSize?: { width: number; height: number };
+	defaultSize?: { width: number; height: number };
+}
+
+function stubManifest(app: CatalogApp): AppManifest {
+	return {
+		id: app.id,
+		name: app.name,
+		version: '0',
+		icon: IconApps,
+		component: CatalogPlaceholder,
+		defaultSize: app.defaultSize ?? { width: 800, height: 600 },
+		minSize: app.minSize,
+		requiredRole: app.requiredRole,
+		startMenuGroup: app.startMenuGroup,
+		shellRole: app.shellRole ?? 'app',
+		startMenu: app.startMenu,
+		singleInstance: app.singleInstance ?? true,
+		catalogOnly: true,
+	};
+}
+
 function registerLoadedManifest(manifest: AppManifest): void {
 	AppRegistry.register(manifest);
 	if (!manifests.some((item) => item.id === manifest.id)) {
 		manifests.push(manifest);
+	} else {
+		const index = manifests.findIndex((item) => item.id === manifest.id);
+		if (index >= 0) {
+			manifests[index] = manifest;
+		}
 	}
 	useAppManager.getState().registerApps([manifest]);
 }
-
-const MANIFEST_BATCH = 12;
 
 async function importWithRetry<T>(load: () => Promise<T>): Promise<T> {
 	let lastError: unknown;
@@ -41,12 +83,12 @@ async function importWithRetry<T>(load: () => Promise<T>): Promise<T> {
 /** One manifest chunk. The window component stays lazy inside that index. */
 export async function loadAppManifest(appId: string): Promise<AppManifest | null> {
 	const existing = AppRegistry.get(appId);
-	if (existing) {
+	if (existing && !existing.catalogOnly) {
 		return existing;
 	}
 	const load = loaderById.get(appId);
 	if (!load) {
-		return null;
+		return existing && !existing.catalogOnly ? existing : null;
 	}
 	const manifest = (await importWithRetry(load)).default;
 	if (!manifest) {
@@ -57,18 +99,41 @@ export async function loadAppManifest(appId: string): Promise<AppManifest | null
 }
 
 /**
- * Load every app index (metadata only). Window bodies stay behind `React.lazy`
- * and are fetched when a window opens.
- * A single Promise.all hits the host limit and nginx answers 429 with an HTML page,
- * which the browser then refuses as a script.
+ * Load app metadata from one catalog file. Window bodies stay behind `React.lazy`
+ * and real manifests load when a window opens.
  */
 export function ensureCatalogLoaded(): Promise<void> {
-	return registerAllApps();
-}
-
-export function registerAllApps(): Promise<void> {
+	if (import.meta.env.MODE === 'test') {
+		return Promise.resolve();
+	}
 	if (!catalogLoading) {
 		catalogLoading = (async () => {
+			const response = await fetch('/app-catalog.json');
+			if (!response.ok) {
+				await registerAllApps();
+				return;
+			}
+			const payload = (await response.json()) as { apps?: CatalogApp[] };
+			for (const app of payload.apps ?? []) {
+				const existing = AppRegistry.get(app.id);
+				if (existing && !existing.catalogOnly) {
+					continue;
+				}
+				registerLoadedManifest(stubManifest(app));
+			}
+		})().catch(async () => {
+			await registerAllApps();
+		});
+	}
+	return catalogLoading;
+}
+
+const MANIFEST_BATCH = 12;
+let allManifestsLoading: Promise<void> | null = null;
+
+export function registerAllApps(): Promise<void> {
+	if (!allManifestsLoading) {
+		allManifestsLoading = (async () => {
 			const ids = [...loaderById.keys()];
 			for (let offset = 0; offset < ids.length; offset += MANIFEST_BATCH) {
 				await Promise.all(
@@ -79,5 +144,5 @@ export function registerAllApps(): Promise<void> {
 			}
 		})();
 	}
-	return catalogLoading;
+	return allManifestsLoading;
 }

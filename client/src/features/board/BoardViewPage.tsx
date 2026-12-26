@@ -3,6 +3,7 @@ import {
 	Box,
 	Button,
 	Group,
+	Menu,
 	Loader,
 	ScrollArea,
 	Stack,
@@ -11,7 +12,7 @@ import {
 } from '@mantine/core';
 import { IconArrowLeft, IconTags, IconTrash, IconUsers } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
 	type BoardDetail,
@@ -21,6 +22,7 @@ import {
 import { userDataApi } from '@/core/api/endpoints/userData';
 import { queryKeys } from '@/core/api/queryKeys';
 import { confirmAction } from '@/core/confirm/confirmAction';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 import { notifications } from '@mantine/notifications';
 
 import { BackgroundPicker } from './BackgroundPicker';
@@ -64,6 +66,9 @@ export function BoardViewPage({ boardId, initialCardId = null, onBack }: BoardVi
 	const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
 	const [membersOpened, setMembersOpened] = useState(false);
 	const [labelsOpened, setLabelsOpened] = useState(false);
+	const mobileShell = useIsMobileShell();
+	const [mobileListIndex, setMobileListIndex] = useState(0);
+	const touchX = useRef<number | null>(null);
 
 	const { filters, setFilters, matchingIds, restored } = useBoardFilters(boardId);
 
@@ -323,10 +328,52 @@ export function BoardViewPage({ boardId, initialCardId = null, onBack }: BoardVi
 					onDragEnd={dnd.handleDragEnd}
 				>
 					<ScrollArea type="auto" offsetScrollbars style={{ height: '100%' }}>
-						<Group align="flex-start" wrap="nowrap" gap="md" pb="md">
-							{lists.map((list) => (
+						{mobileShell ? (
+							<Group justify="space-between" mb="sm">
+								<Button
+									size="xs"
+									variant="light"
+									disabled={mobileListIndex <= 0}
+									onClick={() => setMobileListIndex((value) => Math.max(0, value - 1))}
+								>
+									‹
+								</Button>
+								<Text size="sm">{lists[mobileListIndex]?.title ?? 'Колонка'}</Text>
+								<Button
+									size="xs"
+									variant="light"
+									disabled={mobileListIndex >= lists.length - 1}
+									onClick={() => setMobileListIndex((value) => Math.min(lists.length - 1, value + 1))}
+								>
+									›
+								</Button>
+							</Group>
+						) : null}
+						<Group
+							align="flex-start"
+							wrap="nowrap"
+							gap="md"
+							pb="md"
+							onTouchStart={(event) => {
+								touchX.current = event.changedTouches[0]?.clientX ?? null;
+							}}
+							onTouchEnd={(event) => {
+								if (!mobileShell || touchX.current == null) {
+									return;
+								}
+								const dx = (event.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
+								if (dx < -40) {
+									setMobileListIndex((value) => Math.min(lists.length - 1, value + 1));
+								}
+								if (dx > 40) {
+									setMobileListIndex((value) => Math.max(0, value - 1));
+								}
+								touchX.current = null;
+							}}
+						>
+							{(mobileShell ? lists.slice(mobileListIndex, mobileListIndex + 1) : lists).map((list) => (
+								<Stack key={list.id} gap={4} style={{ width: mobileShell ? '100%' : undefined }}>
 								<BoardColumn
-									key={list.id}
 									list={list}
 									labels={labels}
 									members={members}
@@ -362,6 +409,36 @@ export function BoardViewPage({ boardId, initialCardId = null, onBack }: BoardVi
 									}}
 									onCardClick={setSelectedCardId}
 								/>
+								{mobileShell && canEdit
+									? list.cards.map((card) => (
+											<Menu key={card.id} withinPortal>
+												<Menu.Target>
+													<Button size="compact-xs" variant="subtle">
+														Переместить «{card.title}»
+													</Button>
+												</Menu.Target>
+												<Menu.Dropdown>
+													{lists
+														.filter((target) => target.id !== list.id)
+														.map((target) => (
+															<Menu.Item
+																key={target.id}
+																onClick={() =>
+																	moveCardMutation.mutate({
+																		cardId: card.id,
+																		listId: target.id,
+																		position: target.cards.length,
+																	})
+																}
+															>
+																{target.title}
+															</Menu.Item>
+														))}
+												</Menu.Dropdown>
+											</Menu>
+										))
+									: null}
+								</Stack>
 							))}
 							{canEdit ? (
 								<QuickAddList

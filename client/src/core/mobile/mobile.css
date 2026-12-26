@@ -1,0 +1,52 @@
+.xos-mobile-shell {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	height: var(--xos-app-height);
+	overflow: hidden;
+	background: var(--mantine-color-body);
+	padding-top: var(--xos-safe-top);
+}
+
+.xos-mobile-shell input,
+.xos-mobile-shell textarea,
+.xos-mobile-shell select {
+	font-size: 16px;
+}
+
+.xos-mobile-body {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	position: relative;
+}
+
+.xos-mobile-windows {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.xos-mobile-window {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	background: var(--mantine-color-body);
+	pointer-events: auto;
+}
+
+.xos-mobile-bottom {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	min-height: 56px;
+	padding-bottom: var(--xos-safe-bottom);
+	border-top: 1px solid var(--xos-shell-border);
+	background: var(--xos-shell-bg);
+}
+
+.xos-mobile-bottom button {
+	min-height: 44px;
+	min-width: 44px;
+}

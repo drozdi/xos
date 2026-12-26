@@ -182,7 +182,7 @@ final class ExplorerManager
         if (!method_exists($adapter, 'resolveAbsolutePath')) {
             throw new \RuntimeException('Adapter does not support path resolution');
         }
-        /** @var \Explorer\Adapter\LocalVolumeAdapter $adapter */
+        /* @var \Explorer\Adapter\LocalVolumeAdapter $adapter */
 
         return $adapter->resolveAbsolutePath($resolved['relativePath']);
     }
@@ -202,6 +202,17 @@ final class ExplorerManager
         $resolved = $this->resolve($user, $uri);
 
         return $resolved['adapter']->readContents($resolved['relativePath']);
+    }
+
+    public function previewBytes(User $user, string $uri, int $width): ?string
+    {
+        $resolved = $this->resolve($user, $uri);
+        $adapter = $resolved['adapter'];
+        if (!method_exists($adapter, 'previewBytes')) {
+            return null;
+        }
+
+        return $adapter->previewBytes((string) $resolved['relativePath'], $width);
     }
 
     /**

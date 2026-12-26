@@ -9,17 +9,17 @@ import { calendarApi } from '@/core/api/endpoints/calendarApi';
 import { inboxApi } from '@/core/api/endpoints/inboxApi';
 import { todoApi } from '@/core/api/endpoints/todoApi';
 import { useShellNotifications } from '@/core/notifications/shellNotificationsStore';
+import { useVisiblePolling } from '@/core/notifications/useVisiblePolling';
 import { canUseBoard } from '@/features/board/boardAccess';
 import { canUseCalendar } from '@/features/calendar/calendarAccess';
 import { canUseInbox } from '@/features/inbox/inboxAccess';
 import { canUseTodo } from '@/features/todo/todoAccess';
 
-const POLL_MS = 60_000;
-
 /** Polls todo, board dues and unread inbox into the shell notification feed. */
 export function DueNotifyWatcher() {
 	const push = useShellNotifications((s) => s.push);
 	const prefsRef = useRef<Record<string, boolean>>({});
+	const signatureRef = useRef('');
 	useEffect(() => {
 		void userDataApi.getOptional('notifications.prefs').then((row) => {
 			if (row?.value && typeof row.value === 'object') {
@@ -36,18 +36,114 @@ export function DueNotifyWatcher() {
 	const enabled = canUseTodo();
 	const boardEnabled = canUseBoard();
 	const inboxEnabled = canUseInbox();
+	const calendarEnabled = canUseCalendar();
 
 	const start = dayjs().subtract(1, 'hour').format('YYYY-MM-DDTHH:mm:ss');
 	const end = dayjs().add(24, 'hour').format('YYYY-MM-DDTHH:mm:ss');
+	const calendarStart = dayjs().subtract(15, 'minute').format('YYYY-MM-DDTHH:mm:ss');
+	const calendarEnd = dayjs().add(2, 'hour').format('YYYY-MM-DDTHH:mm:ss');
 
 	const dueQuery = useQuery({
 		queryKey: ['shell', 'todo-due', start.slice(0, 13)],
 		queryFn: () => todoApi.dueItems(start, end),
 		enabled,
-		refetchInterval: POLL_MS,
+		refetchInterval: false,
+		refetchIntervalInBackground: false,
 		refetchOnWindowFocus: false,
 		staleTime: 30_000,
 	});
+	const boardQuery = useQuery({
+		queryKey: ['shell', 'board-due', start.slice(0, 13)],
+		queryFn: () => boardApi.dueCards(start, end),
+		enabled: boardEnabled,
+		refetchInterval: false,
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: false,
+		staleTime: 30_000,
+	});
+	const inboxQuery = useQuery({
+		queryKey: ['inbox', 'messages', 'inbox'],
+		queryFn: () => inboxApi.list('inbox'),
+		enabled: inboxEnabled,
+		refetchInterval: false,
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: false,
+		staleTime: 30_000,
+	});
+	const calendarQuery = useQuery({
+		queryKey: ['shell', 'calendar-reminder', calendarStart.slice(0, 13)],
+		queryFn: () => calendarApi.queryEvents({ start: calendarStart, end: calendarEnd }),
+		enabled: calendarEnabled,
+		refetchInterval: false,
+		refetchIntervalInBackground: false,
+		refetchOnWindowFocus: false,
+		staleTime: 30_000,
+	});
+
+	const signature = JSON.stringify([
+		dueQuery.dataUpdatedAt,
+		boardQuery.dataUpdatedAt,
+		inboxQuery.dataUpdatedAt,
+		calendarQuery.dataUpdatedAt,
+		dueQuery.data?.length ?? 0,
+		boardQuery.data?.length ?? 0,
+		inboxQuery.data?.length ?? 0,
+		calendarQuery.data?.length ?? 0,
+	]);
+	const changed = signatureRef.current !== '' && signatureRef.current !== signature;
+	signatureRef.current = signature;
+	const polling = useVisiblePolling(changed);
+	const refetchers = useRef({
+		due: dueQuery.refetch,
+		board: boardQuery.refetch,
+		inbox: inboxQuery.refetch,
+		calendar: calendarQuery.refetch,
+	});
+	refetchers.current = {
+		due: dueQuery.refetch,
+		board: boardQuery.refetch,
+		inbox: inboxQuery.refetch,
+		calendar: calendarQuery.refetch,
+	};
+
+	useEffect(() => {
+		if (!polling.visible) {
+			return;
+		}
+		const timer = window.setInterval(() => {
+			if (enabled) {
+				void refetchers.current.due();
+			}
+			if (boardEnabled) {
+				void refetchers.current.board();
+			}
+			if (inboxEnabled) {
+				void refetchers.current.inbox();
+			}
+			if (calendarEnabled) {
+				void refetchers.current.calendar();
+			}
+		}, typeof polling.interval === 'number' ? polling.interval : 60_000);
+		return () => window.clearInterval(timer);
+	}, [boardEnabled, calendarEnabled, enabled, inboxEnabled, polling.interval, polling.visible]);
+
+	useEffect(() => {
+		if (!polling.visible) {
+			return;
+		}
+		if (enabled) {
+			void refetchers.current.due();
+		}
+		if (boardEnabled) {
+			void refetchers.current.board();
+		}
+		if (inboxEnabled) {
+			void refetchers.current.inbox();
+		}
+		if (calendarEnabled) {
+			void refetchers.current.calendar();
+		}
+	}, [boardEnabled, calendarEnabled, enabled, inboxEnabled, polling.visible]);
 
 	useEffect(() => {
 		const items = dueQuery.data ?? [];
@@ -80,15 +176,6 @@ export function DueNotifyWatcher() {
 			}
 		}
 	}, [dueQuery.data, push]);
-
-	const boardQuery = useQuery({
-		queryKey: ['shell', 'board-due', start.slice(0, 13)],
-		queryFn: () => boardApi.dueCards(start, end),
-		enabled: boardEnabled,
-		refetchInterval: POLL_MS,
-		refetchOnWindowFocus: false,
-		staleTime: 30_000,
-	});
 
 	useEffect(() => {
 		const now = dayjs();
@@ -126,16 +213,6 @@ export function DueNotifyWatcher() {
 		}
 	}, [boardQuery.data, push]);
 
-	const inboxQuery = useQuery({
-		// Same key as InboxApp: one request feeds both, and inbox mutations refresh the feed.
-		queryKey: ['inbox', 'messages', 'inbox'],
-		queryFn: () => inboxApi.list('inbox'),
-		enabled: inboxEnabled,
-		refetchInterval: POLL_MS,
-		refetchOnWindowFocus: false,
-		staleTime: 30_000,
-	});
-
 	useEffect(() => {
 		for (const message of inboxQuery.data ?? []) {
 			if (!message.is_unread) {
@@ -160,16 +237,6 @@ export function DueNotifyWatcher() {
 			}
 		}
 	}, [inboxQuery.data, push]);
-
-	const calendarEnabled = canUseCalendar();
-	const calendarQuery = useQuery({
-		queryKey: ['shell', 'calendar-reminder', start.slice(0, 13)],
-		queryFn: () => calendarApi.queryEvents({ start, end }),
-		enabled: calendarEnabled,
-		refetchInterval: POLL_MS,
-		refetchOnWindowFocus: false,
-		staleTime: 30_000,
-	});
 
 	useEffect(() => {
 		const now = dayjs();

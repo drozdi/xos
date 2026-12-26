@@ -1,9 +1,9 @@
 import { Box } from '@mantine/core';
 import { IconPencil, IconShare, IconTrash } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 
 import { confirmAction } from '@/core/confirm';
+import { useIsMobileShell } from '@/core/shell/ShellModeContext';
 
 import { DataColumn } from './DataColumn';
 import { TableData } from './TableData';
@@ -146,6 +146,7 @@ export function DataTable<T extends object>({
 	virtualized = false,
 	rowHeight = 40,
 }: DataTableProps<T>) {
+	const mobileShell = useIsMobileShell();
 	const showEdit = Boolean(onEdit && canEdit);
 	const showShare = Boolean(onShare);
 	const showDelete = Boolean(onDelete && canDelete);
@@ -233,6 +234,7 @@ export function DataTable<T extends object>({
 			defaultGroupedExpanded={defaultGroupedExpanded}
 			virtualized={virtualized}
 			rowHeight={rowHeight}
+			breakpoint={mobileShell ? 'sm' : undefined}
 		>
 			{groupItemsField ? (
 				<DataColumn<T>

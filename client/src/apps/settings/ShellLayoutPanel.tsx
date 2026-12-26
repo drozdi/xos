@@ -3,6 +3,7 @@ import { Alert, Select, Stack, Text } from '@mantine/core';
 import { HKEY_CONFIG_DEFAULTS } from '@/config/defaults';
 import { useLayoutContext } from '@/core/layout/LayoutContext';
 import { useSetting } from '@/core/settings/hooks';
+import { SHELL_MODE_SETTING_KEY, type ShellModeSetting } from '@/core/shell/useShellMode';
 
 const LAYOUT_PRESETS = [
 	{ value: 'h m f', label: 'h m f — header / main / footer' },
@@ -21,6 +22,7 @@ export function ShellLayoutPanel() {
 		'layout.mobileView',
 		HKEY_CONFIG_DEFAULTS.layout.mobileView,
 	);
+	const [shellMode, setShellMode] = useSetting<ShellModeSetting>('USER', SHELL_MODE_SETTING_KEY, 'auto');
 
 	return (
 		<Stack gap="md">
@@ -36,6 +38,22 @@ export function ShellLayoutPanel() {
 					Мобильный breakpoint: max-width 767px.
 				</Alert>
 			)}
+			<Select
+				label="Режим интерфейса"
+				description="Авто, компьютер или телефон"
+				data={[
+					{ value: 'auto', label: 'Авто' },
+					{ value: 'desktop', label: 'Компьютер' },
+					{ value: 'mobile', label: 'Телефон' },
+				]}
+				value={shellMode ?? 'auto'}
+				onChange={(value) => {
+					if (value === 'auto' || value === 'desktop' || value === 'mobile') {
+						setShellMode(value);
+					}
+				}}
+				allowDeselect={false}
+			/>
 			<Select
 				label="layout.view"
 				description="Десктопный макет"

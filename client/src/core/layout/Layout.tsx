@@ -103,8 +103,8 @@ export function Layout({ children, view: viewProp, mobileView: mobileViewProp }:
 			<Box
 				style={{
 					display: 'grid',
-					width: '100vw',
-					height: '100vh',
+					width: '100%',
+					height: 'var(--xos-app-height)',
 					overflow: 'hidden',
 					gridTemplateAreas: parsed.templateAreas,
 					gridTemplateColumns: parsed.templateColumns,
@@ -128,7 +128,7 @@ export function Layout({ children, view: viewProp, mobileView: mobileViewProp }:
 							},
 						}}
 					>
-						Вы офлайн. Данные API могут быть из кэша Service Worker.
+						Вы офлайн. Изменения сохранятся и отправятся, когда появится сеть.
 					</Alert>
 				) : null}
 				{children}

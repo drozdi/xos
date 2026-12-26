@@ -18,6 +18,16 @@ export default defineConfig({
 			name: 'chromium',
 			use: { ...devices['Desktop Chrome'] },
 		},
+		{
+			name: 'pixel-7',
+			use: { ...devices['Pixel 7'] },
+			testMatch: /mobile\.spec\.ts/,
+		},
+		{
+			name: 'iphone-13',
+			use: { ...devices['iPhone 13'] },
+			testMatch: /mobile\.spec\.ts/,
+		},
 	],
 	webServer: process.env.PLAYWRIGHT_SKIP_WEBSERVER
 		? undefined

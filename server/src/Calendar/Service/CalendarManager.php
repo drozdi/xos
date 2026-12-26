@@ -554,6 +554,9 @@ class CalendarManager extends \AbstractManager
 
         if (array_key_exists('rrule', $data)) {
             $rrule = trim((string) ($data['rrule'] ?? ''));
+            if ('' !== $rrule && !preg_match('/^(RRULE:)?FREQ=(SECONDLY|MINUTELY|HOURLY|DAILY|WEEKLY|MONTHLY|YEARLY)(;[A-Z]+=[^;]+)*$/i', $rrule)) {
+                throw new BadRequestHttpException('Некорректное правило повтора');
+            }
             $event->setRrule('' === $rrule ? null : $rrule);
         }
         if (array_key_exists('recurrence_until', $data)) {

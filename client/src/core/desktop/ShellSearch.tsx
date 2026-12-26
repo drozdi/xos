@@ -27,8 +27,13 @@ export function ShellSearch() {
 				setOpened(true);
 			}
 		};
+		const onOpen = () => setOpened(true);
 		window.addEventListener('keydown', onKey);
-		return () => window.removeEventListener('keydown', onKey);
+		window.addEventListener('xos-open-search', onOpen);
+		return () => {
+			window.removeEventListener('keydown', onKey);
+			window.removeEventListener('xos-open-search', onOpen);
+		};
 	}, []);
 
 	useEffect(() => {
