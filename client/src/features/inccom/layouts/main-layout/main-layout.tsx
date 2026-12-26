@@ -1,50 +1,50 @@
-﻿import { useIncComStandalone } from '@inccom/app/inccom-standalone';
+import { useIncComStandalone } from '@inccom/app/inccom-standalone';
+import { InOutLink } from '@inccom/features/auth/in-out-link';
 import { PersonalLink } from '@inccom/features/lk/personal-link';
-import { MainMenu } from '@inccom/features/menu/sidebar';
-import { useBreakpoint } from '@inccom/shared/hooks';
-import { $setting, useSettingDisclosure } from '@inccom/shared/setting';
+import { MOBILE_BOTTOM_NAV_HEIGHT, MobileBottomNav } from '@inccom/features/menu/mobile-bottom-nav';
+import { AddMenu, MainMenu } from '@inccom/features/menu/sidebar';
+import { transactionNewUrl } from '@inccom/shared/lib/transaction-url';
+import { $setting } from '@inccom/shared/setting';
 import { Title } from '@inccom/shared/ui';
-import { transactionNewUrl, transferNewUrl } from '@inccom/shared/lib/transaction-url';
 import {
 	ActionIcon,
 	AppShell,
+	Box,
 	Burger,
-	Button,
 	Container,
 	Divider,
 	Group,
-	Menu,
 	ScrollArea,
 } from '@mantine/core';
 import { useElementSize } from '@mantine/hooks';
-import { useMemo } from 'react';
-import { TbArrowBarLeft, TbArrowBarRight, TbArrowLeft, TbPlus } from 'react-icons/tb';
-import { Link, Outlet, useNavigate } from 'react-router-dom';
-
-import { Template } from './store';
+import { useEffect, useMemo } from 'react';
+import { TbArrowBarLeft, TbArrowBarRight, TbArrowLeft, TbReceipt, TbSearch } from 'react-icons/tb';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeBtn } from './components/theme-btn';
+import { useStoreTemplate } from '@inccom/shared/stores/template';
+import { Template } from './store';
 
 export function MainLayout() {
 	const navigate = useNavigate();
+	const location = useLocation();
 	const isStandalone = useIncComStandalone();
 	const { ref: shellRef, width: shellWidth } = useElementSize();
 	const narrow = shellWidth > 0 && shellWidth < 600;
-	const breakpoint = useBreakpoint('sm');
 	const back = useMemo<boolean>(() => {
 		return window?.history?.state?.idx > 0;
 	}, [window?.history?.state?.idx]);
-	const [mobileOpened, { toggle: toggleMobile }] = useSettingDisclosure(
-		$setting,
-		'layout.mobile',
-		false,
-	);
-	const [desktopOpened, { toggle: toggleDesktop }] = useSettingDisclosure(
-		$setting,
+	const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] =
+		$setting.useDisclosure('layout.mobile', false);
+	const [desktopOpened, { toggle: toggleDesktop }] = $setting.useDisclosure(
 		'layout.desktop',
 		true,
 	);
-	const { has: hasTemplate } = Template.use();
-	const hasFormActions = hasTemplate('footer');
+	const hasFooter = useStoreTemplate((state) => state.templates.footer != null);
+	const mobileNavOffset = narrow ? MOBILE_BOTTOM_NAV_HEIGHT : 0;
+
+	useEffect(() => {
+		closeMobile();
+	}, [location.pathname, location.search, closeMobile]);
 
 	return (
 		<AppShell
@@ -52,34 +52,39 @@ export function MainLayout() {
 			mode="static"
 			layout="alt"
 			header={{ height: 52 }}
-			footer={{ height: hasFormActions ? 48 : 0 }}
+			footer={hasFooter ? { height: 48 } : { height: 0 }}
 			navbar={{
-				width: desktopOpened ? 280 : 64,
-				breakpoint: 'sm',
+				width: narrow ? 256 : desktopOpened ? 256 : 64,
+				breakpoint: narrow ? '100em' : 'sm',
 				collapsed: {
-					mobile: narrow || !mobileOpened,
-					desktop: narrow,
+					mobile: !mobileOpened,
+					desktop: narrow ? !mobileOpened : false,
 				},
 			}}
-			style={{ height: '100%', minHeight: 0 }}
+			style={{ height: '100%', minHeight: 0, position: 'relative' }}
 		>
 			<AppShell.Header>
-				<Group h="100%" px="md" justify="space-between">
-					<Group>
-						<Burger
-							opened={mobileOpened}
-							onClick={toggleMobile}
-							hiddenFrom="sm"
-							size="sm"
-						/>
-						<ActionIcon
-							onClick={toggleDesktop}
-							visibleFrom="sm"
-							variant="default"
-						>
-							{desktopOpened ? <TbArrowBarLeft /> : <TbArrowBarRight />}
-						</ActionIcon>
-						<Divider orientation="vertical" />
+				<Group h="100%" px="md" justify="space-between" wrap="nowrap" gap="xs">
+					<Group wrap="nowrap" gap="xs" style={{ flex: 1, minWidth: 0 }}>
+						{narrow ? (
+							<Burger
+								opened={mobileOpened}
+								onClick={toggleMobile}
+								size="sm"
+								aria-label="Меню"
+								style={{ flexShrink: 0 }}
+							/>
+						) : (
+							<ActionIcon
+								onClick={toggleDesktop}
+								variant="default"
+								aria-label="Свернуть меню"
+								style={{ flexShrink: 0 }}
+							>
+								{desktopOpened ? <TbArrowBarLeft /> : <TbArrowBarRight />}
+							</ActionIcon>
+						)}
+						<Divider orientation="vertical" style={{ flexShrink: 0 }} />
 						{back ? (
 							<ActionIcon
 								variant="subtle"
@@ -89,101 +94,116 @@ export function MainLayout() {
 								<TbArrowLeft />
 							</ActionIcon>
 						) : null}
-						<Title order={1} size="h3" fw="400">
+						<Title
+							order={1}
+							size="h3"
+							fw={400}
+							style={{
+								flex: 1,
+								minWidth: 0,
+								overflow: 'hidden',
+								textOverflow: 'ellipsis',
+								whiteSpace: 'nowrap',
+							}}
+						>
 							<Template.Slot name="title" />
 						</Title>
 						<Template.Slot name="header" />
+						<ActionIcon
+							component={Link}
+							to="/search"
+							variant="subtle"
+							aria-label="Поиск по позициям"
+							style={{ flexShrink: 0 }}
+						>
+							<TbSearch size={20} />
+						</ActionIcon>
 					</Group>
-					<Group gap="sm" wrap="nowrap">
-						<Menu position="bottom-end" withinPortal>
-							<Menu.Target>
-								<Button size="sm" leftSection={<TbPlus size={16} />}>
-									Добавить
-								</Button>
-							</Menu.Target>
-							<Menu.Dropdown>
-								<Menu.Item component={Link} to={transactionNewUrl('expense')}>
-									Расход
-								</Menu.Item>
-								<Menu.Item component={Link} to={transactionNewUrl('income')}>
-									Доход
-								</Menu.Item>
-								<Menu.Item component={Link} to={transferNewUrl()}>
-									Перевод
-								</Menu.Item>
-								<Menu.Item component={Link} to={`${transactionNewUrl('expense')}&scan=1`}>
-									Сканировать чек
-								</Menu.Item>
-							</Menu.Dropdown>
-						</Menu>
-						{isStandalone ? (
-							<>
-								<PersonalLink />
-								<ThemeBtn />
-							</>
-						) : null}
-					</Group>
+					{narrow ? null : (
+						<Group wrap="nowrap" gap="xs" style={{ flexShrink: 0 }}>
+							<AddMenu />
+							{isStandalone ? (
+								<>
+									<PersonalLink />
+									<InOutLink />
+									<ThemeBtn />
+								</>
+							) : null}
+						</Group>
+					)}
+					{narrow ? (
+						<ActionIcon
+							component={Link}
+							to={`${transactionNewUrl('expense')}&scan=1`}
+							variant="light"
+							size="lg"
+							aria-label="Сканировать чек"
+						>
+							<TbReceipt size={20} />
+						</ActionIcon>
+					) : null}
 				</Group>
 			</AppShell.Header>
 			<AppShell.Navbar>
-				<AppShell.Section p="xs">
-					<Burger
-						opened={mobileOpened}
-						onClick={toggleMobile}
-						hiddenFrom="sm"
-						size="sm"
+				{narrow ? (
+					<AppShell.Section p="xs">
+						<Burger
+							opened={mobileOpened}
+							onClick={toggleMobile}
+							size="sm"
+							aria-label="Меню"
+						/>
+					</AppShell.Section>
+				) : null}
+				<AppShell.Section grow my="xs" component={ScrollArea} px="xs">
+					<MainMenu
+						mini={!narrow && !desktopOpened}
+						onNavigate={closeMobile}
 					/>
 				</AppShell.Section>
-				<AppShell.Section grow my="xs" component={ScrollArea} px="xs">
-					<MainMenu mini={!breakpoint && !desktopOpened} />
-				</AppShell.Section>
+				{isStandalone && narrow ? (
+					<AppShell.Section p="xs">
+						<Divider mb="xs" />
+						<Group justify="space-between" wrap="nowrap">
+							<PersonalLink />
+							<ThemeBtn />
+							<InOutLink />
+						</Group>
+					</AppShell.Section>
+				) : null}
 			</AppShell.Navbar>
 			<AppShell.Main style={{ minHeight: 0 }}>
 				<ScrollArea h="100%">
-					<Container size="xl" p="md">
+					<Container size="xl" p="md" pb={mobileNavOffset ? mobileNavOffset + 16 : 'md'}>
 						<Outlet />
 					</Container>
 				</ScrollArea>
 			</AppShell.Main>
-			{narrow ? (
-				<Group
-					justify="space-around"
-					py={6}
-					wrap="nowrap"
-					style={{
-						position: 'fixed',
-						left: 0,
-						right: 0,
-						bottom: hasFormActions ? 48 : 0,
-						zIndex: 5,
-						borderTop: '1px solid var(--mantine-color-default-border)',
-						background: 'var(--mantine-color-body)',
-					}}
-				>
-					<Button component={Link} to="/accounts" variant="subtle" mih={44}>Обзор</Button>
-					<Button component={Link} to="/transactions" variant="subtle" mih={44}>Журнал</Button>
-					<Button component={Link} to="/transactions/new?type=expense" mih={44}>＋</Button>
-					<Button component={Link} to="/budget" variant="subtle" mih={44}>Бюджет</Button>
-					<Menu position="top" withinPortal>
-						<Menu.Target>
-							<Button variant="subtle" size="compact-xs">Ещё</Button>
-						</Menu.Target>
-						<Menu.Dropdown>
-							<Menu.Item component={Link} to="/reports">Отчёты</Menu.Item>
-							<Menu.Item component={Link} to="/categories">Справочники</Menu.Item>
-							<Menu.Item component={Link} to="/fns">Настройки</Menu.Item>
-						</Menu.Dropdown>
-					</Menu>
-				</Group>
-			) : null}
-			{hasFormActions ? (
+			{narrow ? <MobileBottomNav hasFooter={hasFooter} /> : null}
+			{hasFooter ? (
 				<AppShell.Footer
 					px="md"
 					style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
 				>
-					<Group h="100%" align="center">
-						<Template.Slot name="footer" />
-					</Group>
+					<Box
+						h="100%"
+						style={{
+							display: 'grid',
+							gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+							alignItems: 'center',
+							gap: 'var(--mantine-spacing-sm)',
+						}}
+					>
+						<Box style={{ justifySelf: 'start', minWidth: 0 }}>
+							<Template.Slot name="footer">
+								<span />
+							</Template.Slot>
+						</Box>
+						<Box style={{ justifySelf: 'center', minWidth: 0 }}>
+							<Template.Slot name="footer-center" />
+						</Box>
+						<Box style={{ justifySelf: 'end' }} />
+					</Box>
 				</AppShell.Footer>
 			) : null}
 		</AppShell>

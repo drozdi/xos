@@ -1,10 +1,14 @@
-﻿import { api } from '@inccom/shared/api';
+import { api } from '@inccom/shared/api';
 
 import type { PaginatedResponse } from '@inccom/shared/types';
 
 import type { ApiTransfer } from '@inccom/shared/types/api';
 
-import type { ITransferFilters, ITransferPayload } from '../model/types';
+import type {
+	ITransfer,
+	ITransferFilters,
+	ITransferPayload,
+} from '../model/types';
 
 
 

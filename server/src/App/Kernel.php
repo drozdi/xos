@@ -2,6 +2,8 @@
 
 namespace App;
 
+require_once dirname(__DIR__).'/IncCom/bcmath-polyfill.php';
+
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Component\HttpKernel\Kernel as BaseKernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;

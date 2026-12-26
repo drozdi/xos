@@ -1,4 +1,4 @@
-﻿import {
+import {
 	useAccountDelete,
 	useAccountsQuery,
 	useEnumsIcons,
@@ -6,15 +6,14 @@
 	type IAccount,
 } from '@inccom/entities/account';
 import { userDataApi } from '@/core/api/endpoints/userData';
-import { confirmAction } from '@/core/confirm/confirmAction';
 import {
 	DEFAULT_ACCOUNT_CODE,
 	parseDefaultAccountId,
+	readDefaultAccountId,
 } from '@inccom/shared/lib/default-account';
+import { invalidateDefaultAccountId } from '@inccom/shared/lib/use-default-account-id';
 import { transactionNewUrl, transferNewUrl } from '@inccom/shared/lib/transaction-url';
 import classes from '@inccom/shared/ui/light-card.module.css';
-import { notification } from '@inccom/shared/notification';
-import { getErrorMessage } from '@inccom/shared/utils/error';
 import { formatBalance } from '@inccom/shared/utils/number-format';
 import {
 	ActionIcon,
@@ -24,10 +23,20 @@ import {
 	Stack,
 	Text,
 	ThemeIcon,
+	Tooltip,
 } from '@mantine/core';
+import { modals } from '@mantine/modals';
 import { useEffect, useState } from 'react';
-import { TbCircle, TbDots, TbPlus, TbStar, TbStarFilled } from 'react-icons/tb';
-import { Link } from 'react-router-dom';
+import {
+	TbCards,
+	TbCircle,
+	TbDots,
+	TbPlus,
+	TbSettings,
+	TbStar,
+	TbStarFilled,
+} from 'react-icons/tb';
+import { Link, useNavigate } from 'react-router-dom';
 
 const TYPE_ORDER = ['cash', 'debit', 'credit', 'saving', 'deposit', 'other'];
 
@@ -42,7 +51,7 @@ function resolveAccountIcon(icon: unknown) {
 	if (typeof icon === 'function') {
 		return icon as typeof TbCircle;
 	}
-	return TbCircle;
+	return TbCards;
 }
 
 function AccountCard({
@@ -55,121 +64,163 @@ function AccountCard({
 }: {
 	account: IAccount;
 	typeLabel: string;
-	Icon: typeof TbCircle;
+	Icon: typeof TbCards;
 	isDefault: boolean;
 	onMakeDefault: (account: IAccount) => void;
 	onDelete: (account: IAccount) => void;
 }) {
+	const navigate = useNavigate();
+	const journalTo = `/journal?account=${account.id}`;
+
 	return (
 		<Group
 			className={`${classes.card} ${isDefault ? classes.cardDefault : ''}`}
 			justify="space-between"
-			wrap="nowrap"
-			gap="sm"
+			wrap="wrap"
+			gap="xs"
 			px="sm"
 			py={10}
+			role="link"
+			tabIndex={0}
+			style={{ cursor: 'pointer' }}
+			onClick={() => navigate(journalTo)}
+			onKeyDown={(event) => {
+				if (event.key === 'Enter' || event.key === ' ') {
+					event.preventDefault();
+					navigate(journalTo);
+				}
+			}}
 		>
 			<Group
 				gap="sm"
 				wrap="nowrap"
-				style={{ flex: 1, minWidth: 0, color: 'inherit', textDecoration: 'none' }}
-				renderRoot={(props) => (
-					<Link {...props} to={`/accounts/${account.id}/transactions`} />
-				)}
+				justify="space-between"
+				style={{ flex: '1 1 220px', minWidth: 0 }}
 			>
-				<ThemeIcon
-					size={36}
-					radius="xl"
-					variant="filled"
-					style={{ background: account.color || '#868e96' }}
-				>
-					<Icon size={18} color="#fff" />
-				</ThemeIcon>
-				<Stack gap={2} style={{ minWidth: 0 }}>
-					<Text fw={500} size="sm" lineClamp={1}>
-						{formatAccountTitle(account)}
-					</Text>
-					<Text size="xs" c="dimmed" lineClamp={1}>
-						{typeLabel}
-					</Text>
-					{isDefault ? (
-						<Text size="xs" c="blue">
-							По умолчанию
+				<Group gap="sm" wrap="nowrap" style={{ minWidth: 0 }}>
+					<ThemeIcon
+						size={36}
+						radius="xl"
+						variant="filled"
+						style={{ background: account.color || '#868e96' }}
+					>
+						<Icon size={18} color="#fff" />
+					</ThemeIcon>
+					<Stack gap={2} style={{ minWidth: 0 }}>
+						<Text fw={500} size="sm" lineClamp={1}>
+							{formatAccountTitle(account)}
 						</Text>
-					) : null}
-				</Stack>
+						<Text size="xs" c="dimmed" lineClamp={1}>
+							{typeLabel}
+						</Text>
+						{isDefault ? (
+							<Text size="xs" c="blue">
+								По умолчанию
+							</Text>
+						) : null}
+					</Stack>
+				</Group>
+				<Text fw={600} size="sm" style={{ flexShrink: 0, whiteSpace: 'nowrap' }}>
+					{formatBalance(account.balance)}
+					{account.currency ? ` ${account.currency}` : ''}
+				</Text>
 			</Group>
-			<Text fw={600} size="sm" style={{ flexShrink: 0 }}>
-				{formatBalance(account.balance)}
-				{account.currency ? ` ${account.currency}` : ''}
-			</Text>
-			<ActionIcon
-				variant="subtle"
-				color={isDefault ? 'yellow' : 'gray'}
-				aria-label={
-					isDefault
-						? `Счёт «${account.label}» выбран по умолчанию`
-						: `Сделать «${account.label}» счётом по умолчанию`
-				}
-				onClick={() => onMakeDefault(account)}
+			<Group
+				gap={4}
+				wrap="nowrap"
+				ml="auto"
+				onClick={(event) => event.stopPropagation()}
+				onKeyDown={(event) => event.stopPropagation()}
 			>
-				{isDefault ? <TbStarFilled /> : <TbStar />}
-			</ActionIcon>
-			<Menu withinPortal position="bottom-end" shadow="sm">
-				<Menu.Target>
+				<Tooltip label="Новый расход">
 					<ActionIcon
-						variant="subtle"
-						color="gray"
-						aria-label="Действия со счётом"
-						onClick={(event) => event.stopPropagation()}
-					>
-						<TbDots />
-					</ActionIcon>
-				</Menu.Target>
-				<Menu.Dropdown>
-					<Menu.Item
-						component={Link}
-						to={`/accounts/${account.id}/transactions`}
-					>
-						Открыть журнал
-					</Menu.Item>
-					<Menu.Item
 						component={Link}
 						to={transactionNewUrl('expense', account.id)}
-					>
-						Расход
-					</Menu.Item>
-					<Menu.Item
-						component={Link}
-						to={transactionNewUrl('income', account.id)}
+						variant="light"
+						color="blue"
+						size="md"
+						aria-label={`Новый расход по счёту «${account.label}»`}
 						onClick={(event) => event.stopPropagation()}
 					>
-						Доход
-					</Menu.Item>
-					<Menu.Item
+						<TbPlus size={16} />
+					</ActionIcon>
+				</Tooltip>
+				<Tooltip label="Настройки и участники">
+					<ActionIcon
 						component={Link}
-						to={transferNewUrl(account.id)}
+						to={`/accounts/${account.id}`}
+						variant="subtle"
+						color="gray"
+						size="md"
+						aria-label={`Настройки и участники счёта «${account.label}»`}
 						onClick={(event) => event.stopPropagation()}
 					>
-						Перевод
-					</Menu.Item>
-					<Menu.Item component={Link} to={`/accounts/${account.id}/categories`}>
-						Статьи
-					</Menu.Item>
-					<Menu.Item component={Link} to={`/accounts/${account.id}`}>
-						Настройки счёта
-					</Menu.Item>
-					<Menu.Item
-						c="red"
-						onClick={(event) => {
-							event.stopPropagation();
-							onDelete(account);
-						}}
-					>
-						Удалить
-					</Menu.Item>
-				</Menu.Dropdown>
-			</Menu>
+						<TbSettings size={16} />
+					</ActionIcon>
+				</Tooltip>
+				<ActionIcon
+					variant={isDefault ? 'light' : 'subtle'}
+					color={isDefault ? 'yellow' : 'gray'}
+					aria-label={
+						isDefault
+							? `Счёт «${account.label}» выбран по умолчанию`
+							: `Сделать счёт «${account.label}» счётом по умолчанию`
+					}
+					onClick={(event) => {
+						event.preventDefault();
+						event.stopPropagation();
+						onMakeDefault(account);
+					}}
+				>
+					{isDefault ? <TbStarFilled /> : <TbStar />}
+				</ActionIcon>
+				<Menu withinPortal position="bottom-end" shadow="sm">
+					<Menu.Target>
+						<ActionIcon
+							variant="subtle"
+							color="gray"
+							aria-label={`Действия со счётом «${account.label}»`}
+							onClick={(event) => event.stopPropagation()}
+						>
+							<TbDots />
+						</ActionIcon>
+					</Menu.Target>
+					<Menu.Dropdown>
+						<Menu.Item
+							component={Link}
+							to={transactionNewUrl('income', account.id)}
+							onClick={(event) => event.stopPropagation()}
+						>
+							Доход
+						</Menu.Item>
+						<Menu.Item
+							component={Link}
+							to={transferNewUrl(account.id)}
+							onClick={(event) => event.stopPropagation()}
+						>
+							Перевод
+						</Menu.Item>
+						<Menu.Item
+							component={Link}
+							to={`/dictionaries/categories/${account.id}`}
+							onClick={(event) => event.stopPropagation()}
+						>
+							Статьи
+						</Menu.Item>
+						{account.isMaster === true ? (
+							<Menu.Item
+								c="red"
+								onClick={(event) => {
+									event.stopPropagation();
+									onDelete(account);
+								}}
+							>
+								Удалить
+							</Menu.Item>
+						) : null}
+					</Menu.Dropdown>
+				</Menu>
+			</Group>
 		</Group>
 	);
 }
@@ -183,48 +234,45 @@ export function AccountListWidget() {
 	const [defaultId, setDefaultId] = useState<number | undefined>();
 
 	useEffect(() => {
-		void userDataApi.getOptional(DEFAULT_ACCOUNT_CODE).then((row) => {
-			setDefaultId(parseDefaultAccountId(row?.value));
+		void readDefaultAccountId().then((id) => {
+			setDefaultId(id);
 		});
 	}, []);
 
 	function makeDefault(account: IAccount) {
-		const previous = defaultId;
 		setDefaultId(account.id);
 		void userDataApi
 			.upsert({
 				code: DEFAULT_ACCOUNT_CODE,
 				value: account.id,
 			})
-			.catch((error: unknown) => {
-				setDefaultId(previous);
-				notification.error('Счёт по умолчанию', getErrorMessage(error));
-			});
+			.then(() => invalidateDefaultAccountId());
 	}
 
 	function handleDelete(account: IAccount) {
-		confirmAction({
-			title: 'Удаление счёта',
-			message: `Удалить счёт «${account.label}»? Счёт с операциями удалить нельзя.`,
-			confirmLabel: 'Удалить',
-			confirmColor: 'red',
-			onConfirm: () => removeAccount(account),
-		});
-	}
-
-	async function removeAccount(account: IAccount) {
-		await deleteMutation.mutateAsync(account.id);
-		if (defaultId === account.id) {
-			setDefaultId(undefined);
-			void userDataApi
-				.upsert({
-					code: DEFAULT_ACCOUNT_CODE,
-					value: null,
-				})
-				.catch((error: unknown) => {
-					notification.error('Счёт по умолчанию', getErrorMessage(error));
+		modals.openConfirmModal({
+			title: `Удалить счёт «${account.label}»?`,
+			children: (
+				<Text size="sm">
+					Счёт с операциями удалить нельзя. Операции при этом не удаляются сами.
+				</Text>
+			),
+			labels: { confirm: 'Удалить', cancel: 'Отмена' },
+			confirmProps: { color: 'red' },
+			onConfirm: () => {
+				void deleteMutation.mutateAsync(account.id).then(() => {
+					if (defaultId === account.id) {
+						setDefaultId(undefined);
+						void userDataApi
+							.upsert({
+								code: DEFAULT_ACCOUNT_CODE,
+								value: null,
+							})
+							.then(() => invalidateDefaultAccountId());
+					}
 				});
-		}
+			},
+		});
 	}
 
 	if (isLoading) {
@@ -266,8 +314,8 @@ export function AccountListWidget() {
 				);
 			})}
 			{accounts.length === 0 ? (
-				<Text c="dimmed" size="sm">
-					Нет активных счетов.
+				<Text c="dimmed" size="sm" component={Link} to="/accounts/new">
+					Создайте первый счёт
 				</Text>
 			) : null}
 			<Link to="/accounts/new" style={{ color: 'inherit', textDecoration: 'none' }}>

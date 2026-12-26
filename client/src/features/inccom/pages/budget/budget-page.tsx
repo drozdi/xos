@@ -1,14 +1,12 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
 import { api } from '@inccom/shared/api';
-import {
-	buildAccountSelectOptions,
-	renderAccountSelectOption,
-} from '@inccom/shared/lib/format-account-select-label';
+import { AccountSelect } from '@inccom/shared/lib/account-select';
+import { buildAccountSelectOptions } from '@inccom/shared/lib/format-account-select-label';
 import { Template } from '@inccom/layouts';
-import { Alert, Anchor, Button, Group, NumberInput, Select, Stack, Switch, Table, Text } from '@mantine/core';
-import { Link } from 'react-router-dom';
+import { Alert, Button, Group, NumberInput, Stack, Switch, Table, Text } from '@mantine/core';
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 
 interface PlanLine {
 	categoryId: number;
@@ -22,9 +20,21 @@ export function BudgetPage() {
 		() => buildAccountSelectOptions(accounts.data?.items ?? [], types.findLabelByCode),
 		[accounts.data?.items, types.findLabelByCode],
 	);
-	const [accountId, setAccountId] = useState<string | null>(null);
-	const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
-	const [isPrivate, setPrivate] = useState(false);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const accountId = searchParams.get('account');
+	const month = searchParams.get('month') ?? new Date().toISOString().slice(0, 7);
+	const isPrivate = searchParams.get('scope') === 'private';
+	function writeBudgetParams(patch: { account?: string | null; month?: string; scope?: string }) {
+		const next = new URLSearchParams(searchParams);
+		const account = patch.account === undefined ? accountId : patch.account;
+		const nextMonth = patch.month ?? month;
+		const scope = patch.scope ?? (isPrivate ? 'private' : 'shared');
+		if (account) {next.set('account', account);}
+		else {next.delete('account');}
+		next.set('month', nextMonth);
+		next.set('scope', scope);
+		setSearchParams(next, { replace: true });
+	}
 	const [effectiveFrom, setEffectiveFrom] = useState<string | null>(null);
 	const [amounts, setAmounts] = useState<Record<number, string>>({});
 	const [facts, setFacts] = useState<Record<number, string>>({});
@@ -42,7 +52,11 @@ export function BudgetPage() {
 			return;
 		}
 		void api
-			.get<{ effectiveFrom: string | null; items: PlanLine[]; facts?: Array<{ categoryId: number; fact: string }> }>('/budgets', {
+			.get<{
+				effectiveFrom: string | null;
+				items: PlanLine[];
+				facts: Array<{ categoryId: number; fact: string }>;
+			}>('/budgets', {
 				params: { accountId, month: `${month}-01`, private: isPrivate },
 			})
 			.then((response) => {
@@ -52,11 +66,11 @@ export function BudgetPage() {
 					next[item.categoryId] = item.plannedSum;
 				}
 				setAmounts(next);
-				const factMap: Record<number, string> = {};
+				const nextFacts: Record<number, string> = {};
 				for (const fact of response.data.facts ?? []) {
-					factMap[fact.categoryId] = fact.fact;
+					nextFacts[fact.categoryId] = fact.fact;
 				}
-				setFacts(factMap);
+				setFacts(nextFacts);
 			});
 	}, [accountId, month, isPrivate]);
 
@@ -84,29 +98,35 @@ export function BudgetPage() {
 		<>
 			<Template.Title>Бюджет</Template.Title>
 			<Stack maw={720}>
-				<Select
-					label="Счёт"
+				<AccountSelect
+					aria-label="Счёт"
+					placeholder="Счёт"
 					data={options}
 					value={accountId}
-					onChange={setAccountId}
-					renderOption={renderAccountSelectOption}
-					searchable
+					onChange={(value) => writeBudgetParams({ account: value })}
+					allowDeselect={false}
+					w={{ base: '100%', sm: 280 }}
 				/>
-				<Group>
-					<input
-						type="month"
-						value={month}
-						onChange={(event) => setMonth(event.currentTarget.value)}
-					/>
-					<Switch
-						label="Личный бюджет"
-						checked={isPrivate}
-						onChange={(event) => setPrivate(event.currentTarget.checked)}
-					/>
+				<Group justify="space-between">
+					<Group>
+						<input
+							type="month"
+							value={month}
+							onChange={(event) => writeBudgetParams({ month: event.currentTarget.value })}
+						/>
+						<Switch
+							label="Личный бюджет"
+							checked={isPrivate}
+							onChange={(event) =>
+								writeBudgetParams({ scope: event.currentTarget.checked ? 'private' : 'shared' })
+							}
+						/>
+					</Group>
+					<Text size="sm" c="dimmed">
+						Действует с {effectiveFrom ?? 'не задан'}
+					</Text>
 				</Group>
-				<Text size="sm" c="dimmed">
-					Действует с {effectiveFrom ?? 'не задан'}
-				</Text>
+				
 				{message ? <Alert>{message}</Alert> : null}
 				<Table>
 					<Table.Thead>
@@ -120,13 +140,13 @@ export function BudgetPage() {
 						{roots.map((category) => (
 							<Table.Tr key={category.id}>
 								<Table.Td>
-									<Anchor
+									<Text
 										component={Link}
-										to="/transactions"
-										state={{ categoryId: category.id, accountId: Number(accountId) }}
+										to={`/journal?account=${accountId}&category=${category.id}&from=${month}-01`}
+										size="sm"
 									>
 										{category.label}
-									</Anchor>
+									</Text>
 								</Table.Td>
 								<Table.Td>
 									<NumberInput
@@ -142,12 +162,11 @@ export function BudgetPage() {
 									/>
 								</Table.Td>
 								<Table.Td>
-									<Text c={Number(facts[category.id] || 0) > Number(amounts[category.id] || 0) ? 'red' : undefined}>
-										{facts[category.id] || '0.00'}
-										{Number(facts[category.id] || 0) > Number(amounts[category.id] || 0) && Number(amounts[category.id] || 0) > 0
-											? ' · Превышение'
-											: ''}
-									</Text>
+									{facts[category.id] ?? '0'}
+									{Number(facts[category.id] || 0) > Number(amounts[category.id] || 0) &&
+									Number(amounts[category.id] || 0) > 0
+										? ' ⚠'
+										: ''}
 								</Table.Td>
 							</Table.Tr>
 						))}

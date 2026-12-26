@@ -10,8 +10,6 @@ export interface IItem {
 
 	categoryIds: number[];
 
-	categoryId?: number | null;
-
 	categoryLabel?: string | null;
 
 }

@@ -1,12 +1,6 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
-	useFnsCredentialsQuery,
-	useFnsReceiptFetch,
-	useFnsReceiptPreview,
-} from '@inccom/entities/fns';
-import {
 	useTransactionCreate,
-	useTransactionDelete,
 	useTransactionQuery,
 	useTransactionUpdate,
 	type ITransaction,
@@ -14,14 +8,20 @@ import {
 	type TransactionType,
 } from '@inccom/entities/transaction';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
-import { subscribeQrScan } from '@inccom/features/qr-scanner';
+import { requestTransactionDelete } from '@inccom/entities/transaction';
 import {
-	AccountColorDot,
-	buildAccountSelectOptions,
-	getAccountOptionColor,
-	renderAccountSelectOption,
-} from '@inccom/shared/lib/format-account-select-label';
-import type { ParsedFiscalQr } from '@inccom/shared/lib/parse-fiscal-qr';
+	useFnsCredentialsQuery,
+	useFnsReceiptFetch,
+	useFnsReceiptPreview,
+	type FnsReceiptItem,
+	type FnsReceiptPayload,
+} from '@inccom/entities/fns';
+import { subscribeQrScan } from '@inccom/features/qr-scanner';
+import { useAppManager } from '@/core/appManager/useAppManager';
+import { buildFiscalQr } from '@inccom/shared/lib/build-fiscal-qr';
+import { parseFiscalQr, type ParsedFiscalQr } from '@inccom/shared/lib/parse-fiscal-qr';
+import { AccountSelect } from '@inccom/shared/lib/account-select';
+import { buildAccountSelectOptions } from '@inccom/shared/lib/format-account-select-label';
 import {
 	calculateExpenseAmount,
 	confirmNegativeBalance,
@@ -30,17 +30,11 @@ import {
 	sumExpenseLineAmounts,
 	willBalanceGoNegative,
 } from '@inccom/shared/lib/negative-balance';
+import type { OperationDraft } from '@inccom/shared/lib/transaction-url';
 import { api } from '@inccom/shared/api';
-import { uniqueByValue } from '@inccom/shared/lib/unique-by-value';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
-import { formatBalance } from '@inccom/shared/utils/number-format';
-import { userDataApi } from '@/core/api/endpoints/userData';
-import { useAppManager } from '@/core/appManager/useAppManager';
-import {
-	DEFAULT_ACCOUNT_CODE,
-	parseDefaultAccountId,
-} from '@inccom/shared/lib/default-account';
+import { formatMoney, moneyInputProps } from '@inccom/shared/utils/number-format';
 import {
 	Alert,
 	Button,
@@ -48,20 +42,21 @@ import {
 	Group,
 	Modal,
 	NumberInput,
-	SegmentedControl,
-	Select,
 	SimpleGrid,
 	Stack,
 	Text,
 	TextInput,
-	TreeSelect,
 } from '@mantine/core';
-import { DateTimePicker } from '@mantine/dates';
 import { notifications } from '@mantine/notifications';
+import { useQuery } from '@tanstack/react-query';
+import { DateTimePicker } from '@mantine/dates';
+import dayjs from 'dayjs';
 import { isNotEmpty, useForm } from '@mantine/form';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { buildCategoryTree } from '../lib/category-tree';
+import { TbQrcode } from 'react-icons/tb';
+import { uniqueByValue } from '@inccom/shared/lib/unique-by-value';
+import { CategoryTreePicker } from './CategoryTreePicker';
 import { TransactionItemsEditor } from './TransactionItemsEditor';
 import classes from './transaction-form.module.css';
 
@@ -70,9 +65,8 @@ interface TransactionFormValues {
 	accountId: string | null;
 	categoryId: string | null;
 	amount: number | string;
-	date: Date | string | null;
+	date: Date | null;
 	comment: string;
-	deviceId: number | '';
 	isManualAmount: boolean;
 	fn: string;
 	fpd: string;
@@ -85,7 +79,7 @@ interface TransactionFormValues {
 		itemId: number;
 		name?: string;
 		itemName?: string;
-		categoryId?: number;
+		categoryId?: number | null;
 		source?: 'receipt' | 'manual';
 		sum?: string;
 		quantity: string;
@@ -97,12 +91,13 @@ interface TransactionFormProps {
 	id?: ITransaction['id'];
 	type?: TransactionType;
 	defaultAccountId?: number;
+	seed?: OperationDraft | null;
+	onDraft?: (draft: OperationDraft) => void;
 	onSuccess?: (transaction: ITransaction) => void;
 }
 
-function toIsoDate(value: Date | string | null): string {
-	const date = value instanceof Date ? value : value ? new Date(value) : new Date();
-	return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+function toIsoDate(value: Date | null): string {
+	return (value ?? new Date()).toISOString();
 }
 
 function toFormDate(value?: string | null): Date | null {
@@ -117,24 +112,35 @@ export function TransactionForm({
 	id,
 	type = 'expense',
 	defaultAccountId,
+	seed,
+	onDraft,
 	onSuccess,
 }: TransactionFormProps) {
-	const isExpense = type === 'expense';
+	const [searchParams] = useSearchParams();
+	const amountInputRef = useRef<HTMLInputElement>(null);
 	const launchApp = useAppManager((state) => state.launchApp);
-	const navigate = useNavigate();
-	const [searchParams, setSearchParams] = useSearchParams();
 	const scanRequested = useRef(false);
+	const [receiptJson, setReceiptJson] = useState<Record<string, unknown> | null>(null);
+	const [receiptOpened, setReceiptOpened] = useState(false);
+	const [receiptOpen, setReceiptOpen] = useState(searchParams.get('scan') === '1');
+	const [requisitesOpen, setRequisitesOpen] = useState(false);
+	const [itemsOpen, setItemsOpen] = useState(false);
+	const navigate = useNavigate();
+	const isExpense = type === 'expense';
 
 	const form = useForm<TransactionFormValues>({
 		initialValues: {
 			type,
-			accountId: defaultAccountId ? String(defaultAccountId) : null,
+			accountId: seed
+				? seed.accountId
+				: defaultAccountId
+					? String(defaultAccountId)
+					: null,
 			categoryId: null,
-			amount: 0,
-			date: new Date(),
-			comment: '',
-			deviceId: '',
-			isManualAmount: true,
+			amount: seed?.amount ?? 0,
+			date: seed?.date ?? new Date(),
+			comment: seed?.comment ?? '',
+			isManualAmount: isExpense,
 			fn: '',
 			fpd: '',
 			fp: '',
@@ -147,11 +153,26 @@ export function TransactionForm({
 		validate: {
 			accountId: isNotEmpty('Выберите счёт'),
 			categoryId: (value, values) =>
-				values.type === 'expense' || value ? null : 'Выберите категорию',
+				values.type === 'expense' || value ? null : 'Выберите статью',
 			date: (value) => (value ? null : 'Укажите дату'),
 			amount: (value) => (Number(value) > 0 ? null : 'Укажите сумму'),
 		},
 	});
+
+	useEffect(() => {
+		onDraft?.({
+			accountId: form.values.accountId,
+			amount: form.values.amount,
+			date: form.values.date,
+			comment: form.values.comment,
+		});
+	}, [
+		form.values.accountId,
+		form.values.amount,
+		form.values.date,
+		form.values.comment,
+		onDraft,
+	]);
 
 	const accountId = form.values.accountId ? Number(form.values.accountId) : 0;
 
@@ -163,15 +184,12 @@ export function TransactionForm({
 		{ enabled: accountId > 0 },
 	);
 	const { data: transactionData } = useTransactionQuery(id);
-	const createMutation = useTransactionCreate();
-	const updateMutation = useTransactionUpdate();
-	const deleteMutation = useTransactionDelete();
 	const fnsCredentialsQuery = useFnsCredentialsQuery();
 	const previewReceiptMutation = useFnsReceiptPreview();
 	const fetchReceiptMutation = useFnsReceiptFetch();
-	const [previewTicket, setPreviewTicket] = useState<unknown>(null);
-	const [receiptOpened, setReceiptOpened] = useState(false);
-	const fnsConfigured = Boolean(fnsCredentialsQuery.data?.configured);
+	const appliedStoredRef = useRef(false);
+	const createMutation = useTransactionCreate();
+	const updateMutation = useTransactionUpdate();
 
 	const accountOptions = useMemo(
 		() =>
@@ -182,12 +200,23 @@ export function TransactionForm({
 		[accountsData?.items, accountTypes.findLabelByCode],
 	);
 
+	const recentQuery = useQuery({
+		queryKey: ['categories-recent', accountId, type],
+		enabled: accountId > 0,
+		queryFn: async () => {
+			const res = await api.get<{ items: Array<{ id: number; label: string }> }>(
+				`/accounts/${accountId}/categories/recent`,
+				{ params: { type } },
+			);
+			return res.data.items ?? [];
+		},
+	});
+
 	const categoryOptions = useMemo(
 		() =>
 			uniqueByValue(
 				(categoriesData?.items ?? [])
 					.filter((category) => category.type === type)
-					.sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label))
 					.map((category) => ({
 						value: String(category.id),
 						label: category.label,
@@ -198,6 +227,13 @@ export function TransactionForm({
 					})),
 			),
 		[categoriesData?.items, type],
+	);
+	const visibleRecent = useMemo(
+		() =>
+			(recentQuery.data ?? [])
+				.filter((item) => categoryOptions.some((option) => option.value === String(item.id)))
+				.map((item) => ({ value: String(item.id), label: item.label })),
+		[categoryOptions, recentQuery.data],
 	);
 
 	useEffect(() => {
@@ -212,29 +248,29 @@ export function TransactionForm({
 			return;
 		}
 
-		if (categoryOptions.length === 0) {
-			if (form.values.categoryId !== null) {
-				form.setFieldValue('categoryId', null);
+		const currentCategoryId = form.values.categoryId;
+		if (currentCategoryId === null) {
+			const fallback = (categoriesData?.items ?? []).find(
+				(category) => category.type === type && category.isDefault,
+			);
+			if (fallback) {
+				form.setFieldValue('categoryId', String(fallback.id));
 			}
 			return;
 		}
 
-		const currentCategoryId = form.values.categoryId;
 		const isCurrentValid = categoryOptions.some(
 			(option) => option.value === currentCategoryId,
 		);
 
-		if (isCurrentValid) {
-			return;
+		if (!isCurrentValid) {
+			form.setFieldValue('categoryId', null);
 		}
-		const fallback = (categoriesData?.items ?? []).find(
-			(category) => category.type === type && category.isDefault,
-		);
-		form.setFieldValue('categoryId', fallback ? String(fallback.id) : null);
-	}, [accountId, categoriesData?.items, categoryOptions, isCategoriesFetching, type]);
+	}, [accountId, categoryOptions, form.values.categoryId, isCategoriesFetching]);
 
 	useEffect(() => {
 		if (transactionData?.id && id) {
+			const parsedQr = parseFiscalQr(transactionData.receiptQr ?? '');
 			form.setValues({
 				type: transactionData.type,
 				accountId: String(transactionData.accountId),
@@ -244,64 +280,36 @@ export function TransactionForm({
 				amount: Number(transactionData.amount),
 				date: toFormDate(transactionData.date),
 				comment: transactionData.comment ?? '',
-				deviceId: transactionData.deviceId ?? '',
 				isManualAmount: transactionData.isManualAmount,
 				fn: transactionData.fn ?? '',
 				fpd: transactionData.fpd ?? '',
 				fp: transactionData.fp ?? '',
 				fd: transactionData.fd ?? '',
-				fiscalT: '',
-				fiscalN: '1',
+				fiscalT: parsedQr.t ?? '',
+				fiscalN: parsedQr.n ?? '1',
 				mcc: transactionData.mcc ?? '',
-				items: transactionData.items.length
-					? transactionData.items.map((item) => ({
-							itemId: item.itemId,
-							itemName: item.itemName,
-							quantity: item.quantity,
-							price: item.price,
-						}))
-					: (transactionData.receipt_items ?? []).map((item) => ({
-							itemId: 0,
-							name: item.name,
-							itemName: item.name,
-							quantity: item.quantity,
-							price: item.price,
-						})),
+				items: transactionData.items.map((item) => ({
+					itemId: item.itemId ?? 0,
+					name: item.name ?? item.itemName,
+					itemName: item.itemName || item.name,
+					categoryId: item.categoryId ?? null,
+					source: item.source === 'receipt' ? 'receipt' : 'manual',
+					quantity: item.quantity ?? '1',
+					price: item.price ?? item.sum ?? '0',
+				})),
 			});
-			setPreviewTicket(transactionData.receipt_json ?? null);
-			setItemsOpen(
-				transactionData.items.length > 0 ||
-					(transactionData.receipt_items?.length ?? 0) > 0,
-			);
-			if (transactionData.has_receipt || transactionData.fn) {
+			setReceiptJson(transactionData.receiptJson ?? null);
+			setItemsOpen(transactionData.items.length > 0);
+			if (transactionData.hasReceipt || transactionData.fn) {
 				setReceiptOpen(true);
 			}
 			return;
 		}
 
-		if (!id && defaultAccountId && !form.getValues().accountId) {
+		if (!id && defaultAccountId) {
 			form.setFieldValue('accountId', String(defaultAccountId));
 		}
 	}, [transactionData, id, defaultAccountId]);
-
-	useEffect(() => {
-		if (id || defaultAccountId) {
-			return;
-		}
-		let cancelled = false;
-		void userDataApi.getOptional(DEFAULT_ACCOUNT_CODE).then((row) => {
-			if (cancelled || form.getValues().accountId) {
-				return;
-			}
-			const saved = parseDefaultAccountId(row?.value);
-			if (saved) {
-				form.setFieldValue('accountId', String(saved));
-			}
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [id, defaultAccountId]);
 
 	const applyQrDataRef = useRef(applyQrData);
 	applyQrDataRef.current = applyQrData;
@@ -329,26 +337,63 @@ export function TransactionForm({
 		});
 	}
 
+	useEffect(() => {
+		if (id || searchParams.get('scan') === '1') {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			amountInputRef.current?.focus();
+			amountInputRef.current?.select();
+		}, 0);
+		return () => window.clearTimeout(timer);
+	}, [id, type, searchParams]);
+
+	useEffect(() => {
+		if (!id || appliedStoredRef.current || !categoriesData) {
+			return;
+		}
+		if (!transactionData?.hasReceipt || (transactionData.items?.length ?? 0) > 0) {
+			return;
+		}
+		const receiptItems = transactionData.receiptItems ?? [];
+		if (!receiptItems.length) {
+			return;
+		}
+		appliedStoredRef.current = true;
+		form.setFieldValue(
+			'items',
+			receiptItems.map((item) => {
+				const name = item.name;
+				return {
+					itemId: 0,
+					name,
+					itemName: name,
+					categoryId: categoryIdForReceiptName(name),
+					source: 'receipt' as const,
+					quantity: item.quantity,
+					price: item.price,
+				};
+			}),
+		);
+		setItemsOpen(true);
+	}, [id, transactionData, categoriesData]);
+
 	function applyQrData(data: ParsedFiscalQr) {
 		if (data.fn) {form.setFieldValue('fn', data.fn);}
 		if (data.fpd) {form.setFieldValue('fpd', data.fpd);}
 		if (data.fp) {form.setFieldValue('fp', data.fp);}
 		if (data.fd) {form.setFieldValue('fd', data.fd);}
-		if (data.amount) {form.setFieldValue('amount', Number(data.amount));}
+		if (data.t) {form.setFieldValue('fiscalT', data.t);}
+		if (data.n) {form.setFieldValue('fiscalN', data.n);}
 		if (data.date) {form.setFieldValue('date', toFormDate(data.date));}
-		form.setFieldValue('fiscalT', data.t ?? '');
-		form.setFieldValue('fiscalN', data.n ?? '1');
+		if (data.amount) {form.setFieldValue('amount', Number(data.amount));}
 		form.setFieldValue('isManualAmount', true);
 		setReceiptOpen(true);
 	}
 
-	function buildReceiptPayload() {
+	function buildReceiptPayload(): FnsReceiptPayload {
 		const values = form.values;
-		const amount = calculateExpenseAmount(
-			values.amount,
-			values.isManualAmount,
-			values.items,
-		);
+		const amount = Number(values.amount);
 		return {
 			fn: values.fn || null,
 			fd: values.fd || null,
@@ -358,65 +403,79 @@ export function TransactionForm({
 			date: toIsoDate(values.date),
 			t: values.fiscalT || null,
 			n: values.fiscalN || '1',
-			type,
-			accountId: values.accountId ? Number(values.accountId) : null,
+			accountId: Number(values.accountId) > 0 ? Number(values.accountId) : null,
 		};
 	}
 
-	function applyReceiptLines(result: { items?: unknown; ticket?: unknown }) {
-		const raw = Array.isArray(result.items) ? result.items : [];
-		const lines = raw.flatMap((row) => {
-			if (!row || typeof row !== 'object') {
-				return [];
+	function categoryIdForReceiptName(name: string | undefined): number | undefined {
+		const haystack = (name ?? '').toLowerCase();
+		let best: { id: number; length: number } | null = null;
+		for (const category of categoriesData?.items ?? []) {
+			if (category.type !== type || category.isDefault) {
+				continue;
 			}
-			const item = row as {
-				itemId?: number;
-				itemName?: string;
-				name?: string;
-				quantity?: string;
-				price?: string;
-				categoryId?: number;
-				source?: 'receipt' | 'manual';
-				sum?: string;
-			};
-			const name = item.itemName || item.name || '';
-			return [{
-				itemId: item.itemId && item.itemId > 0 ? item.itemId : 0,
-				name,
-				itemName: name,
-				categoryId: item.categoryId,
-				source: 'receipt' as const,
-				quantity: String(item.quantity ?? '1'),
-				price: String(item.price ?? '0'),
-				sum: item.sum,
-			}];
-		});
-		if (lines.length) {
-			form.setFieldValue('items', lines);
+			const words = (category.keywords ?? '')
+				.split(/[,;\n]/)
+				.map((word) => word.trim().toLowerCase())
+				.filter(Boolean);
+			const label = category.label.trim().toLowerCase();
+			if (label) {
+				words.push(label);
+			}
+			for (const word of words) {
+				if (haystack.includes(word) && (best === null || word.length > best.length)) {
+					best = { id: category.id, length: word.length };
+				}
+			}
 		}
-		if (result.ticket && typeof result.ticket === 'object') {
-			setPreviewTicket(result.ticket);
+		if (best) {
+			return best.id;
 		}
+		return (categoriesData?.items ?? []).find(
+			(category) => category.type === type && category.isDefault,
+		)?.id;
+	}
+
+	function applyReceiptItems(
+		items: FnsReceiptItem[],
+		ticket: Record<string, unknown>,
+	) {
+		if (items.length) {
+			form.setFieldValue(
+				'items',
+				items.map((item) => {
+					const name = item.itemName || item.name || '';
+					return {
+						itemId: item.itemId ?? 0,
+						name,
+						itemName: name,
+						categoryId: item.categoryId ?? categoryIdForReceiptName(name),
+						source: 'receipt' as const,
+						quantity: item.quantity,
+						price: item.price,
+					};
+				}),
+			);
+		}
+		setReceiptJson(ticket);
 		setReceiptOpen(true);
 		setItemsOpen(true);
 	}
 
 	async function handleCheckReceipt() {
-		if (previewTicket || transactionData?.has_receipt) {
+		if (receiptJson || transactionData?.hasReceipt) {
 			return;
 		}
-		if (!fnsConfigured) {
+		if (!fnsCredentialsQuery.data?.configured) {
 			notification.error('ФНС', 'Сначала подтвердите телефон в настройках ФНС');
 			return;
 		}
 		try {
+			const payload = buildReceiptPayload();
 			const result = id
-				? await fetchReceiptMutation.mutateAsync({
-						transactionId: id,
-						payload: buildReceiptPayload(),
-					})
-				: await previewReceiptMutation.mutateAsync(buildReceiptPayload());
-			applyReceiptLines(result);
+				? await fetchReceiptMutation.mutateAsync({ transactionId: id, payload })
+				: await previewReceiptMutation.mutateAsync(payload);
+			applyReceiptItems(result.items ?? [], result.ticket);
 			notification.success('Чек', 'Чек получен, товары заполнены');
 		} catch (error) {
 			notification.error('Ошибка ФНС', getErrorMessage(error));
@@ -433,44 +492,76 @@ export function TransactionForm({
 		};
 
 		if (isExpense) {
+			const amount = Number(values.amount).toFixed(2);
 			payload.isManualAmount = true;
-			payload.amount = Number(values.amount).toFixed(2);
+			payload.amount = amount;
 			payload.fn = values.fn || null;
 			payload.fpd = values.fpd || null;
 			payload.fp = values.fp || null;
 			payload.fd = values.fd || null;
 			payload.mcc = values.mcc.trim() || null;
 
-			const filledItems = values.items
-				.filter((item) => item.categoryId || item.itemId > 0 || Boolean(item.name?.trim() || item.itemName?.trim()))
-				.map((item) => ({
-					itemId: item.itemId,
-					categoryId: item.categoryId,
-					source: item.source ?? 'manual',
-					name: item.name?.trim() || item.itemName?.trim() || '',
-					quantity: item.quantity,
-					price: Number(item.price).toFixed(2),
-					sum: item.sum ?? Number(item.price || 0).toFixed(2),
-				}));
-			payload.items = filledItems.length
-				? filledItems
-				: [
-						{
-							itemId: 0,
-							categoryId: values.categoryId ? Number(values.categoryId) : undefined,
-							source: 'manual' as const,
-							name: '',
-							quantity: '1',
-							price: Number(values.amount).toFixed(2),
-							sum: Number(values.amount).toFixed(2),
-						},
-					];
-			if (
-				previewTicket &&
-				typeof previewTicket === 'object' &&
-				!transactionData?.has_receipt
-			) {
-				payload.receiptJson = previewTicket as Record<string, unknown>;
+			const fallbackCategoryId = values.categoryId
+				? Number(values.categoryId)
+				: categoryOptions.find((option) => option.isDefault)?.value
+					? Number(categoryOptions.find((option) => option.isDefault)?.value)
+					: null;
+			payload.items = values.items
+				.filter(
+					(item) =>
+						item.categoryId ||
+						item.itemId > 0 ||
+						Boolean(item.name?.trim() || item.itemName?.trim()),
+				)
+				.map((item) => {
+					const name = item.name?.trim() || item.itemName?.trim() || '';
+					const categoryId =
+						item.categoryId ??
+						categoryIdForReceiptName(name) ??
+						fallbackCategoryId;
+					return {
+						itemId: item.itemId,
+						categoryId,
+						source: item.source ?? 'manual',
+						name,
+						itemName: item.itemName,
+						quantity: item.quantity,
+						price: Number(item.price).toFixed(2),
+						sum: item.sum ?? Number(item.price || 0).toFixed(2),
+					};
+				});
+			if (payload.items.length === 0) {
+				const article =
+					categoryOptions.find((option) => option.value === values.categoryId)?.label ??
+					'';
+				payload.items = [
+					{
+						itemId: 0,
+						categoryId: fallbackCategoryId,
+						source: 'manual',
+						name: article,
+						itemName: article,
+						quantity: '1',
+						price: amount,
+						sum: amount,
+					},
+				];
+			}
+			if (receiptJson && !transactionData?.hasReceipt) {
+				payload.receiptJson = receiptJson;
+			}
+			const receiptQr = buildFiscalQr({
+				fn: values.fn,
+				fd: values.fd,
+				fp: values.fp,
+				fpd: values.fpd,
+				amount: values.amount,
+				date: values.date,
+				t: values.fiscalT,
+				n: values.fiscalN,
+			});
+			if (receiptQr) {
+				payload.receiptQr = receiptQr;
 			}
 		} else {
 			payload.amount = Number(values.amount).toFixed(2);
@@ -525,16 +616,14 @@ export function TransactionForm({
 
 			if (id) {
 				notification.success('Операция сохранена');
-			} else if (!stay) {
-				const createdId = result.id;
-				const title = type === 'income' ? 'Доход сохранён' : 'Расход сохранён';
+			} else if (!stay && result.id) {
 				notifications.show({
-					title,
+					title: type === 'income' ? 'Доход сохранён' : 'Расход сохранён',
 					message: 'Отменить',
 					color: 'green',
 					autoClose: 8000,
 					onClick: () => {
-						void deleteMutation.mutateAsync(createdId);
+						void requestTransactionDelete(result.id);
 					},
 				});
 			}
@@ -548,7 +637,7 @@ export function TransactionForm({
 			}
 			onSuccess?.(result);
 		} catch (e: unknown) {
-			const error = getErrorMessage(e, 'Не удалось сохранить транзакцию');
+			const error = getErrorMessage(e, 'Не удалось сохранить операцию');
 			notification.error('Ошибка', error);
 		}
 	}
@@ -556,133 +645,43 @@ export function TransactionForm({
 	const loading = createMutation.isPending || updateMutation.isPending;
 	const receiptLoading =
 		previewReceiptMutation.isPending || fetchReceiptMutation.isPending;
-	const hasReceipt = Boolean(previewTicket) || Boolean(transactionData?.has_receipt);
+	const fnsConfigured = Boolean(fnsCredentialsQuery.data?.configured);
+	const hasReceipt = Boolean(receiptJson) || Boolean(transactionData?.hasReceipt);
 	const lineTotal = sumExpenseLineAmounts(form.values.items);
 	const amountDiscrepancy = getManualAmountDiscrepancy(
 		form.values.amount,
 		form.values.items,
 	);
-
 	const accountIdProps = form.getInputProps('accountId');
 	const categoryIdProps = form.getInputProps('categoryId');
-
-	const [requisitesOpen, setRequisitesOpen] = useState(false);
-	const [receiptOpen, setReceiptOpen] = useState(false);
-	const [itemsOpen, setItemsOpen] = useState(false);
-	const [recentArticles, setRecentArticles] = useState<Array<{ value: string; label: string }>>([]);
-
-	useEffect(() => {
-		if (accountId <= 0) {
-			setRecentArticles([]);
-			return;
-		}
-		let cancelled = false;
-		void api
-			.get<{ items: Array<{ id: number; label: string }> }>(
-				`/accounts/${accountId}/categories/recent`,
-				{ params: { type } },
-			)
-			.then((response) => {
-				if (!cancelled) {
-					setRecentArticles(
-						response.data.items.map((item) => ({
-							value: String(item.id),
-							label: item.label,
-						})),
-					);
-				}
-			})
-			.catch(() => {
-				if (!cancelled) {
-					setRecentArticles([]);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [accountId, type]);
-
-	const categoryTree = useMemo(() => buildCategoryTree(categoryOptions), [categoryOptions]);
-	const visibleRecent = useMemo(
-		() =>
-			uniqueByValue(recentArticles).filter((item) =>
-				categoryOptions.some((option) => option.value === item.value),
-			),
-		[categoryOptions, recentArticles],
-	);
-
-	const selectedAccount = (accountsData?.items ?? []).find(
-		(account) => String(account.id) === form.values.accountId,
-	);
-	const currencyLabel = selectedAccount?.currency || '₽';
-
-	function switchOperationType(next: string) {
-		if (next === 'transfer') {
-			const params = new URLSearchParams();
-			if (form.values.accountId) {
-				params.set('fromAccountId', form.values.accountId);
-			}
-			if (form.values.comment) {
-				params.set('comment', form.values.comment);
-			}
-			if (Number(form.values.amount) > 0) {
-				params.set('amount', String(form.values.amount));
-			}
-			navigate(`/transfers/new?${params.toString()}`);
-			return;
-		}
-		const params = new URLSearchParams(searchParams);
-		params.set('type', next);
-		setSearchParams(params);
-	}
+	const currencyLabel =
+		(accountsData?.items ?? []).find((account) => String(account.id) === form.values.accountId)
+			?.currency || '₽';
+	const receiptStatus = hasReceipt ? 'позиции загружены' : form.values.fn ? 'QR прочитан' : 'нет чека';
 
 	const operationFields = (
 		<Stack gap="xs">
-			{!id ? (
-				<SegmentedControl
-					value={type}
-					onChange={switchOperationType}
-					data={[
-						{ value: 'expense', label: 'Расход' },
-						{ value: 'income', label: 'Доход' },
-						{ value: 'transfer', label: 'Перевод' },
-					]}
-				/>
-			) : null}
 			<NumberInput
 				label="Сумма"
 				size="lg"
-				decimalScale={2}
 				min={0}
+				{...moneyInputProps}
 				{...form.getInputProps('amount')}
 				required
 				w="100%"
+				ref={amountInputRef}
 				data-autofocus
 				rightSection={<Text size="sm">{currencyLabel}</Text>}
 				rightSectionWidth={48}
 			/>
-			<Select
+			<AccountSelect
 				label="Счёт"
 				data={accountOptions}
 				{...accountIdProps}
-				searchable
 				required
-				renderOption={renderAccountSelectOption}
-				leftSection={
-					<AccountColorDot
-						color={getAccountOptionColor(
-							accountOptions,
-							form.values.accountId,
-						)}
-					/>
-				}
-				leftSectionPointerEvents="none"
 				placeholder={
-					isAccountsLoading && !accountOptions.length
-						? 'Загрузка…'
-						: 'Выберите счёт'
+					isAccountsLoading && !accountOptions.length ? 'Загрузка…' : 'Выберите счёт'
 				}
-				nothingFoundMessage="Счета не найдены"
 				w="100%"
 			/>
 			{visibleRecent.length > 0 ? (
@@ -700,32 +699,28 @@ export function TransactionForm({
 					))}
 				</Group>
 			) : null}
-			<TreeSelect
+			<CategoryTreePicker
 				label="Статья"
-				data={categoryTree}
-				key={`category-${accountId}`}
-				{...categoryIdProps}
-				searchable
-				allowDeselect={false}
+				data={categoryOptions}
+				value={form.values.categoryId}
+				onChange={(val) => form.setFieldValue('categoryId', val)}
 				required
 				disabled={accountId <= 0}
 				placeholder={accountId <= 0 ? 'Сначала выберите счёт' : 'Без категории'}
-				nothingFoundMessage="Статьи не найдены"
-				w="100%"
+				error={categoryIdProps.error}
 			/>
 			<DateTimePicker
 				label="Дата"
 				{...form.getInputProps('date')}
+				onChange={(value) => {
+					const parsed = value ? dayjs(value) : null;
+					form.setFieldValue('date', parsed?.isValid() ? parsed.toDate() : null);
+				}}
 				required
 				w="100%"
 			/>
 			<Group gap="xs">
-				<Button
-					type="button"
-					size="xs"
-					variant="light"
-					onClick={() => form.setFieldValue('date', new Date())}
-				>
+				<Button type="button" size="xs" variant="light" onClick={() => form.setFieldValue('date', new Date())}>
 					Сегодня
 				</Button>
 				<Button
@@ -741,21 +736,15 @@ export function TransactionForm({
 					Вчера
 				</Button>
 			</Group>
-			<TextInput
-				label="Комментарий"
-				{...form.getInputProps('comment')}
-				w="100%"
-			/>
+			<TextInput label="Комментарий" {...form.getInputProps('comment')} w="100%" />
 			{isExpense && form.values.items.length > 0 && amountDiscrepancy !== 0 ? (
 				<Text size="sm" c="yellow.8">
-					Сумма позиций {formatBalance(lineTotal)} · введено {formatBalance(Number(form.values.amount) || 0)}.
-					Расхождение {formatBalance(amountDiscrepancy)} — в учёт пойдёт введённая сумма.
+					Сумма позиций {formatMoney(lineTotal, currencyLabel)} · введено {formatMoney(Number(form.values.amount) || 0, currencyLabel)}.
+					Расхождение {formatMoney(amountDiscrepancy, currencyLabel)} — в учёт пойдёт введённая сумма.
 				</Text>
 			) : null}
 		</Stack>
 	);
-
-	const receiptStatus = hasReceipt ? 'позиции загружены' : form.values.fn ? 'QR прочитан' : 'нет чека';
 
 	const receiptFields = receiptOpen ? (
 		<Stack gap="xs">
@@ -792,7 +781,7 @@ export function TransactionForm({
 			{!fnsConfigured ? (
 				<Text size="sm" c="dimmed">
 					Чтобы получать позиции, подтвердите телефон в{' '}
-					<Text span component={Link} to="/fns" c="blue">
+					<Text span component={Link} to="/settings?section=receipts" c="blue">
 						настройках
 					</Text>
 					.
@@ -826,37 +815,39 @@ export function TransactionForm({
 			) : null}
 		</Stack>
 	) : (
-		<Group gap="xs" justify="space-between">
+		<Group gap="xs" justify="space-between" wrap="wrap">
 			<Button type="button" variant="subtle" px={0} onClick={() => setReceiptOpen(true)}>
 				Чек ▸ {receiptStatus}
 			</Button>
-			{hasReceipt || form.values.fn ? (
-				<Button
-					type="button"
-					variant="light"
-					size="compact-sm"
-					onClick={() => {
-						if (hasReceipt) {
-							setReceiptOpened(true);
-							return;
-						}
-						setReceiptOpen(true);
-					}}
-				>
-					Посмотреть чек
-				</Button>
-			) : (
-				<Button type="button" variant="light" size="compact-sm" onClick={openQrScanner}>
-					Сканировать
-				</Button>
-			)}
+			<Group gap="xs">
+				{hasReceipt || form.values.fn ? (
+					<Button
+						type="button"
+						variant="light"
+						size="compact-sm"
+						onClick={() => {
+							if (hasReceipt) {
+								setReceiptOpened(true);
+								return;
+							}
+							setReceiptOpen(true);
+						}}
+					>
+						Посмотреть чек
+					</Button>
+				) : (
+					<Button type="button" variant="light" size="compact-sm" onClick={openQrScanner}>
+						Сканировать
+					</Button>
+				)}
+			</Group>
 		</Group>
 	);
 
 	return (
 		<>
-						<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit((values) => handleSubmit(values))}>
-				<Stack>
+			<form id="transaction-form" className={classes.form} onSubmit={form.onSubmit((values) => handleSubmit(values))}>
+				<Stack maw={640}>
 					{operationFields}
 					{isExpense ? receiptFields : null}
 					{isExpense ? (
@@ -872,6 +863,7 @@ export function TransactionForm({
 									items={form.values.items}
 									categories={categoryOptions}
 									accountId={accountId}
+									currency={currencyLabel}
 									onChange={(items) => form.setFieldValue('items', items)}
 									onApplyTotal={(total) => form.setFieldValue('amount', total)}
 									disabled={loading}
@@ -914,7 +906,7 @@ export function TransactionForm({
 				size="lg"
 			>
 				<Code block style={{ maxHeight: 480, overflow: 'auto' }}>
-					{previewTicket ? JSON.stringify(previewTicket, null, 2) : ''}
+					{receiptJson ? JSON.stringify(receiptJson, null, 2) : ''}
 				</Code>
 			</Modal>
 		</>

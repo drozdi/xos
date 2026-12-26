@@ -1,6 +1,6 @@
 import { useItemsQuery } from '@inccom/entities/item';
 import type { ITransactionCreateItem } from '@inccom/entities/transaction';
-import { formatBalance } from '@inccom/shared/utils/number-format';
+import { formatMoney, moneyInputProps } from '@inccom/shared/utils/number-format';
 import {
 	ActionIcon,
 	Box,
@@ -11,20 +11,20 @@ import {
 	Stack,
 	Text,
 	TextInput,
-	TreeSelect,
 	useCombobox,
-	type TreeNodeData,
 } from '@mantine/core';
 import { keepPreviousData } from '@tanstack/react-query';
 import { useMemo, useRef } from 'react';
 import { FiPlus, FiTrash2 } from 'react-icons/fi';
-import { buildCategoryTree, type ArticleOption } from '../lib/category-tree';
+import type { ArticleOption } from '../lib/category-tree';
+import { CategoryTreePicker } from './CategoryTreePicker';
 
 interface TransactionItemsEditorProps {
 	items: ITransactionCreateItem[];
 	onChange: (items: ITransactionCreateItem[]) => void;
 	categories?: ArticleOption[];
 	accountId?: number;
+	currency?: string | null;
 	disabled?: boolean;
 	onApplyTotal?: (total: number) => void;
 }
@@ -32,7 +32,6 @@ interface TransactionItemsEditorProps {
 interface TransactionItemRowProps {
 	item: ITransactionCreateItem;
 	categories: ArticleOption[];
-	categoryTree: TreeNodeData[];
 	disabled: boolean;
 	onUpdate: (patch: Partial<ITransactionCreateItem>) => void;
 	onRemove: () => void;
@@ -57,10 +56,15 @@ function catalogLabel(item: { name: string; unit: string | null }): string {
 }
 
 function keywordsOf(category: ArticleOption | undefined): string[] {
-	return (category?.keywords ?? '')
+	const words = (category?.keywords ?? '')
 		.split(/[,;\n]+/)
 		.map((part) => part.trim().toLowerCase())
 		.filter(Boolean);
+	const label = category?.label.trim().toLowerCase() ?? '';
+	if (label) {
+		words.push(label);
+	}
+	return words;
 }
 
 function matchesArticle(name: string, category: ArticleOption | undefined): boolean {
@@ -71,6 +75,7 @@ function matchesArticle(name: string, category: ArticleOption | undefined): bool
 	const haystack = name.toLowerCase();
 	return keywords.some((keyword) => haystack.includes(keyword));
 }
+
 function draftName(item: ITransactionCreateItem): string {
 	return item.itemName ?? item.name ?? '';
 }
@@ -78,7 +83,6 @@ function draftName(item: ITransactionCreateItem): string {
 function TransactionItemRow({
 	item,
 	categories,
-	categoryTree,
 	disabled,
 	onUpdate,
 	onRemove,
@@ -127,73 +131,70 @@ function TransactionItemRow({
 
 	return (
 		<Group wrap="nowrap" gap={4} align="center">
-			<TreeSelect
-				size="xs"
-				data={categoryTree}
-				value={item.categoryId ? String(item.categoryId) : null}
-				onChange={(value) => {
-					onUpdate({ categoryId: value ? Number(value) : undefined });
-				}}
-				placeholder="Статья"
-				searchable
-				clearable
-				disabled={disabled}
-				nothingFoundMessage="Статьи не найдены"
-				style={{ flex: 1, minWidth: 0 }}
-			/>
+			<Box style={{ flex: 1, minWidth: 0 }}>
+				<CategoryTreePicker
+					size="xs"
+					data={categories}
+					value={item.categoryId ? String(item.categoryId) : null}
+					onChange={(val) => onUpdate({ categoryId: val ? Number(val) : undefined })}
+					placeholder="Статья"
+					clearable
+					disabled={disabled}
+				/>
+			</Box>
 			<Box style={{ flex: 1.4, minWidth: 0 }}>
-			<Combobox
-				store={combobox}
-				onOptionSubmit={(value) => {
-					const catalogItem = suggestions.find((row) => String(row.id) === value);
-					if (!catalogItem) {
-						return;
-					}
-					onUpdate({
-						itemId: catalogItem.id,
-						name: catalogItem.name,
-						itemName: catalogItem.name,
-					});
-					combobox.closeDropdown();
-				}}
-			>
-				<Combobox.Target>
-					<TextInput
-						size="xs"
-						placeholder="Товар"
-						value={search}
-						disabled={disabled}
-						onChange={(event) => {
-							commitName(event.currentTarget.value);
-							if (category) {
-								combobox.openDropdown();
-							}
-						}}
-						onFocus={() => {
-							if (category) {
-								combobox.openDropdown();
-							}
-						}}
-					/>
-				</Combobox.Target>
-				<Combobox.Dropdown>
-					<Combobox.Options>
-						{suggestions.length === 0 ? (
-							<Combobox.Empty>
-								{trimmedSearch
-									? 'Такого товара нет, он будет создан'
-									: 'Нет товаров по этой статье'}
-							</Combobox.Empty>
-						) : (
-							suggestions.map((catalogItem) => (
-								<Combobox.Option key={catalogItem.id} value={String(catalogItem.id)}>
-									{catalogLabel(catalogItem)}
-								</Combobox.Option>
-							))
-						)}
-					</Combobox.Options>
-				</Combobox.Dropdown>
-			</Combobox>
+				<Combobox
+					store={combobox}
+					onOptionSubmit={(value) => {
+						const catalogItem = suggestions.find((row) => String(row.id) === value);
+						if (!catalogItem) {
+							return;
+						}
+						onUpdate({
+							itemId: catalogItem.id,
+							name: catalogItem.name,
+							itemName: catalogItem.name,
+						});
+						combobox.closeDropdown();
+					}}
+				>
+					<Combobox.Target>
+						<TextInput
+							size="xs"
+							placeholder="Товар"
+							value={search}
+							disabled={disabled}
+							onChange={(event) => {
+								commitName(event.currentTarget.value);
+								if (category) {
+									combobox.openDropdown();
+								}
+							}}
+							onFocus={() => {
+								if (category) {
+									combobox.openDropdown();
+								}
+							}}
+						/>
+					</Combobox.Target>
+					<Combobox.Dropdown>
+						<Combobox.Options>
+							{suggestions.length === 0 ? (
+								<Combobox.Empty>
+									{trimmedSearch
+										? 'Такого товара нет, он будет создан'
+										: 'Нет товаров по этой статье'}
+								</Combobox.Empty>
+							) : (
+								suggestions.map((catalogItem) => (
+									<Combobox.Option key={catalogItem.id} value={String(catalogItem.id)}>
+										{catalogLabel(catalogItem)}
+									</Combobox.Option>
+								))
+							)}
+						</Combobox.Options>
+					</Combobox.Dropdown>
+				</Combobox>
 			</Box>
 			<NumberInput
 				size="xs"
@@ -213,9 +214,9 @@ function TransactionItemRow({
 				value={Number(item.price)}
 				onChange={(value) => onUpdate({ price: String(value ?? 0) })}
 				min={0}
-				decimalScale={2}
 				hideControls
 				disabled={disabled}
+				{...moneyInputProps}
 			/>
 			<ActionIcon
 				variant="subtle"
@@ -235,10 +236,10 @@ export function TransactionItemsEditor({
 	items,
 	onChange,
 	categories = [],
+	currency,
 	disabled = false,
 	onApplyTotal,
 }: TransactionItemsEditorProps) {
-	const categoryTree = useMemo(() => buildCategoryTree(categories), [categories]);
 	const rowIdsRef = useRef<string[]>([]);
 	const rowSeqRef = useRef(0);
 
@@ -284,7 +285,6 @@ export function TransactionItemsEditor({
 						key={rowKey(index)}
 						item={item}
 						categories={categories}
-						categoryTree={categoryTree}
 						disabled={disabled}
 						onUpdate={(patch) => updateItem(index, patch)}
 						onRemove={() => removeItem(index)}
@@ -307,10 +307,9 @@ export function TransactionItemsEditor({
 					size="compact-sm"
 					px={4}
 					disabled={disabled || !onApplyTotal}
-					style={{ cursor: disabled || !onApplyTotal ? undefined : 'pointer' }}
 					onClick={() => onApplyTotal?.(total)}
 				>
-					Итого {formatBalance(total)}
+					Итого {formatMoney(total, currency)}
 				</Button>
 			</Group>
 		</Stack>

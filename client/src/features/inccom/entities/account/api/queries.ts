@@ -17,7 +17,7 @@ import {
 
 const ACCOUNTS_KEY = 'accounts';
 
-const ACCOUNTS_LIST_PARAMS = { limit: 100, offset: 0 } as const;
+export const ACCOUNTS_LIST_PARAMS = { limit: 100, offset: 0 } as const;
 
 export const ACCOUNTS_LIST_QUERY_KEY = [
 	ACCOUNTS_KEY,
@@ -113,9 +113,9 @@ export function useAccountCreate() {
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (data: Partial<IAccount>) => requestAccountCreate(data),
-		onSuccess: (account) => {
+		onSuccess: async (account) => {
 			upsertAccountInListCache(queryClient, account);
-			void queryClient.invalidateQueries({ queryKey: [ACCOUNTS_KEY] });
+			await queryClient.refetchQueries({ queryKey: ACCOUNTS_LIST_QUERY_KEY });
 		},
 	});
 }

@@ -1,0 +1,47 @@
+.bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 100;
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	align-items: center;
+	min-height: 58px;
+	padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+	background: var(--mantine-color-body);
+	border-top: 1px solid var(--mantine-color-default-border);
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-height: 44px;
+	padding: 4px 2px;
+	border-radius: var(--mantine-radius-sm);
+	text-decoration: none;
+	font-size: 11px;
+	line-height: 1.1;
+	font-weight: 500;
+	color: var(--mantine-color-dimmed);
+}
+
+.item[data-active='true'] {
+	color: var(--mantine-color-blue-filled);
+}
+
+.addButton {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 46px;
+	height: 46px;
+	margin: 0 auto;
+	border-radius: 9999px;
+	background: var(--mantine-color-blue-filled);
+	color: var(--mantine-color-white);
+	box-shadow: var(--mantine-shadow-sm);
+	text-decoration: none;
+}

@@ -1,4 +1,4 @@
-﻿import { api } from '@inccom/shared/api';
+import { api } from '@inccom/shared/api';
 
 import type { PaginatedResponse } from '@inccom/shared/types';
 
@@ -24,9 +24,9 @@ function toLegacyListResponse<T>(
 
 	return {
 
-		items: paginated.items,
+		items: paginated.items ?? [],
 
-		countItems: paginated.items.length,
+		countItems: (paginated.items ?? []).length,
 
 		totalItems: paginated.total,
 
@@ -94,8 +94,6 @@ function mapTransactionPayload(
 
 		'comment',
 
-		'deviceId',
-
 		'amount',
 
 		'isManualAmount',
@@ -111,6 +109,8 @@ function mapTransactionPayload(
 		'mcc',
 
 		'receiptJson',
+
+		'receiptQr',
 
 	] as const) {
 
@@ -128,13 +128,13 @@ function mapTransactionPayload(
 
 		payload.items = data.items.map((item) => ({
 
-			itemId: item.itemId,
-
-			categoryId: item.categoryId,
-
-			source: item.source,
+			itemId: item.itemId > 0 ? item.itemId : undefined,
 
 			name: item.name ?? item.itemName,
+
+			source: item.source ?? 'manual',
+
+			categoryId: item.categoryId ?? undefined,
 
 			quantity: item.quantity,
 
@@ -161,8 +161,7 @@ export async function requestTransactionList(
 ): Promise<
 	IResponseList<ITransaction> & {
 		totals?: {
-			byCurrency: Array<Record<string, string>>;
-			count: number;
+			byCurrency?: Array<{ currency: string; income: string; expense: string; net: string }>;
 		};
 	}
 > {
@@ -177,13 +176,17 @@ export async function requestTransactionList(
 
 	};
 
-	if (params.accountId && params.accountId > 0) {
+	if (params.accountId !== undefined && params.accountId > 0) {
+
 		queryParams.account = params.accountId;
+
 	}
 
-	if (params.kind) {queryParams.kind = params.kind;}
 
-	if (params.type) {queryParams.type = params.type;}
+
+	if (params.type === 'transfer' || params.type === 'income' || params.type === 'expense') {
+		queryParams.kind = params.type;
+	}
 
 	if (params.category) {queryParams.category = params.category;}
 
@@ -194,17 +197,14 @@ export async function requestTransactionList(
 	if (params.mcc) {queryParams.mcc = params.mcc;}
 
 	if (params.q) {queryParams.q = params.q;}
-	if (params.author !== undefined && params.author !== null) {queryParams.author = params.author;}
-	if (params.deviceId) {queryParams.deviceId = params.deviceId;}
+
+	if (params.author) {queryParams.author = params.author;}
 
 
 
 	const res = await api.get<
 		PaginatedResponse<ApiTransaction> & {
-			totals?: {
-				byCurrency: Array<Record<string, string>>;
-				count: number;
-			};
+			totals?: { byCurrency?: Array<{ currency: string; income: string; expense: string; net: string }> };
 		}
 	>('/transactions', {
 
@@ -289,5 +289,59 @@ export async function requestTransactionDelete(
 
 	return existing;
 
+}
+
+export async function requestTransactionExport(
+	params: IRequestTransactionList,
+): Promise<void> {
+	const queryParams: Record<string, string | number> = {};
+	if (params.accountId !== undefined && params.accountId > 0) {
+		queryParams.account = params.accountId;
+	}
+	if (params.type === 'transfer' || params.type === 'income' || params.type === 'expense') {
+		queryParams.kind = params.type;
+	}
+	if (params.category) {queryParams.category = params.category;}
+	if (params.dateFrom) {queryParams.dateFrom = params.dateFrom;}
+	if (params.dateTo) {queryParams.dateTo = params.dateTo;}
+	if (params.q) {queryParams.q = params.q;}
+	if (params.author) {queryParams.author = params.author;}
+	const res = await api.get<Blob>('/transactions/export', {
+		params: queryParams,
+		responseType: 'blob',
+	});
+	const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8' });
+	const url = URL.createObjectURL(blob);
+	const link = document.createElement('a');
+	link.href = url;
+	link.download = 'journal.csv';
+	link.click();
+	URL.revokeObjectURL(url);
+}
+
+export type ExpenseMonthFact = {
+	total: string | number;
+	uncategorized: string | number;
+	categories: Record<string, string | number>;
+};
+
+export async function requestExpenseMonth(params: {
+	accountId?: number;
+	dateFrom: string;
+	dateTo: string;
+}): Promise<ExpenseMonthFact> {
+	const queryParams: Record<string, string | number> = {
+		dateFrom: params.dateFrom,
+		dateTo: params.dateTo,
+	};
+	if (params.accountId !== undefined && params.accountId > 0) {
+		queryParams.account = params.accountId;
+	}
+
+	const res = await api.get<ExpenseMonthFact>('/transactions/expense-month', {
+		params: queryParams,
+	});
+
+	return res.data;
 }
 

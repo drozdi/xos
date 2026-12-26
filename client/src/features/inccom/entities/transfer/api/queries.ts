@@ -1,4 +1,4 @@
-﻿import {
+import {
 
 	useMutation,
 
@@ -14,7 +14,7 @@ import { invalidateAccountBalances } from '@inccom/shared/api/invalidate-balance
 
 import { defaultTransfer } from '../model/defaults';
 
-import type { ITransferPayload } from '../model/types';
+import type { ITransfer, ITransferPayload } from '../model/types';
 
 import {
 
@@ -40,7 +40,7 @@ const TRANSACTIONS_KEY = 'transactions';
 
 
 
-function useTransfersQuery(
+export function useTransfersQuery(
 
 	params: IRequestTransferList = { limit: 100, offset: 0 },
 

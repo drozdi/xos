@@ -1,8 +1,8 @@
-﻿import { api } from '@inccom/shared/api';
+import { api } from '@inccom/shared/api';
 
 export interface ICategoryCopyRequest {
 	targetAccountId: number;
-	type?: 'income' | 'expense';
+	type?: 'income' | 'expense' | 'transfer';
 	categoryIds?: number[];
 }
 

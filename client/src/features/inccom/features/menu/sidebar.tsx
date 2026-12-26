@@ -1,12 +1,19 @@
-﻿import { Box, Group, ThemeIcon, Tooltip } from '@mantine/core';
+import { Box, Group, ThemeIcon, Tooltip } from '@mantine/core';
+import { transactionNewUrl, transferNewUrl } from '@inccom/shared/lib/transaction-url';
+import { Button, Menu } from '@mantine/core';
 import { useCallback } from 'react';
 import {
 	TbBook,
 	TbChartPie,
 	TbHistory,
 	TbHome,
+	TbChevronDown,
+	TbPlus,
+	TbReceipt,
 	TbSettings,
 	TbWallet,
+	TbArrowBigUpLines,
+	TbArrowsExchange,
 } from 'react-icons/tb';
 import { Link, useLocation, type Location } from 'react-router-dom';
 import classes from './sidebar.module.css';
@@ -23,19 +30,13 @@ const navItems: NavItem[] = [
 	{
 		label: 'Обзор',
 		icon: <TbHome />,
-		path: '/accounts',
-		isActive: (location) =>
-			location.pathname === '/accounts' ||
-			(/^\/accounts\/\d+$/.test(location.pathname) &&
-				!location.pathname.includes('/transactions')),
+		path: '/',
 	},
 	{
 		label: 'Журнал',
 		icon: <TbHistory />,
-		path: '/transactions',
-		isActive: (location) =>
-			location.pathname === '/transactions' ||
-			/\/accounts\/\d+\/transactions/.test(location.pathname),
+		path: '/journal',
+		matchPrefix: true,
 	},
 	{
 		label: 'Бюджет',
@@ -50,17 +51,66 @@ const navItems: NavItem[] = [
 	{
 		label: 'Справочники',
 		icon: <TbBook />,
-		path: '/categories',
-		isActive: (location) =>
-			location.pathname.startsWith('/categories') ||
-			location.pathname.startsWith('/items'),
+		path: '/dictionaries',
+		matchPrefix: true,
 	},
 	{
 		label: 'Настройки',
 		icon: <TbSettings />,
-		path: '/fns',
+		path: '/settings',
+		matchPrefix: true,
 	},
 ];
+
+export function AddMenu() {
+	return (
+		<Button.Group>
+			<Button
+				component={Link}
+				to={transactionNewUrl('expense')}
+				size="sm"
+				leftSection={<TbPlus size={16} />}
+			>
+				Расход
+			</Button>
+			<Menu position="bottom-end" shadow="sm">
+				<Menu.Target>
+					<Button
+						size="sm"
+						px={8}
+						aria-label="Другие типы операций"
+						style={{ borderLeft: '1px solid rgba(255, 255, 255, 0.25)' }}
+					>
+						<TbChevronDown size={16} />
+					</Button>
+				</Menu.Target>
+				<Menu.Dropdown>
+					<Menu.Item
+						component={Link}
+						to={transactionNewUrl('income')}
+						leftSection={<TbArrowBigUpLines size={16} />}
+					>
+						Доход
+					</Menu.Item>
+					<Menu.Item
+						component={Link}
+						to={transferNewUrl()}
+						leftSection={<TbArrowsExchange size={16} />}
+					>
+						Перевод
+					</Menu.Item>
+					<Menu.Item
+						component={Link}
+						to={`${transactionNewUrl('expense')}&scan=1`}
+						leftSection={<TbReceipt size={16} />}
+					>
+						Сканировать чек
+					</Menu.Item>
+				</Menu.Dropdown>
+			</Menu>
+		</Button.Group>
+	);
+}
 
 function NavbarLink({
 	icon,
@@ -68,12 +118,14 @@ function NavbarLink({
 	active,
 	path,
 	mini = false,
+	onNavigate,
 }: {
 	icon: React.ReactNode;
 	label: string;
 	active: boolean;
 	path: string;
 	mini?: boolean;
+	onNavigate?: () => void;
 }) {
 	return (
 		<Tooltip
@@ -85,7 +137,16 @@ function NavbarLink({
 			<Group
 				justify="space-between"
 				gap={0}
-				renderRoot={(props) => <Link {...props} to={path} />}
+				renderRoot={(props) => (
+					<Link
+						{...props}
+						to={path}
+						onClick={(event) => {
+							props.onClick?.(event);
+							onNavigate?.();
+						}}
+					/>
+				)}
 				className={classes.link}
 				data-active={active || undefined}
 				aria-label={label}
@@ -101,7 +162,13 @@ function NavbarLink({
 	);
 }
 
-export const MainMenu = ({ mini = false }: { mini?: boolean }) => {
+export const MainMenu = ({
+	mini = false,
+	onNavigate,
+}: {
+	mini?: boolean;
+	onNavigate?: () => void;
+}) => {
 	const location = useLocation();
 
 	const isActive = useCallback(
@@ -125,7 +192,7 @@ export const MainMenu = ({ mini = false }: { mini?: boolean }) => {
 			label={nav.label}
 			path={nav.path}
 			active={isActive(nav)}
+			onNavigate={onNavigate}
 		/>
 	));
 };
-

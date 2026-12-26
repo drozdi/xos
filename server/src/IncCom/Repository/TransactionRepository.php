@@ -72,7 +72,7 @@ class TransactionRepository extends \AbstractRepository
             }
         }
 
-        if (!empty($filters['accounts']) && is_array($filters['accounts'])) {
+        if (array_key_exists('accounts', $filters) && is_array($filters['accounts'])) {
             $accountIds = array_values(array_filter(array_map(intval(...), $filters['accounts']), static fn (int $id): bool => $id > 0));
             unset($filters['accounts']);
             if ($accountIds === []) {
@@ -144,7 +144,8 @@ class TransactionRepository extends \AbstractRepository
     {
         $idsQuery = $this->getQueryBuilder($filters, [], 0, 0, 'en');
         $idsQuery->resetDQLPart('orderBy');
-        $idsQuery->select('DISTINCT en.id AS id');
+        $idsQuery->select('en.id AS id');
+        $idsQuery->distinct();
         $ids = array_map(static fn (array $row): int => (int) $row['id'], $idsQuery->getQuery()->getScalarResult());
         if ($ids === []) {
             return [];

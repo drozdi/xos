@@ -8,7 +8,6 @@ export const defaultTransaction: ITransaction = {
 	amount: '0',
 	date: new Date().toISOString(),
 	comment: null,
-	deviceId: null,
 	accountId: 0,
 	authorId: null,
 	categoryId: null,
@@ -18,21 +17,20 @@ export const defaultTransaction: ITransaction = {
 	fpd: null,
 	fp: null,
 	fd: null,
-	has_receipt: false,
-	receipt_json: null,
-	receipt_checked_at: null,
+	hasReceipt: false,
+	receiptJson: null,
+	receiptQr: null,
 	transferId: null,
 	transferCounterparty: null,
 	items: [],
 };
 
-const defaultTransactionPayload: ITransactionPayload = {
+export const defaultTransactionPayload: ITransactionPayload = {
 	type: 'expense',
 	accountId: 0,
 	date: new Date().toISOString(),
 	categoryId: null,
 	comment: null,
-	deviceId: null,
 	isManualAmount: false,
 	items: [],
 };

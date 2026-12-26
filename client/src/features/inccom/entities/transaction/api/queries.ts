@@ -1,4 +1,4 @@
-﻿import {
+import {
 
 	useMutation,
 
@@ -22,6 +22,8 @@ import {
 
 	requestTransactionDelete,
 
+	requestExpenseMonth,
+
 	requestTransactionList,
 
 	requestTransactionRead,
@@ -38,7 +40,7 @@ const TRANSACTIONS_KEY = 'transactions';
 
 
 
-function useTransactionsQuery(
+export function useTransactionsQuery(
 
 	params: IRequestTransactionList,
 
@@ -58,12 +60,39 @@ function useTransactionsQuery(
 
 		queryFn: () => requestTransactionList(params),
 
-		enabled: params.accountId === undefined || params.accountId > 0,
+		enabled:
+			params.accountId === undefined ||
+			(typeof params.accountId === 'number' && params.accountId > 0),
 
 		...options,
 
 	});
 
+}
+
+export function useExpenseMonthQuery(params: {
+	accountId?: number;
+	dateFrom: string;
+	dateTo: string;
+}) {
+	return useQuery({
+		queryKey: [
+			TRANSACTIONS_KEY,
+			'expense-month',
+			params.accountId ?? null,
+			params.dateFrom,
+			params.dateTo,
+		],
+		queryFn: () =>
+			requestExpenseMonth({
+				accountId:
+					params.accountId !== undefined && params.accountId > 0
+						? params.accountId
+						: undefined,
+				dateFrom: params.dateFrom,
+				dateTo: params.dateTo,
+			}),
+	});
 }
 
 

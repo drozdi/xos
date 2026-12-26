@@ -1,4 +1,4 @@
-﻿import type { IAccount } from '@inccom/entities/account/model/types';
+import type { IAccount } from '@inccom/entities/account/model/types';
 import type { ICategory } from '@inccom/entities/transaction-category/model/types';
 import type { ApiAccount } from './account';
 import type { ApiTransactionCategory } from './transaction-category';
@@ -11,20 +11,13 @@ export function mapAccountFromApi(data: ApiAccount): IAccount {
 		owner_id: data.ownerId ?? data.masterId ?? 0,
 		sort: data.order ?? 0,
 		label: data.label ?? data.name ?? '',
-		description: data.description ?? null,
-		number: data.number ?? null,
 		balance: Number(data.balance ?? 0),
 		type: data.type ?? '',
 		color: data.color ?? '',
 		icon: data.icon ?? '',
 		currency: data.currency ?? 'RUB',
 		isMaster: data.isMaster,
-		participants: data.participants?.map((p) => ({
-			id: p.id,
-			name: p.name ?? p.login ?? '',
-			email: p.email ?? null,
-			login: p.login,
-		})),
+		participants: data.participants,
 	};
 }
 
@@ -34,14 +27,8 @@ export function mapAccountToApi(
 	const mapped: Record<string, unknown> = {};
 	if (data.label !== undefined) {mapped.label = data.label;}
 	if (data.sort !== undefined) {mapped.order = data.sort;}
-	for (const field of ['type', 'color', 'icon', 'balance', 'currency', 'description', 'number'] as const) {
+	for (const field of ['type', 'color', 'icon', 'balance', 'currency'] as const) {
 		if (data[field] !== undefined) {mapped[field] = data[field];}
-	}
-	if (mapped.icon === undefined || mapped.icon === '') {
-		mapped.icon = 'cards';
-	}
-	if (mapped.color === undefined || mapped.color === '') {
-		mapped.color = '#228be6';
 	}
 	return mapped;
 }

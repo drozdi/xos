@@ -18,9 +18,22 @@ export interface FnsReceiptPreviewPayload {
 	accountId?: number | null;
 }
 
+export type FnsReceiptPayload = FnsReceiptPreviewPayload;
+
+export interface FnsReceiptItem {
+	itemId?: number;
+	itemName?: string;
+	name?: string;
+	quantity: string;
+	price: string;
+	categoryId?: number;
+	source?: 'receipt' | 'manual';
+}
+
 export interface FnsReceiptResult {
 	check: { code: number | null; message: string | null };
-	ticket: unknown;
+	ticket: Record<string, unknown>;
+	items?: FnsReceiptItem[];
 	error?: string;
 	transaction?: unknown;
 }

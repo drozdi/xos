@@ -149,9 +149,20 @@ class CategoryCopyService
                 }
 
                 $categories[] = $category;
+                foreach ($this->collectDescendants($category) as $descendant) {
+                    if ($type !== null && $type !== '' && $descendant->getType() !== $type) {
+                        continue;
+                    }
+                    $categories[] = $descendant;
+                }
             }
 
-            return $categories;
+            $unique = [];
+            foreach ($categories as $category) {
+                $unique[$category->getId()] = $category;
+            }
+
+            return array_values($unique);
         }
 
         return $this->categoryRepository->findBy($criteria, ['sort' => 'ASC']);
@@ -173,5 +184,42 @@ class CategoryCopyService
     private function labelKey(string $label, ?string $type): string
     {
         return mb_strtolower(trim($label)).'|'.($type ?? '');
+    }
+
+    /**
+     * @return Category[]
+     */
+    private function collectDescendants(Category $category): array
+    {
+        $account = $category->getAccount();
+        if (!$account instanceof Account) {
+            return [];
+        }
+
+        $byParent = [];
+        foreach ($this->categoryRepository->findBy(['account' => $account]) as $item) {
+            $parentId = $item->getParent()?->getId();
+            if ($parentId === null) {
+                continue;
+            }
+            $byParent[$parentId][] = $item;
+        }
+
+        $descendants = [];
+        $stack = $byParent[$category->getId()] ?? [];
+        $seen = [];
+        while ($stack !== []) {
+            $current = array_pop($stack);
+            if (!$current instanceof Category || isset($seen[$current->getId()])) {
+                continue;
+            }
+            $seen[$current->getId()] = true;
+            $descendants[] = $current;
+            foreach ($byParent[$current->getId()] ?? [] as $child) {
+                $stack[] = $child;
+            }
+        }
+
+        return $descendants;
     }
 }

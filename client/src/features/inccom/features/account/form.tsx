@@ -1,10 +1,11 @@
-﻿import {
+import {
 	defaultAccount,
 	useAccountCreate,
 	useAccountQuery,
 	useAccountUpdate,
 	useEnumsCurrency,
 	useEnumsTypeAccount,
+	SelectIcons,
 } from '@inccom/entities/account';
 import { Template } from '@inccom/layouts';
 import {
@@ -18,8 +19,6 @@ import {
 	TextInput,
 } from '@mantine/core';
 import { isNotEmpty, useForm } from '@mantine/form';
-import { notification } from '@inccom/shared/notification';
-import { getErrorMessage } from '@inccom/shared/utils/error';
 import { balanceInputProps, formatBalance } from '@inccom/shared/utils/number-format';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -70,9 +69,9 @@ export function AccountForm({ id }: AccountFormProps) {
 		}
 		try {
 			await handleSave(form.getValues());
-			navigate('/accounts', { replace: true });
-		} catch (e: unknown) {
-			notification.error(getErrorMessage(e, 'Не удалось сохранить счёт'));
+			navigate('/accounts');
+		} catch {
+			// ошибки показываются через mutation / notification в api layer
 		}
 	}
 
@@ -85,10 +84,9 @@ export function AccountForm({ id }: AccountFormProps) {
 			const saved = await handleSave(form.getValues());
 			if (saved?.id) {
 				form.setFieldValue('id', saved.id);
-				notification.success('Счёт сохранён');
 			}
-		} catch (e: unknown) {
-			notification.error(getErrorMessage(e, 'Не удалось сохранить счёт'));
+		} catch {
+			// handled upstream
 		}
 	}
 
@@ -102,23 +100,15 @@ export function AccountForm({ id }: AccountFormProps) {
 				label="Название счета"
 				placeholder="Название счета"
 				required
+				size="sm"
 				{...form.getInputProps('label')}
-			/>
-			<TextInput
-				label="Номер счёта"
-				placeholder="IBAN / номер карты / р/с"
-				{...form.getInputProps('number')}
-			/>
-			<TextInput
-				label="Описание"
-				placeholder="Банк, комментарий"
-				{...form.getInputProps('description')}
 			/>
 			<Select
 				label="Тип"
 				placeholder="Выберите тип"
 				allowDeselect={false}
 				required
+				size="sm"
 				data={types}
 				{...form.getInputProps('type')}
 			/>
@@ -129,14 +119,16 @@ export function AccountForm({ id }: AccountFormProps) {
 				required
 				searchable
 				readOnly={isEdit}
+				size="sm"
 				data={currencies}
 				{...form.getInputProps('currency')}
 			/>
 			{isEdit ? (
 				<TextInput
 					label="Баланс"
-					description="Стартовый капитал задаётся при создании; далее меняется через транзакции"
+					description="Стартовый капитал задаётся при создании; далее меняется через операции"
 					readOnly
+					size="sm"
 					value={formatBalance(form.values.balance)}
 				/>
 			) : (
@@ -147,6 +139,7 @@ export function AccountForm({ id }: AccountFormProps) {
 					min={0}
 					step={0.01}
 					required
+					size="sm"
 					{...balanceInputProps}
 					{...form.getInputProps('balance')}
 				/>
@@ -154,6 +147,7 @@ export function AccountForm({ id }: AccountFormProps) {
 			<ColorInput
 				label="Цвет"
 				format="hex"
+				size="sm"
 				swatches={[
 					'#2e2e2e',
 					'#868e96',
@@ -172,12 +166,18 @@ export function AccountForm({ id }: AccountFormProps) {
 				]}
 				{...form.getInputProps('color')}
 			/>
+			<SelectIcons
+				value={form.values.icon}
+				color={form.values.color}
+				onChange={(value) => form.setFieldValue('icon', value)}
+			/>
 			<Template.Footer>
 				<Group>
 					<Button
 						loading={isSaving}
 						onClick={saveAndNavigate}
 						color="green"
+						size="sm"
 					>
 						Сохранить
 					</Button>
@@ -185,6 +185,7 @@ export function AccountForm({ id }: AccountFormProps) {
 						loading={isSaving}
 						onClick={saveOnly}
 						color="blue"
+						size="sm"
 					>
 						Применить
 					</Button>

@@ -36,7 +36,7 @@ export function useTransactionCategoriesQuery(
 	});
 }
 
-function useTransactionCategoryQuery(id?: ICategory['id']) {
+export function useTransactionCategoryQuery(id?: ICategory['id']) {
 	const isValidId = id !== undefined && !Number.isNaN(id) && id > 0;
 	return useQuery({
 		queryKey: [CATEGORIES_KEY, id],

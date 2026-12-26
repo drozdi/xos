@@ -1,4 +1,4 @@
-﻿import { queryClient } from '@inccom/shared/api/query-client';
+import { queryClient } from '@inccom/shared/api/query-client';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import { create } from 'zustand';
@@ -17,7 +17,7 @@ export const useStoreAccounts = create<IStoreAccount>((set, get) => ({
 	list: [],
 	load: async (reload = false) => {
 		if (reload) {
-			await queryClient.invalidateQueries({
+			queryClient.removeQueries({
 				queryKey: ['accounts'],
 			});
 		}

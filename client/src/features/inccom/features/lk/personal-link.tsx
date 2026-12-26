@@ -6,7 +6,7 @@ export function PersonalLink() {
 	const navigate = useNavigate();
 	return (
 		<ActionIcon
-			onClick={() => navigate("/fns?section=profile")}
+			onClick={() => navigate('/lk')}
 			variant="default"
 			aria-label="Настройки пользователя"
 			size="xl"

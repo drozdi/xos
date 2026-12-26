@@ -1,13 +1,13 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import { api } from '@inccom/shared/api';
-import {
-	buildAccountSelectOptions,
-	renderAccountSelectOption,
-} from '@inccom/shared/lib/format-account-select-label';
+import { AccountSelect } from '@inccom/shared/lib/account-select';
+import { buildAccountSelectOptions } from '@inccom/shared/lib/format-account-select-label';
+import { formatBalance, formatMoney } from '@inccom/shared/utils/number-format';
 import { Template } from '@inccom/layouts';
-import { Alert, Button, Group, Select, Stack, Text } from '@mantine/core';
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Alert, Button, Group, SegmentedControl, Select, Stack, Text } from '@mantine/core';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
 	Bar,
 	BarChart,
@@ -46,42 +46,44 @@ export function ReportsPage() {
 		() => buildAccountSelectOptions(accounts.data?.items ?? [], types.findLabelByCode),
 		[accounts.data?.items, types.findLabelByCode],
 	);
-	const [accountId, setAccountId] = useState<string | null>(null);
-	const [kind, setKind] = useState('expense');
-	const [from, setFrom] = useState(() => `${new Date().toISOString().slice(0, 7)}-01`);
-	const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
-	const [groupBy, setGroupBy] = useState('month');
-	const [report, setReport] = useState<ReportResponse | null>(null);
-	const [error, setError] = useState<string | null>(null);
+	const [searchParams, setSearchParams] = useSearchParams();
 	const navigate = useNavigate();
+	const accountId = searchParams.get('account') ?? '';
+	const kind = searchParams.get('type') ?? 'expense';
+	const from = searchParams.get('from') ?? `${new Date().toISOString().slice(0, 7)}-01`;
+	const to = searchParams.get('to') ?? new Date().toISOString().slice(0, 10);
+	const groupBy = searchParams.get('groupBy') === 'day' ? 'day' : 'month';
 
-	async function load(nextAccount = accountId) {
-		setError(null);
-		try {
-			const response = await api.get<ReportResponse>('/reports/summary', {
-				params: {
-					...(nextAccount ? { accountId: nextAccount } : {}),
-					from,
-					to,
-					type: kind,
-					groupBy,
-				},
-			});
-			setReport(response.data);
-		} catch {
-			setError('Не удалось загрузить данные');
+	function writeReportParams(patch: Record<string, string | null>) {
+		const next = new URLSearchParams(searchParams);
+		const current = { account: accountId, type: kind, from, to, groupBy };
+		for (const [key, value] of Object.entries({ ...current, ...patch })) {
+			if (value) {next.set(key, value);}
+			else {next.delete(key);}
 		}
+		setSearchParams(next, { replace: true });
 	}
 
-	useEffect(() => {
-		void load();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [accountId, kind, from, to, groupBy]);
+	const reportQuery = useQuery({
+		queryKey: ['reports', accountId, kind, from, to, groupBy],
+		queryFn: async () =>
+			(
+				await api.get<ReportResponse>('/reports/summary', {
+					params: {
+						...(accountId ? { accountId } : {}),
+						from,
+						to,
+						type: kind,
+						groupBy,
+					},
+				})
+			).data,
+	});
+	const report = reportQuery.data;
 
 	const categories = (report?.categories ?? []).map((row) => ({
 		name: row.label,
 		value: Number(row.total),
-		categoryId: row.categoryId,
 	}));
 	const months = (report?.months ?? []).map((row) => ({
 		month: row.month,
@@ -92,53 +94,66 @@ export function ReportsPage() {
 		fact: Number(row.total),
 		plan: Number(report?.plan.find((item) => item.categoryId === row.categoryId)?.plannedSum ?? 0),
 	}));
+	const selectedAccount = (accounts.data?.items ?? []).find(
+		(account) => String(account.id) === accountId,
+	);
+	const currencies = [
+		...new Set(
+			(accounts.data?.items ?? [])
+				.map((account) => account.currency?.trim())
+				.filter((currency): currency is string => Boolean(currency)),
+		),
+	];
+	const reportCurrency = selectedAccount?.currency ?? (currencies.length === 1 ? currencies[0] : null);
+	const formatReportValue = (value: number | string) =>
+		reportCurrency ? formatMoney(value, reportCurrency) : formatBalance(value);
 
 	return (
 		<>
 			<Template.Title>Отчёты</Template.Title>
 			<Stack>
 				<Group>
-					<Select
-						label="Счёт"
-						data={options}
-						value={accountId}
-						clearable
+					<AccountSelect
+						aria-label="Счёт"
 						placeholder="Все счета"
-						onChange={setAccountId}
-						renderOption={renderAccountSelectOption}
-						searchable
+						data={[{ value: '', label: 'Все счета' }, ...options]}
+						value={accountId}
+						onChange={(value) => writeReportParams({ account: value })}
 						w={280}
 					/>
 					<Select
-						label="Тип"
+						aria-label="Тип"
+						placeholder="Тип"
 						data={[
 							{ value: 'expense', label: 'Расход' },
 							{ value: 'income', label: 'Доход' },
 						]}
 						value={kind}
-						onChange={(value) => setKind(value ?? 'expense')}
+						onChange={(value) => writeReportParams({ type: value ?? 'expense' })}
 						w={140}
 					/>
-					<input type="date" value={from} onChange={(event) => setFrom(event.currentTarget.value)} />
-					<input type="date" value={to} onChange={(event) => setTo(event.currentTarget.value)} />
-					<Select
-						label="Группировка"
+					<SegmentedControl
+						value={groupBy}
+						onChange={(value) => writeReportParams({ groupBy: value })}
 						data={[
 							{ value: 'month', label: 'Месяцы' },
 							{ value: 'day', label: 'Дни' },
 						]}
-						value={groupBy}
-						onChange={(value) => setGroupBy(value ?? 'month')}
-						w={140}
 					/>
-					<Button onClick={() => void load()}>Повторить</Button>
+					<input type="date" value={from} onChange={(event) => writeReportParams({ from: event.currentTarget.value })} />
+					<input type="date" value={to} onChange={(event) => writeReportParams({ to: event.currentTarget.value })} />
 				</Group>
-				{error ? (
-					<Alert color="red" title="Не удалось загрузить данные">
-						<Button variant="white" onClick={() => void load()}>Повторить</Button>
+				{reportQuery.isError ? (
+					<Alert color="red">
+						Не удалось загрузить отчёт
+						<Button ml="sm" size="xs" variant="light" onClick={() => void reportQuery.refetch()}>
+							Повторить
+						</Button>
 					</Alert>
 				) : null}
-				{!error && categories.length === 0 ? <Text c="dimmed">Нет данных за период</Text> : null}
+				{!reportQuery.isLoading && categories.length === 0 ? (
+					<Text c="dimmed">Нет данных за период</Text>
+				) : null}
 				<ResponsiveContainer width="100%" height={240}>
 					<PieChart>
 						<Pie
@@ -147,23 +162,21 @@ export function ReportsPage() {
 							nameKey="name"
 							outerRadius={80}
 							onClick={(_, index) => {
-								const row = categories[index];
-								if (!row) {
-									return;
-								}
-								navigate('/transactions', {
-									state: {
-										categoryId: row.categoryId,
-										accountId: accountId ? Number(accountId) : undefined,
-									},
-								});
+								const row = report?.categories[index];
+								if (!row) {return;}
+								const params = new URLSearchParams();
+								if (accountId) {params.set('account', accountId);}
+								params.set('category', String(row.categoryId));
+								params.set('from', from);
+								params.set('to', to);
+								navigate(`/journal?${params.toString()}`);
 							}}
 						>
 							{categories.map((row, index) => (
 								<Cell key={row.name} fill={COLORS[index % COLORS.length]} />
 							))}
 						</Pie>
-						<Tooltip />
+						<Tooltip formatter={(value) => formatReportValue(Number(value))} />
 						<Legend />
 					</PieChart>
 				</ResponsiveContainer>
@@ -171,8 +184,8 @@ export function ReportsPage() {
 					<LineChart data={months}>
 						<CartesianGrid strokeDasharray="3 3" />
 						<XAxis dataKey="month" />
-						<YAxis />
-						<Tooltip />
+						<YAxis tickFormatter={(value) => formatBalance(Number(value))} width={72} />
+						<Tooltip formatter={(value) => formatReportValue(Number(value))} />
 						<Line dataKey="fact" stroke="#228be6" />
 					</LineChart>
 				</ResponsiveContainer>
@@ -180,8 +193,8 @@ export function ReportsPage() {
 					<BarChart data={planFact}>
 						<CartesianGrid strokeDasharray="3 3" />
 						<XAxis dataKey="name" />
-						<YAxis />
-						<Tooltip />
+						<YAxis tickFormatter={(value) => formatBalance(Number(value))} width={72} />
+						<Tooltip formatter={(value) => formatReportValue(Number(value))} />
 						<Legend />
 						<Bar dataKey="plan" fill="#868e96" />
 						<Bar dataKey="fact" fill="#40c057" />

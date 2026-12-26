@@ -1,16 +1,11 @@
-﻿import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
-import {
-	useItemDelete,
-	useItemsQuery,
-} from '@inccom/entities/item';
+import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
+import { useItemDelete, useItemsQuery } from '@inccom/entities/item';
 import type { IItem } from '@inccom/entities/item/model/types';
-import {
-	buildAccountSelectOptions,
-	renderAccountSelectOption,
-} from '@inccom/shared/lib/format-account-select-label';
+import { AccountSelect } from '@inccom/shared/lib/account-select';
+import { buildAccountSelectOptions } from '@inccom/shared/lib/format-account-select-label';
 import { Template } from '@inccom/layouts';
 import { DataColumn, TableData, TableSearch } from '@inccom/shared/ui/table';
-import { Anchor, Button, Group, Select, Stack } from '@mantine/core';
+import { Anchor, Button, Group, Stack } from '@mantine/core';
 import { useCallback, useMemo, useState } from 'react';
 import { TbPencil, TbTrash } from 'react-icons/tb';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,14 +14,18 @@ function formatEmptyValue(value: string | null | undefined): string {
 	return value?.trim() ? value : '—';
 }
 
-export function ItemsListPage() {
+export function ItemsListPage({ embedded = false }: { embedded?: boolean }) {
 	const navigate = useNavigate();
 	const [accountId, setAccountId] = useState<string | null>(null);
 	const [search, setSearch] = useState('');
 	const accountsQuery = useAccountsQuery();
 	const accountTypes = useEnumsTypeAccount();
 	const accountOptions = useMemo(
-		() => buildAccountSelectOptions(accountsQuery.data?.items ?? [], accountTypes.findLabelByCode),
+		() =>
+			buildAccountSelectOptions(
+				accountsQuery.data?.items ?? [],
+				accountTypes.findLabelByCode,
+			),
 		[accountsQuery.data?.items, accountTypes.findLabelByCode],
 	);
 	const queryParams = useMemo(
@@ -55,7 +54,7 @@ export function ItemsListPage() {
 				id: 'edit',
 				label: 'Редактировать',
 				icon: <TbPencil size={16} />,
-				onClick: (item: IItem) => navigate(`/items/${item.id}`),
+				onClick: (item: IItem) => navigate(`/dictionaries/items/${item.id}`),
 			},
 			{
 				id: 'delete',
@@ -75,30 +74,28 @@ export function ItemsListPage() {
 
 	return (
 		<>
-			<Template.Title>Товары</Template.Title>
+			{embedded ? null : <Template.Title>Товары</Template.Title>}
 			<Stack gap="md">
-				<Group justify="space-between" align="flex-end" wrap="wrap">
-					<Group align="flex-end" wrap="wrap">
+				<Group justify="space-between" align="center" wrap="wrap">
+					<Group align="center" wrap="wrap">
 						<TableSearch
-							label="Название"
+							aria-label="Название"
 							placeholder="Введите название товара"
 							onChange={setSearch}
 							maw={320}
 							w="100%"
 						/>
-						<Select
-							label="Счёт"
+						<AccountSelect
+							aria-label="Счёт"
 							data={accountOptions}
 							value={accountId}
 							onChange={setAccountId}
-							renderOption={renderAccountSelectOption}
-							searchable
 							clearable
 							placeholder="Все счета"
 							w={280}
 						/>
 					</Group>
-					<Button component={Link} to="/items/new">
+					<Button component={Link} to="/dictionaries/items/new">
 						Создать товар
 					</Button>
 				</Group>
@@ -119,19 +116,19 @@ export function ItemsListPage() {
 						sortable
 						resizable
 						body={(item) => (
-							<Anchor component={Link} to={`/items/${item.id}`}>
+							<Anchor component={Link} to={`/dictionaries/items/${item.id}`}>
 								{item.name}
 							</Anchor>
 						)}
 					/>
 					{accountId ? (
-					<DataColumn<IItem>
-						field="categoryLabel"
-						header="Статья"
-						sortable={false}
-						resizable
-						body={(item) => item.categoryLabel?.trim() || '—'}
-					/>
+						<DataColumn<IItem>
+							field="categoryLabel"
+							header="Статья"
+							sortable={false}
+							resizable
+							body={(item) => item.categoryLabel?.trim() || '—'}
+						/>
 					) : null}
 					<DataColumn<IItem>
 						field="unit"

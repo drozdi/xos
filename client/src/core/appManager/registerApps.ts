@@ -28,6 +28,9 @@ interface CatalogApp {
 	id: string;
 	name: string;
 	startMenuGroup?: string;
+	startMenuSort?: number;
+	startMenuBorderTop?: boolean;
+	startMenuList?: boolean;
 	shellRole?: 'app' | 'widget';
 	requiredRole?: string;
 	singleInstance?: boolean;
@@ -47,6 +50,9 @@ function stubManifest(app: CatalogApp): AppManifest {
 		minSize: app.minSize,
 		requiredRole: app.requiredRole,
 		startMenuGroup: app.startMenuGroup,
+		startMenuSort: app.startMenuSort,
+		startMenuBorderTop: app.startMenuBorderTop,
+		startMenuList: app.startMenuList,
 		shellRole: app.shellRole ?? 'app',
 		startMenu: app.startMenu,
 		singleInstance: app.singleInstance ?? true,

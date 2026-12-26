@@ -1,4 +1,4 @@
-﻿import { formatBalance } from '@inccom/shared/utils/number-format';
+import { formatBalance } from '@inccom/shared/utils/number-format';
 import { modals } from '@mantine/modals';
 
 export interface ExpenseAmountItem {
@@ -31,7 +31,9 @@ export function getManualAmountDiscrepancy(
 	amount: number | string,
 	items: ExpenseAmountItem[],
 ): number {
-	return roundMoney(roundMoney(Number(amount) || 0) - sumExpenseLineAmounts(items));
+	return roundMoney(
+		roundMoney(Number(amount) || 0) - sumExpenseLineAmounts(items),
+	);
 }
 
 export function getBalanceAfterDebit(

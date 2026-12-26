@@ -123,16 +123,14 @@ export function parseFiscalQr(raw: string): ParsedFiscalQr {
 	}
 
 	if (params.t) {
+		result.t = params.t;
 		const date = parseFiscalDate(params.t);
 		if (date) {
 			result.date = date;
 		}
-		if (/^\d{8}T\d{4}(\d{2})?$/.test(params.t)) {
-			result.t = params.t;
-		}
 	}
 
-	if (params.n && /^[1-4]$/.test(params.n)) {
+	if (params.n) {
 		result.n = params.n;
 	}
 

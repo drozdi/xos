@@ -92,3 +92,4 @@ class IncComApiAdapter {
 }
 
 export const api = new IncComApiAdapter();
+export { queryClient } from './query-client';

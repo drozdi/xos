@@ -314,6 +314,7 @@ class IncComManager extends \AbstractManager
         }
         if (array_key_exists('parent_id', $arCategory)) {
             $parent = $arCategory['parent_id'] ? $this->getCategoryRepository()->find((int) $arCategory['parent_id']) : null;
+            $this->assertCategoryParent($category, $parent instanceof Category ? $parent : null);
             $category->setParent($parent instanceof Category ? $parent : null);
         }
         if (array_key_exists('account_id', $arCategory)) {
@@ -340,5 +341,42 @@ class IncComManager extends \AbstractManager
         $this->getCategoryRepository()->save($category, true);
 
         return $category;
+    }
+
+    public function assertCategoryParent(Category $category, ?Category $parent): void
+    {
+        if ($parent === null) {
+            return;
+        }
+        if ($parent->isDefault()) {
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_DEFAULT_PARENT', 'В «Без категории» нельзя вкладывать статьи.', status: 422);
+        }
+        if ($category->getId() !== null && $parent->getId() === $category->getId()) {
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_PARENT_SELF', 'Статья не может быть родителем самой себя.', status: 422);
+        }
+        if (
+            $category->getAccount()?->getId() !== null
+            && $parent->getAccount()?->getId() !== $category->getAccount()?->getId()
+        ) {
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_PARENT_ACCOUNT', 'Родительская статья должна быть того же счёта.', status: 422);
+        }
+        if ($category->getType() !== null && $parent->getType() !== $category->getType()) {
+            throw new \IncCom\Exception\UserMessageException('CATEGORY_PARENT_TYPE', 'Родительская статья должна быть того же типа.', status: 422);
+        }
+        $current = $parent;
+        $seen = [];
+        while ($current instanceof Category) {
+            $currentId = $current->getId();
+            if ($currentId !== null && $category->getId() !== null && $currentId === $category->getId()) {
+                throw new \IncCom\Exception\UserMessageException('CATEGORY_PARENT_CYCLE', 'Нельзя переместить статью в собственного потомка.', status: 422);
+            }
+            if ($currentId !== null && isset($seen[$currentId])) {
+                break;
+            }
+            if ($currentId !== null) {
+                $seen[$currentId] = true;
+            }
+            $current = $current->getParent();
+        }
     }
 }

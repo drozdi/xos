@@ -24,7 +24,7 @@ export function buildCategoryTree(options: ArticleOption[]): TreeNodeData[] {
 			if (Boolean(a.isDefault) !== Boolean(b.isDefault)) {
 				return a.isDefault ? -1 : 1;
 			}
-			return (a.sort ?? 0) - (b.sort ?? 0) || a.label.localeCompare(b.label, 'ru');
+			return a.label.localeCompare(b.label, 'ru');
 		});
 	}
 	const seen = new Set<string>();

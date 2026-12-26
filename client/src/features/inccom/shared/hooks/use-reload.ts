@@ -2,13 +2,13 @@ import { useInterval } from '@mantine/hooks'
 import { useEffect } from 'react'
 import { $setting } from '..'
 
-function useReload(fn: () => void, time = $setting.get('timeReload')) {
-	const autoReload = useInterval(fn, time > 0 ? time : 1)
+export function useReload(fn: () => void, time = $setting.get('timeReload')) {
+	if (time === 0) {
+		return
+	}
+	const autoReload = useInterval(fn, time)
 	useEffect(() => {
-		if (time === 0) {
-			return
-		}
 		autoReload.start()
 		return autoReload.stop
-	}, [autoReload, time])
+	}, [])
 }

@@ -1,4 +1,4 @@
-﻿import { AccountForm } from '@inccom/features/account/form';
+import { AccountForm } from '@inccom/features/account/form';
 import { Template } from '@inccom/layouts';
 
 export function AccountCreatePage() {

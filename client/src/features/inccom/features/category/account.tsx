@@ -1,6 +1,7 @@
-﻿import { useAccountsQuery } from '@inccom/entities/account';
+import { useAccountsQuery } from '@inccom/entities/account';
 import { useStoreUserProfile } from '@inccom/entities/user';
 import { formatBalance } from '@inccom/shared/utils/number-format';
+import { Template } from '@inccom/layouts';
 import { Avatar, Loader, NavLink, Stack, Text, alpha } from '@mantine/core';
 import { TbAccessPoint } from 'react-icons/tb';
 import { Link } from 'react-router-dom';
@@ -11,7 +12,7 @@ function Item({ account }: { account: IAccount }) {
 		<NavLink
 			bg={account.color ? alpha(account.color, 0.5) : ''}
 			component={Link}
-			to={`/categories/${account.id}`}
+			to={`/dictionaries/categories/${account.id}`}
 			leftSection={
 				<Avatar color="cyan" radius="xl">
 					<TbAccessPoint size={90} />
@@ -40,6 +41,7 @@ export function CategoriesAccount() {
 
 	return (
 		<Stack>
+			<Template.Title>Статьи</Template.Title>
 			{accounts.map((item) => (
 				<Item key={item.id} account={item} />
 			))}

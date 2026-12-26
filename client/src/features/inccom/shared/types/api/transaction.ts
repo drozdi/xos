@@ -1,18 +1,19 @@
-type ApiTransactionType = 'income' | 'expense';
+export type ApiTransactionType = 'income' | 'expense';
 
-type ApiTransferCounterpartyDirection = 'to' | 'from';
+export type ApiTransferCounterpartyDirection = 'to' | 'from';
 
-interface ApiTransferCounterparty {
+export interface ApiTransferCounterparty {
 	accountId: number;
 	accountLabel: string;
 	accountType: string | null;
 	accountColor: string | null;
+	currency: string | null;
 	direction: ApiTransferCounterpartyDirection;
 	ownerId: number | null;
 	ownerName: string | null;
 }
 
-interface ApiTransactionItem {
+export interface ApiTransactionItem {
 	id?: number;
 	itemId: number;
 	itemName?: string;
@@ -27,7 +28,6 @@ export interface ApiTransaction {
 	amount: string;
 	date: string;
 	comment: string | null;
-	deviceId: number | null;
 	accountId: number;
 	authorId: number | null;
 	categoryId: number | null;
@@ -37,10 +37,9 @@ export interface ApiTransaction {
 	fpd: string | null;
 	fp: string | null;
 	fd: string | null;
-	has_receipt?: boolean;
-	receipt_json?: Record<string, unknown> | null;
-	receipt_items?: Array<{ name: string; quantity: string; price: string }>;
-	receipt_checked_at?: string | null;
+	hasReceipt?: boolean;
+	receiptJson?: Record<string, unknown> | null;
+	receiptQr?: string | null;
 	transferId: number | null;
 	transferCounterparty: ApiTransferCounterparty | null;
 	items: ApiTransactionItem[];

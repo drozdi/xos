@@ -1,5 +1,5 @@
 import type { IAccount } from '@inccom/entities/account/model/types';
-import { formatBalance } from '@inccom/shared/utils/number-format';
+import { formatMoney } from '@inccom/shared/utils/number-format';
 import {
 	Box,
 	Group,
@@ -8,11 +8,11 @@ import {
 } from '@mantine/core';
 
 /** Свой: «название (сумма) – тип»; чужой: «название (сумма) – владелец». */
-function formatAccountSelectLabel(
+export function formatAccountSelectLabel(
 	account: IAccount,
 	findTypeLabel: (type: string) => string,
 ): string {
-	const base = `${account.label} (${formatBalance(account.balance)})`;
+	const base = `${account.label} (${formatMoney(account.balance, account.currency)})`;
 
 	if (account.isMaster === false && account.owner) {
 		return `${base} – ${account.owner}`;
@@ -30,21 +30,35 @@ export function buildAccountSelectOptions(
 	accounts: IAccount[],
 	findTypeLabel: (type: string) => string,
 ): AccountSelectOption[] {
-	const seen = new Set<string>();
-	const options: AccountSelectOption[] = [];
-	for (const account of accounts) {
-		const value = String(account.id);
-		if (seen.has(value)) {
-			continue;
-		}
-		seen.add(value);
-		options.push({
-			value,
-			label: formatAccountSelectLabel(account, findTypeLabel),
-			color: account.color || undefined,
-		});
+	return accounts.map((account) => ({
+		value: String(account.id),
+		label: formatAccountSelectLabel(account, findTypeLabel),
+		color: account.color || undefined,
+	}));
+}
+
+export function pinDefaultAccountOption(
+	options: AccountSelectOption[],
+	defaultAccountId?: number,
+): AccountSelectOption[] {
+	if (!defaultAccountId) {
+		return options;
 	}
-	return options;
+	const index = options.findIndex((option) => option.value === String(defaultAccountId));
+	const allIndex = options.findIndex(
+		(option) => option.value === '' || option.label === 'Все счета',
+	);
+	const insertAt = allIndex === 0 ? 1 : 0;
+	if (index < 0 || index === insertAt) {
+		return options;
+	}
+	const next = [...options];
+	const [selected] = next.splice(index, 1);
+	if (!selected) {
+		return options;
+	}
+	next.splice(insertAt, 0, selected);
+	return next;
 }
 
 export function AccountColorDot({

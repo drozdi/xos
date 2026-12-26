@@ -28,6 +28,7 @@
 		"src/features/inccom/shared/ui/item/**",
 		"src/features/inccom/shared/ui/list/**",
 		"src/features/inccom/shared/ui/progress/**",
+		"src/features/inccom/shared/ui/spinner/**",
 		"src/features/inccom/shared/ui/table/**",
 		"src/features/inccom/shared/utils/fns.ts",
 		"src/features/inccom/shared/utils/is.ts",

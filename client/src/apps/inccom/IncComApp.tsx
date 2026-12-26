@@ -17,7 +17,7 @@ export default function IncComApp() {
 			}}
 		>
 			<IncComStandaloneProvider standalone={false}>
-				<MemoryRouter initialEntries={['/accounts']}>
+				<MemoryRouter initialEntries={['/']}>
 					<AppLoader>
 						<AppRouters />
 					</AppLoader>

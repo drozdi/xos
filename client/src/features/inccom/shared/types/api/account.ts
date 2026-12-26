@@ -1,4 +1,4 @@
-interface ApiAccountParticipant {
+export interface ApiAccountParticipant {
 	id: number;
 	name: string;
 	email: string | null;

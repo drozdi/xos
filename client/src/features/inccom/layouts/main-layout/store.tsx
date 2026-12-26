@@ -1,4 +1,4 @@
-﻿import { cloneElement, isValidElement, useEffect, useId, useMemo } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useMemo } from "react";
 import { useStoreTemplate } from '@inccom/shared/stores/template';
 import { Title } from '@inccom/shared/ui';
 
@@ -78,20 +78,19 @@ function TemplateHas({
 }
 Template.Has = TemplateHas;
 
-function TemplateTitle({
+Template.Title = ({
 	children,
 	...props
 }: {
 	children: React.ReactNode;
 	[key: string]: any;
-}) {
+}) => {
 	const manager = Template.use();
 	if (!manager) {
 		return <Title {...props}>{children}</Title>;
 	}
 	return <Template slot="title">{children}</Template>;
-}
-Template.Title = TemplateTitle;
+};
 
 Template.Footer = ({ children }: { children: React.ReactNode }) => (
 	<Template slot="footer">{children}</Template>

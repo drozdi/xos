@@ -1,7 +1,7 @@
 import type { ITransferCounterparty } from '@inccom/entities/transaction/model/types';
 
 /** Суффикс контрагента: свой счёт — тип, чужой — имя владельца. */
-function formatTransferCounterpartySuffix(
+export function formatTransferCounterpartySuffix(
 	counterparty: ITransferCounterparty,
 	currentUserId?: number,
 	findTypeLabel?: (type: string) => string,

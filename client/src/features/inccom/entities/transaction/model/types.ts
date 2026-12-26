@@ -1,12 +1,13 @@
 export type TransactionType = 'income' | 'expense';
 
-type TransferCounterpartyDirection = 'to' | 'from';
+export type TransferCounterpartyDirection = 'to' | 'from';
 
 export interface ITransferCounterparty {
 	accountId: number;
 	accountLabel: string;
 	accountType: string | null;
 	accountColor: string | null;
+	currency: string | null;
 	direction: TransferCounterpartyDirection;
 	ownerId: number | null;
 	ownerName: string | null;
@@ -14,14 +15,14 @@ export interface ITransferCounterparty {
 
 export interface ITransactionItem {
 	id?: number;
-	itemId: number;
+	itemId: number | null;
 	itemName?: string;
 	name?: string;
 	categoryId?: number | null;
-	source?: 'receipt' | 'manual';
-	note?: string | null;
-	quantity: string;
-	price: string;
+	categoryName?: string | null;
+	source?: string | null;
+	quantity: string | null;
+	price: string | null;
 	sum?: string;
 }
 
@@ -31,44 +32,45 @@ export interface ITransaction {
 	amount: string;
 	date: string;
 	comment: string | null;
-	sellerName?: string | null;
-	deviceId?: number | null;
 	accountId: number;
 	authorId: number | null;
 	categoryId: number | null;
+	categoryName?: string | null;
 	mcc: string | null;
 	isManualAmount: boolean;
 	fn: string | null;
 	fpd: string | null;
 	fp: string | null;
 	fd: string | null;
-	has_receipt?: boolean;
-	receipt_json?: Record<string, unknown> | null;
-	receipt_items?: Array<{ name: string; quantity: string; price: string }>;
-	receipt_checked_at?: string | null;
+	hasReceipt?: boolean;
+	receiptJson?: Record<string, unknown> | null;
+	receiptQr?: string | null;
 	transferId: number | null;
 	transferCounterparty: ITransferCounterparty | null;
+	sellerName?: string | null;
+	receiptItems?: Array<{ name: string; quantity: string; price: string }>;
+	authorName?: string | null;
+	canEdit?: boolean;
+	canDelete?: boolean;
 	items: ITransactionItem[];
 }
 
 export interface ITransactionFilters {
 	accountId?: number;
-	type?: TransactionType;
-	kind?: 'all' | 'income' | 'expense' | 'transfer' | 'regular';
+	type?: TransactionType | 'transfer';
 	category?: number;
 	dateFrom?: string;
 	dateTo?: string;
-	q?: string;
 	mcc?: string;
+	q?: string;
 	author?: number | 'others';
-	deviceId?: number;
 }
 
 export interface ITransactionCreateItem {
 	itemId: number;
 	name?: string;
 	itemName?: string;
-	categoryId?: number;
+	categoryId?: number | null;
 	source?: 'receipt' | 'manual';
 	sum?: string;
 	quantity: string;
@@ -81,7 +83,6 @@ export interface ITransactionPayload {
 	date: string;
 	categoryId?: number | null;
 	comment?: string | null;
-	deviceId?: number | null;
 	amount?: string;
 	isManualAmount?: boolean;
 	fn?: string | null;
@@ -89,6 +90,7 @@ export interface ITransactionPayload {
 	fp?: string | null;
 	fd?: string | null;
 	mcc?: string | null;
-	receiptJson?: Record<string, unknown> | null;
 	items?: ITransactionCreateItem[];
+	receiptJson?: Record<string, unknown> | null;
+	receiptQr?: string | null;
 }

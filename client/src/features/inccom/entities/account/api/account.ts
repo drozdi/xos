@@ -1,8 +1,9 @@
-﻿import { api } from '@inccom/shared/api';
+import { api } from '@inccom/shared/api';
 import { parsePaginatedResponse } from '@inccom/shared/api/parse-paginated-response';
 import type { PaginatedResponse } from '@inccom/shared/types';
 import type { ApiAccount } from '@inccom/shared/types/api';
 import { mapAccountFromApi, mapAccountToApi } from '@inccom/shared/types/api';
+import type { IAccountParticipant } from '../model/types';
 
 function toLegacyListResponse<T>(
 	paginated: PaginatedResponse<T>,

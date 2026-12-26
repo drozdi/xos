@@ -1,4 +1,4 @@
-﻿import type { PaginatedResponse } from '@inccom/shared/types';
+import type { PaginatedResponse } from '@inccom/shared/types';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null;

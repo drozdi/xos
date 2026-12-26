@@ -96,6 +96,85 @@ class TransactionsController extends AbstractController
         ]);
     }
 
+    #[Route('/expense-month', name: 'expense_month', methods: ['GET'])]
+    public function expenseMonth(Request $request, #[CurrentUser] ?User $user): JsonResponse
+    {
+        if ($user === null) {
+            return $this->json(['error' => 'Unauthorized'], Response::HTTP_UNAUTHORIZED);
+        }
+
+        $filters = [];
+        if ($request->query->has('account')) {
+            $accountId = (int) $request->query->get('account');
+            if ($accountId <= 0) {
+                return $this->json([
+                    'error' => 'Validation failed',
+                    'code' => 'INVALID_ACCOUNT',
+                    'message' => 'Некорректный счёт',
+                ], Response::HTTP_BAD_REQUEST);
+            }
+            $account = $this->findAccountOr404($accountId);
+            $this->denyAccessUnlessGranted(AccountVoter::VIEW, $account);
+            $filters['account'] = $accountId;
+        } else {
+            $filters['accounts'] = $this->accountRepository->findAccessibleIds($user->getId());
+        }
+
+        $dateFrom = (string) $request->query->get('dateFrom', '');
+        $dateTo = (string) $request->query->get('dateTo', '');
+        if ('' === $dateFrom || '' === $dateTo) {
+            return $this->json([
+                'error' => 'Validation failed',
+                'code' => 'INVALID_PERIOD',
+                'message' => 'Нужны dateFrom и dateTo',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        $filters['kind'] = 'expense';
+        $filters['dateFrom'] = $dateFrom;
+        $filters['dateTo'] = $dateTo.' 23:59:59';
+
+        $transactions = $this->transactionRepository->findFilter($filters, [
+            ['key' => 'date', 'order' => 'DESC'],
+            ['key' => 'id', 'order' => 'DESC'],
+        ], 100000, 1);
+
+        $total = '0.00';
+        $uncategorized = '0.00';
+        $categories = [];
+        foreach ($transactions as $transaction) {
+            if (!$transaction instanceof Transaction || null !== $transaction->getTransfer()) {
+                continue;
+            }
+            $amount = number_format(abs((float) $transaction->getAmount()), 2, '.', '');
+            $total = bcadd($total, $amount, 2);
+            $items = $transaction->getItems();
+            if ($items->isEmpty()) {
+                $uncategorized = bcadd($uncategorized, $amount, 2);
+                continue;
+            }
+            foreach ($items as $item) {
+                if (!$item instanceof TransactionItem) {
+                    continue;
+                }
+                $sum = number_format(abs((float) $item->getSum()), 2, '.', '');
+                $category = $item->getCategory();
+                if ($category->isDefault()) {
+                    $uncategorized = bcadd($uncategorized, $sum, 2);
+                    continue;
+                }
+                $key = (string) $category->getId();
+                $categories[$key] = bcadd($categories[$key] ?? '0.00', $sum, 2);
+            }
+        }
+
+        return $this->json([
+            'total' => $total,
+            'uncategorized' => $uncategorized,
+            'categories' => $categories,
+        ]);
+    }
+
     #[Route('/export', name: 'export', methods: ['GET'])]
     public function export(Request $request, #[CurrentUser] ?User $user): Response
     {

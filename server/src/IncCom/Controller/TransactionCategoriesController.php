@@ -55,7 +55,6 @@ class TransactionCategoriesController extends AbstractController
         }
 
         $sort = [
-            ['key' => 'sort', 'order' => 'ASC'],
             ['key' => 'label', 'order' => 'ASC'],
         ];
 

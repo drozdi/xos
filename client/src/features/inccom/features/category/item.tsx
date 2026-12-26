@@ -1,16 +1,14 @@
-﻿import {
+import {
+	buildTransactionCategoriesQueryParams,
+	useTransactionCategoriesQuery,
 	useTransactionCategoryDelete,
 	useTransactionCategoryUpdate,
 } from '@inccom/entities/transaction-category';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
-import {
-	buildTransactionCategoriesQueryParams,
-	useTransactionCategoriesQuery,
-} from '@inccom/entities/transaction-category';
-import { ActionIcon, Button, Group, Select, TagsInput, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Group, Select, SimpleGrid, TagsInput, Text, TextInput } from '@mantine/core';
 import axios from 'axios';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { TbFileLike, TbLock } from 'react-icons/tb';
 
 function splitKeywords(value: string | null | undefined): string[] {
@@ -20,7 +18,13 @@ function splitKeywords(value: string | null | undefined): string[] {
 		.filter(Boolean);
 }
 
-export function CategotyItem({ category }: { category: ICategory }) {
+export const CategotyItem = memo(({
+	category,
+	canManage = false,
+}: {
+	category: ICategory;
+	canManage?: boolean;
+}) => {
 	const updateMutation = useTransactionCategoryUpdate();
 	const deleteMutation = useTransactionCategoryDelete();
 	const [isEdit, setEdit] = useState(false);
@@ -31,7 +35,6 @@ export function CategotyItem({ category }: { category: ICategory }) {
 		{ enabled: replaceMode && Boolean(category.account_id) },
 	);
 	const [label, setLabel] = useState(category.label);
-	const [alias, setAlias] = useState(category.alias ?? '');
 	const [keywords, setKeywords] = useState<string[]>(splitKeywords(category.keywords));
 	const isSaving = updateMutation.isPending || deleteMutation.isPending;
 
@@ -41,7 +44,6 @@ export function CategotyItem({ category }: { category: ICategory }) {
 				id: category.id,
 				account_id: category.account_id,
 				label: label.trim(),
-				alias,
 				keywords: keywords.join(', '),
 			});
 			setEdit(false);
@@ -110,51 +112,42 @@ export function CategotyItem({ category }: { category: ICategory }) {
 		return (
 			<div style={{ flex: 1, minWidth: 0 }}>
 				<Group wrap="nowrap" gap="xs" align="center">
-					<TextInput
-						style={{ flex: 1 }}
-						placeholder="Название"
-						value={label}
-						onChange={({ target }) => setLabel(target.value)}
-						onKeyDown={(event) => {
-							if (event.key === 'Enter') {
-								void handlerSave();
-							}
-						}}
-					/>
-					<TextInput
-						style={{ flex: 1 }}
-						placeholder="От банка"
-						value={alias}
-						onChange={({ target }) => setAlias(target.value)}
-					/>
-					<ActionIcon
-						loading={isSaving}
-						color="green"
-						onClick={() => void handlerSave()}
-					>
+					<SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" style={{ flex: 1 }}>
+						<TextInput
+							placeholder="Название"
+							value={label}
+							onChange={({ target }) => setLabel(target.value)}
+							onKeyDown={(event) => {
+								if (event.key === 'Enter') {
+									void handlerSave();
+								}
+							}}
+						/>
+						<TagsInput
+							placeholder="Ключевые слова"
+							value={keywords}
+							onChange={setKeywords}
+							clearable
+						/>
+					</SimpleGrid>
+					<ActionIcon loading={isSaving} color="green" onClick={() => void handlerSave()}>
 						<TbFileLike />
 					</ActionIcon>
 				</Group>
-				<TagsInput
-					mt={6}
-					w="100%"
-					placeholder="Ключевые слова"
-					value={keywords}
-					onChange={setKeywords}
-					clearable
-				/>
 			</div>
 		);
 	}
 
 	const words = splitKeywords(category.keywords).join(', ');
-	const bank = category.alias?.trim() ?? '';
-	const line = `${category.label}${words ? ` (${words})` : ''}${bank ? ` "${bank}"` : ''}`;
+	const line = `${category.label}${words ? ` (${words})` : ''}`;
 
 	return (
 		<div style={{ flex: 1, minWidth: 0 }}>
 			<Group wrap="nowrap" gap="sm" justify="space-between">
-				<Text size="xs" style={{ flex: 1 }} lineClamp={1}>{line}</Text>
+				<Text size="xs" style={{ flex: 1 }} lineClamp={1}>
+					{line}
+				</Text>
+				{canManage ? (
 				<Group gap={4} wrap="nowrap">
 					<Button
 						size="compact-xs"
@@ -162,7 +155,6 @@ export function CategotyItem({ category }: { category: ICategory }) {
 						loading={isSaving}
 						onClick={() => {
 							setLabel(category.label);
-							setAlias(category.alias ?? '');
 							setKeywords(splitKeywords(category.keywords));
 							setEdit(true);
 						}}
@@ -179,7 +171,8 @@ export function CategotyItem({ category }: { category: ICategory }) {
 						Удалить
 					</Button>
 				</Group>
+				) : null}
 			</Group>
 		</div>
 	);
-}
+});

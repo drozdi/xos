@@ -1,94 +1,37 @@
-﻿import {
+import {
 	buildTransactionCategoriesQueryParams,
 	useTransactionCategoriesQuery,
-	useTransactionCategoryUpdate,
 } from '@inccom/entities/transaction-category';
 import { useAccountQuery } from '@inccom/entities/account';
 import { useStoreUserProfile } from '@inccom/entities/user';
-import { notification } from '@inccom/shared/notification';
-import { getErrorMessage } from '@inccom/shared/utils/error';
-import { Box, Group, Loader, Stack, Tooltip, type StackProps } from '@mantine/core';
-import { useMemo, useState, type DragEvent } from 'react';
-import { TbChevronDown, TbChevronRight, TbGripVertical } from 'react-icons/tb';
+import { filterCategoryTreeNodes } from '@inccom/shared/lib/category-tree-filter';
+import { Box, Group, Loader, Stack, Text, type StackProps } from '@mantine/core';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { TbChevronDown, TbChevronRight } from 'react-icons/tb';
 import { CategotyItem } from './item';
+import { normalizeParentId } from './order';
 import classes from './category-list.module.css';
 
-interface SortableCategoryRowProps {
-	category: ICategory;
-	index: number;
-	canDrag: boolean;
-	draggedId: number | null;
-	dropTargetIndex: number | null;
-	isSaving: boolean;
-	onDragStart: (categoryId: number) => void;
-	onDragEnd: () => void;
-	onDragOver: (index: number) => void;
-	onDragLeave: (index: number) => void;
-	depth: number;
-	hasChildren: boolean;
-	expanded: boolean;
-	onToggle: (categoryId: number) => void;
-	onDropSibling: (index: number) => void;
-	onDropChild: (categoryId: number) => void;
-}
+const INDENT = 16;
 
-function SortableCategoryRow({
+const CategoryRowView = memo(({
 	category,
-	index,
-	canDrag,
-	draggedId,
-	dropTargetIndex,
-	isSaving,
-	onDragStart,
-	onDragEnd,
-	onDragOver,
-	onDragLeave,
 	depth,
 	hasChildren,
 	expanded,
+	canManage,
 	onToggle,
-	onDropSibling,
-	onDropChild,
-}: SortableCategoryRowProps) {
-	const isDragging = draggedId === category.id;
-	const isDropTarget = dropTargetIndex === index && draggedId !== category.id;
-
-	function handleDragStart(event: DragEvent<HTMLDivElement>) {
-		if (!canDrag || isSaving) {
-			event.preventDefault();
-			return;
-		}
-		event.dataTransfer.effectAllowed = 'move';
-		event.dataTransfer.setData('text/plain', String(category.id));
-		onDragStart(category.id);
-	}
-
-	function handleDragOver(event: DragEvent<HTMLDivElement>) {
-		if (draggedId === null || draggedId === category.id) {
-			return;
-		}
-		event.preventDefault();
-		event.dataTransfer.dropEffect = 'move';
-		onDragOver(index);
-	}
-
-	function handleDrop(event: DragEvent<HTMLDivElement>) {
-		event.preventDefault();
-		event.stopPropagation();
-		onDropChild(category.id);
-	}
-
+}: {
+	category: ICategory;
+	depth: number;
+	hasChildren: boolean;
+	expanded: boolean;
+	canManage: boolean;
+	onToggle: (categoryId: number) => void;
+}) => {
 	return (
-		<Box
-			className={`${classes.row} ${isDragging ? classes.rowDragging : ''} ${isDropTarget ? classes.rowDropTarget : ''}`}
-			draggable={canDrag && !isSaving}
-			onDragStart={handleDragStart}
-			onDragEnd={onDragEnd}
-			onDragOver={handleDragOver}
-			onDragLeave={() => onDragLeave(index)}
-			onDrop={handleDrop}
-		>
-			<Group wrap="nowrap" gap={4} style={{ paddingLeft: depth * 16 }}>
+		<Box className={classes.row}>
+			<Group wrap="nowrap" gap={4} style={{ paddingLeft: depth * INDENT }}>
 				{hasChildren ? (
 					<Box
 						component="button"
@@ -105,40 +48,24 @@ function SortableCategoryRow({
 				) : (
 					<Box className={classes.toggleSpacer} />
 				)}
-				{canDrag && (
-					<Tooltip label="На значок — рядом, на строку — вложить">
-						<Box
-							className={classes.dragHandle}
-							aria-hidden
-							onDragOver={handleDragOver}
-							onDrop={(event) => {
-								event.preventDefault();
-								event.stopPropagation();
-								onDropSibling(index);
-							}}
-						>
-							<TbGripVertical size={16} />
-						</Box>
-					</Tooltip>
-				)}
 				<Box style={{ flex: 1, minWidth: 0 }}>
-					<CategotyItem category={category} />
+					<CategotyItem category={category} canManage={canManage} />
 				</Box>
 			</Group>
 		</Box>
 	);
-}
+});
 
 export function CategoryList({
 	account_id,
 	type,
+	search,
 	...props
 }: StackProps & {
 	account_id: ICategory['account_id'];
 	type: string;
+	search?: string;
 }) {
-	const [draggedId, setDraggedId] = useState<number | null>(null);
-	const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
 	const [expandedIds, setExpandedIds] = useState<Set<number>>(() => new Set());
 	const { userData } = useStoreUserProfile();
 	const { data: account } = useAccountQuery(account_id);
@@ -146,21 +73,34 @@ export function CategoryList({
 		buildTransactionCategoriesQueryParams(account_id),
 		{ enabled: Boolean(account_id) && !Number.isNaN(account_id) },
 	);
-	const updateMutation = useTransactionCategoryUpdate();
+
+	const sourceItems = data?.items ?? [];
+
+	function canManageCategory(category: ICategory): boolean {
+		if (category.isDefault) {
+			return false;
+		}
+		if (account?.isMaster) {
+			return true;
+		}
+		return category.owner_id === userData?.id;
+	}
 
 	const categories = useMemo(() => {
-		const items = (data?.items ?? []).filter((category) => category.type === type);
-		const defaults = items.filter((category) => category.isDefault);
+		const items = sourceItems.filter((category) => category.type === type);
+		const defaults = items
+			.filter((category) => category.isDefault)
+			.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
 		const custom = items.filter((category) => !category.isDefault);
 		const byParent = new Map<number | null, ICategory[]>();
 		for (const category of custom) {
-			const parentId = category.parentId ?? null;
+			const parentId = normalizeParentId(category, items);
 			const list = byParent.get(parentId) ?? [];
 			list.push(category);
 			byParent.set(parentId, list);
 		}
 		for (const list of byParent.values()) {
-			list.sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+			list.sort((a, b) => a.label.localeCompare(b.label, 'ru'));
 		}
 		const ordered: Array<{ category: ICategory; depth: number }> = [];
 		const seen = new Set<number>();
@@ -180,46 +120,72 @@ export function CategoryList({
 				ordered.push({ category, depth: 0 });
 			}
 		}
-		return [
-			...defaults.map((category) => ({ category, depth: 0 })),
-			...ordered,
-		];
-	}, [data?.items, type]);
+		return [...defaults.map((category) => ({ category, depth: 0 })), ...ordered];
+	}, [sourceItems, type]);
 
 	const parentIds = useMemo(() => {
 		const ids = new Set<number>();
 		for (const { category } of categories) {
-			if (category.parentId) {
-				ids.add(category.parentId);
+			const parentId = normalizeParentId(category, sourceItems);
+			if (parentId) {
+				ids.add(parentId);
 			}
 		}
 		return ids;
-	}, [categories]);
+	}, [categories, sourceItems]);
+
+	const filterResult = useMemo(
+		() =>
+			filterCategoryTreeNodes(
+				categories.map(({ category }) => ({
+					id: String(category.id),
+					label: category.label,
+					keywords: category.keywords,
+					parentId: normalizeParentId(category, sourceItems)
+						? String(normalizeParentId(category, sourceItems))
+						: null,
+				})),
+				search ?? '',
+			),
+		[categories, search, sourceItems],
+	);
+
+	useEffect(() => {
+		if (!(search ?? '').trim()) {
+			setExpandedIds(new Set());
+		}
+	}, [search]);
 
 	const visible = useMemo(() => {
 		const byId = new Map(categories.map((row) => [row.category.id, row.category]));
 		return categories.filter(({ category }) => {
-			let parentId = category.parentId ?? null;
+			if (filterResult.isSearching && !filterResult.includedIds.has(String(category.id))) {
+				return false;
+			}
+			let parentId = normalizeParentId(category, sourceItems);
 			const seen = new Set<number>();
 			while (parentId) {
 				const parent = byId.get(parentId);
 				if (!parent) {
 					return true;
 				}
-				if (!expandedIds.has(parentId)) {
+				const expanded = filterResult.isSearching
+					? filterResult.autoExpandedIds.has(String(parentId))
+					: expandedIds.has(parentId);
+				if (!expanded) {
 					return false;
 				}
 				if (seen.has(parentId)) {
 					return true;
 				}
 				seen.add(parentId);
-				parentId = parent.parentId ?? null;
+				parentId = normalizeParentId(parent, sourceItems);
 			}
 			return true;
 		});
-	}, [categories, expandedIds]);
+	}, [categories, expandedIds, filterResult, sourceItems]);
 
-	function toggleExpanded(categoryId: number) {
+	const toggleExpanded = useCallback((categoryId: number) => {
 		setExpandedIds((current) => {
 			const next = new Set(current);
 			if (next.has(categoryId)) {
@@ -229,78 +195,25 @@ export function CategoryList({
 			}
 			return next;
 		});
-	}
+	}, []);
 
-	function canReorderCategory(category: ICategory): boolean {
-		if (category.isDefault) {
+	function hasVisibleChildren(categoryId: number): boolean {
+		if (sourceItems.find((item) => item.id === categoryId)?.isDefault) {
 			return false;
 		}
-		if (account?.isMaster) {
-			return true;
-		}
-		return category.owner_id === userData?.id;
+		return filterResult.isSearching
+			? categories.some(
+					(row) =>
+						normalizeParentId(row.category, sourceItems) === categoryId &&
+						filterResult.includedIds.has(String(row.category.id)),
+				)
+			: parentIds.has(categoryId);
 	}
 
-	function isDescendant(ancestorId: number, nodeId: number): boolean {
-		let current = categories.find((row) => row.category.id === nodeId)?.category;
-		const seen = new Set<number>();
-		while (current?.parentId) {
-			if (current.parentId === ancestorId) {
-				return true;
-			}
-			if (seen.has(current.parentId)) {
-				return false;
-			}
-			seen.add(current.parentId);
-			current = categories.find((row) => row.category.id === current?.parentId)?.category;
-		}
-		return false;
-	}
-
-	async function savePlacement(category: ICategory, parentId: number | null, sort: number) {
-		try {
-			await updateMutation.mutateAsync({
-				id: category.id,
-				account_id: category.account_id,
-				parentId,
-				sort,
-			});
-		} catch (error) {
-			notification.error('Ошибка', getErrorMessage(error));
-		}
-	}
-
-	async function handleDropSibling(toIndex: number) {
-		if (draggedId === null) {
-			return;
-		}
-		const fromIndex = visible.findIndex((row) => row.category.id === draggedId);
-		const target = visible[toIndex];
-		setDraggedId(null);
-		setDropTargetIndex(null);
-		if (!target || fromIndex < 0 || fromIndex === toIndex) {
-			return;
-		}
-		const dragged = categories[fromIndex]?.category;
-		if (!dragged || !canReorderCategory(dragged)) {
-			return;
-		}
-		await savePlacement(dragged, target.category.parentId ?? null, target.category.sort);
-	}
-
-	async function handleDropChild(targetId: number) {
-		if (draggedId === null || draggedId === targetId || isDescendant(draggedId, targetId)) {
-			setDraggedId(null);
-			setDropTargetIndex(null);
-			return;
-		}
-		const dragged = categories.find((row) => row.category.id === draggedId)?.category;
-		setDraggedId(null);
-		setDropTargetIndex(null);
-		if (!dragged || !canReorderCategory(dragged)) {
-			return;
-		}
-		await savePlacement(dragged, targetId, dragged.sort);
+	function isExpanded(categoryId: number): boolean {
+		return filterResult.isSearching
+			? filterResult.autoExpandedIds.has(String(categoryId))
+			: expandedIds.has(categoryId);
 	}
 
 	if (isLoading) {
@@ -309,32 +222,20 @@ export function CategoryList({
 
 	return (
 		<Stack gap={2} {...props}>
-			{visible.map(({ category, depth }, index) => (
-				<SortableCategoryRow
+			{filterResult.isSearching && visible.length === 0 ? (
+				<Text size="sm" c="dimmed">
+					Ничего не найдено
+				</Text>
+			) : null}
+			{visible.map(({ category, depth }) => (
+				<CategoryRowView
 					key={category.id}
 					category={category}
-					index={index}
 					depth={depth}
-					hasChildren={parentIds.has(category.id)}
-					expanded={expandedIds.has(category.id)}
+					hasChildren={hasVisibleChildren(category.id)}
+					expanded={isExpanded(category.id)}
+					canManage={canManageCategory(category)}
 					onToggle={toggleExpanded}
-					canDrag={canReorderCategory(category)}
-					draggedId={draggedId}
-					dropTargetIndex={dropTargetIndex}
-					isSaving={updateMutation.isPending}
-					onDragStart={setDraggedId}
-					onDragEnd={() => {
-						setDraggedId(null);
-						setDropTargetIndex(null);
-					}}
-					onDragOver={setDropTargetIndex}
-					onDragLeave={(index) => {
-						if (dropTargetIndex === index) {
-							setDropTargetIndex(null);
-						}
-					}}
-					onDropSibling={handleDropSibling}
-					onDropChild={handleDropChild}
 				/>
 			))}
 		</Stack>

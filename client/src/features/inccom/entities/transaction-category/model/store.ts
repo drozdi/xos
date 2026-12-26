@@ -1,4 +1,4 @@
-﻿import { queryClient } from '@inccom/shared/api/query-client';
+import { queryClient } from '@inccom/shared/api/query-client';
 import { notification } from '@inccom/shared/notification';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import { create } from 'zustand';
@@ -67,12 +67,12 @@ export const useStoreCategories = create<IStoreCategory>((set, get) => ({
 			.fetchQuery({
 				queryKey: [
 					'categories',
-					{ accountId: account_id, limit: 2000, offset: 0 },
+					{ accountId: account_id, limit: 100, offset: 0 },
 				],
 				queryFn: async () =>
 					await requestCategoryList({
 						accountId: account_id,
-						limit: 2000,
+						limit: 100,
 						offset: 0,
 					}),
 			})
@@ -133,7 +133,7 @@ export const useStoreCategories = create<IStoreCategory>((set, get) => ({
 
 			notification.success(
 				'Успешно',
-				`Категория "${category?.label}" переминована в ${res.label} ${res.mcc ? ` с кодом ${res.mcc}` : ''}!`,
+				`Статья "${category?.label}" переименована в ${res.label}!`,
 			);
 
 			set({
@@ -163,7 +163,7 @@ export const useStoreCategories = create<IStoreCategory>((set, get) => ({
 			});
 			notification.success(
 				'Успешно!',
-				`Категория "${res.label}" успешна добавлена!`,
+				`Статья "${res.label}" добавлена`,
 			);
 			return res;
 		} catch (e: unknown) {
@@ -189,7 +189,7 @@ export const useStoreCategories = create<IStoreCategory>((set, get) => ({
 			queryClient.resetQueries({
 				queryKey: ['categories'],
 			});
-			notification.success('Успешно!', `Категория "${res?.label}" удалена`);
+			notification.success('Успешно!', `Статья "${res?.label}" удалена`);
 			set({
 				list: get().list.filter((item) => item.id !== res.id),
 				isLoading: false,

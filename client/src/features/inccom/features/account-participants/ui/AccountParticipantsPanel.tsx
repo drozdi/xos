@@ -1,8 +1,8 @@
-﻿import { confirmAction } from '@/core/confirm/confirmAction';
 import {
 	useAccountAddUser,
 	useAccountRemoveUser,
 } from '@inccom/entities/account';
+import { useStoreUserProfile } from '@inccom/entities/user';
 import type { IAccountParticipant } from '@inccom/entities/account';
 import {
 	ActionIcon,
@@ -13,14 +13,13 @@ import {
 	TextInput,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { useNavigate } from 'react-router-dom';
+import { modals } from '@mantine/modals';
 import { TbTrash } from 'react-icons/tb';
 
 interface AccountParticipantsPanelProps {
 	accountId: number;
 	participants: IAccountParticipant[];
-	canManage?: boolean;
-	currentUserId?: number;
+	isMaster?: boolean;
 }
 
 function formatParticipantLabel(participant: IAccountParticipant): string {
@@ -32,10 +31,9 @@ function formatParticipantLabel(participant: IAccountParticipant): string {
 export function AccountParticipantsPanel({
 	accountId,
 	participants,
-	canManage = true,
-	currentUserId,
+	isMaster = true,
 }: AccountParticipantsPanelProps) {
-	const navigate = useNavigate();
+	const { userData } = useStoreUserProfile();
 	const addMutation = useAccountAddUser();
 	const removeMutation = useAccountRemoveUser();
 
@@ -59,13 +57,25 @@ export function AccountParticipantsPanel({
 		form.reset();
 	}
 
-	function handleRemove(userId: number, label: string) {
-		confirmAction({
-			title: 'Удаление участника',
-			message: `Участник «${label}» потеряет доступ к счёту. Его операции останутся.`,
-			confirmLabel: 'Удалить',
-			confirmColor: 'red',
-			onConfirm: () => removeMutation.mutateAsync({ id: accountId, userId }),
+	function handleRemove(userId: number, leave: boolean) {
+		modals.openConfirmModal({
+			title: leave ? 'Покинуть счёт?' : 'Удалить участника?',
+			children: (
+				<Text size="sm">
+					{leave
+						? 'Счёт станет недоступен. Операции останутся у мастера.'
+						: 'Участник потеряет доступ к счёту. Его операции останутся.'}
+				</Text>
+			),
+			labels: { confirm: leave ? 'Покинуть' : 'Удалить', cancel: 'Отмена' },
+			confirmProps: { color: 'red' },
+			onConfirm: () => {
+				void removeMutation.mutateAsync({ id: accountId, userId }).then(() => {
+					if (leave) {
+						window.location.assign('/');
+					}
+				});
+			},
 		});
 	}
 
@@ -76,12 +86,12 @@ export function AccountParticipantsPanel({
 				participants.map((participant) => (
 					<Group key={participant.id} justify="space-between">
 						<Text>{formatParticipantLabel(participant)}</Text>
-						{canManage ? (
+						{isMaster ? (
 							<ActionIcon
 								color="red"
 								variant="subtle"
-								aria-label="Убрать участника"
-								onClick={() => handleRemove(participant.id, formatParticipantLabel(participant))}
+								aria-label="Удалить участника"
+								onClick={() => handleRemove(participant.id, false)}
 								loading={removeMutation.isPending}
 							>
 								<TbTrash />
@@ -94,27 +104,7 @@ export function AccountParticipantsPanel({
 					Участников пока нет
 				</Text>
 			)}
-			{!canManage && currentUserId ? (
-				<Button
-					color="red"
-					variant="light"
-					onClick={() =>
-						confirmAction({
-							title: 'Покинуть счёт',
-							message: 'Счёт станет вам недоступен. Ваши операции останутся у мастера.',
-							confirmLabel: 'Покинуть',
-							confirmColor: 'red',
-							onConfirm: async () => {
-								await removeMutation.mutateAsync({ id: accountId, userId: currentUserId });
-								navigate('/accounts');
-							},
-						})
-					}
-				>
-					Покинуть счёт
-				</Button>
-			) : null}
-			{canManage ? (
+			{isMaster ? (
 			<form onSubmit={form.onSubmit(handleAdd)}>
 				<Group align="flex-end">
 					<TextInput
@@ -128,6 +118,15 @@ export function AccountParticipantsPanel({
 					</Button>
 				</Group>
 			</form>
+			) : userData?.id ? (
+				<Button
+					color="red"
+					variant="light"
+					onClick={() => handleRemove(userData.id, true)}
+					loading={removeMutation.isPending}
+				>
+					Покинуть счёт
+				</Button>
 			) : null}
 		</Stack>
 	);

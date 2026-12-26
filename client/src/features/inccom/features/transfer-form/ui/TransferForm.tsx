@@ -1,23 +1,19 @@
 import { useAccountsQuery, useEnumsTypeAccount } from '@inccom/entities/account';
 import {
 	useTransferCreate,
-	useTransferDelete,
 	useTransferQuery,
 	useTransferUpdate,
 	type ITransfer,
 	type ITransferPayload,
 } from '@inccom/entities/transfer';
-import type { ICategory } from '@inccom/entities/transaction-category/model/types';
 import { useTransactionCategoriesQuery } from '@inccom/entities/transaction-category';
 import { Template } from '@inccom/layouts';
-import { useSearchParams } from 'react-router-dom';
+import type { OperationDraft } from '@inccom/shared/lib/transaction-url';
+import { requestTransferDelete } from '@inccom/entities/transfer';
 import { notification } from '@inccom/shared/notification';
-import { notifications } from '@mantine/notifications';
+import { AccountSelect } from '@inccom/shared/lib/account-select';
 import {
-	AccountColorDot,
 	buildAccountSelectOptions,
-	getAccountOptionColor,
-	renderAccountSelectOption,
 	type AccountSelectOption,
 } from '@inccom/shared/lib/format-account-select-label';
 import {
@@ -25,7 +21,7 @@ import {
 	getBalanceAfterDebit,
 	willBalanceGoNegative,
 } from '@inccom/shared/lib/negative-balance';
-import { balanceInputProps } from '@inccom/shared/utils/number-format';
+import { moneyInputProps } from '@inccom/shared/utils/number-format';
 import { getErrorMessage } from '@inccom/shared/utils/error';
 import {
 	Button,
@@ -34,9 +30,11 @@ import {
 	Stack,
 	TextInput,
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { DateTimePicker } from '@mantine/dates';
+import dayjs from 'dayjs';
 import { isNotEmpty, useForm } from '@mantine/form';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 interface TransferFormValues {
 	fromAccountId: string | null;
@@ -44,7 +42,7 @@ interface TransferFormValues {
 	outgoingCategoryId: string | null;
 	incomingCategoryId: string | null;
 	amount: number | string;
-	date: Date | string | null;
+	date: Date | null;
 	comment: string;
 }
 
@@ -55,12 +53,13 @@ interface TransferAccountOption extends AccountSelectOption {
 interface TransferFormProps {
 	id?: ITransfer['id'];
 	defaultFromAccountId?: number;
+	seed?: OperationDraft | null;
+	onDraft?: (draft: OperationDraft) => void;
 	onSuccess?: (transfer: ITransfer) => void;
 }
 
-function toIsoDate(value: Date | string | null): string {
-	const date = value instanceof Date ? value : value ? new Date(value) : new Date();
-	return Number.isNaN(date.getTime()) ? new Date().toISOString() : date.toISOString();
+function toIsoDate(value: Date | null): string {
+	return (value ?? new Date()).toISOString();
 }
 
 function toFormDate(value?: string | null): Date | null {
@@ -74,21 +73,23 @@ function toFormDate(value?: string | null): Date | null {
 export function TransferForm({
 	id,
 	defaultFromAccountId,
+	seed,
+	onDraft,
 	onSuccess,
 }: TransferFormProps) {
-	const [searchParams] = useSearchParams();
-	const presetAmount = Number(searchParams.get('amount'));
 	const form = useForm<TransferFormValues>({
 		initialValues: {
-			fromAccountId: defaultFromAccountId
-				? String(defaultFromAccountId)
-				: null,
+			fromAccountId: seed
+				? seed.accountId
+				: defaultFromAccountId
+					? String(defaultFromAccountId)
+					: null,
 			toAccountId: null,
 			outgoingCategoryId: null,
 			incomingCategoryId: null,
-			amount: Number.isFinite(presetAmount) && presetAmount > 0 ? presetAmount : 0,
-			date: new Date(),
-			comment: searchParams.get('comment') ?? '',
+			amount: seed?.amount ?? 0,
+			date: seed?.date ?? new Date(),
+			comment: seed?.comment ?? '',
 		},
 		validate: {
 			fromAccountId: isNotEmpty('Выберите счёт списания'),
@@ -98,12 +99,38 @@ export function TransferForm({
 		},
 	});
 
+	const amountInputRef = useRef<HTMLInputElement>(null);
 	const { data: accountsData, isLoading: isAccountsLoading } = useAccountsQuery();
 	const accountTypes = useEnumsTypeAccount();
 	const { data: transferData } = useTransferQuery(id);
 	const createMutation = useTransferCreate();
-	const deleteMutation = useTransferDelete();
 	const updateMutation = useTransferUpdate();
+
+	useEffect(() => {
+		onDraft?.({
+			accountId: form.values.fromAccountId,
+			amount: form.values.amount,
+			date: form.values.date,
+			comment: form.values.comment,
+		});
+	}, [
+		form.values.fromAccountId,
+		form.values.amount,
+		form.values.date,
+		form.values.comment,
+		onDraft,
+	]);
+
+	useEffect(() => {
+		if (id) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			amountInputRef.current?.focus();
+			amountInputRef.current?.select();
+		}, 0);
+		return () => window.clearTimeout(timer);
+	}, [id]);
 
 	const accounts = accountsData?.items ?? [];
 	const fromAccountId = form.values.fromAccountId;
@@ -318,17 +345,22 @@ export function TransferForm({
 				? await updateMutation.mutateAsync({ id, ...payload })
 				: await createMutation.mutateAsync(payload);
 
-			if (id) {
-				notification.success('Перевод обновлён');
-			} else if (result.id) {
+			if (!id && result.id) {
 				notifications.show({
 					title: 'Перевод сохранён',
-					message: 'Отменить',
-					color: 'green',
-					onClick: () => {
-						void deleteMutation.mutateAsync(result.id);
-					},
+					message: (
+						<Button
+							size="compact-xs"
+							variant="subtle"
+							onClick={() => void requestTransferDelete(result.id)}
+						>
+							Отменить
+						</Button>
+					),
+					autoClose: 8000,
 				});
+			} else {
+				notification.success('Перевод сохранён');
 			}
 			onSuccess?.(result);
 		} catch (e: unknown) {
@@ -345,133 +377,115 @@ export function TransferForm({
 		<>
 		<form id="transfer-form" onSubmit={form.onSubmit(handleSubmit)}>
 			<Stack>
-				<Select
-					label="Счёт списания"
-					data={fromAccountOptions}
-					{...fromAccountProps}
-					onChange={(value) => {
-						fromAccountProps.onChange(value);
-						form.setFieldValue('toAccountId', null);
-						form.setFieldValue('outgoingCategoryId', null);
-						form.setFieldValue('incomingCategoryId', null);
-					}}
-					searchable
-					required
-					renderOption={renderAccountSelectOption}
-					leftSection={
-						<AccountColorDot
-							color={getAccountOptionColor(
-								fromAccountOptions,
-								form.values.fromAccountId,
-							)}
-						/>
-					}
-					leftSectionPointerEvents="none"
-					placeholder={
-						isAccountsLoading && !fromAccountOptions.length
+			<AccountSelect
+				label="Счёт списания"
+				data={fromAccountOptions}
+				{...fromAccountProps}
+				onChange={(value) => {
+					fromAccountProps.onChange(value);
+					form.setFieldValue('toAccountId', null);
+					form.setFieldValue('outgoingCategoryId', null);
+					form.setFieldValue('incomingCategoryId', null);
+				}}
+				required
+				placeholder={
+					isAccountsLoading && !fromAccountOptions.length
+						? 'Загрузка…'
+						: 'Выберите счёт'
+				}
+				w="100%"
+			/>
+			<AccountSelect
+				label="Счёт зачисления"
+				data={toAccountOptions}
+				{...toAccountProps}
+				required
+				disabled={!fromAccountId}
+				placeholder={
+					!fromAccountId
+						? 'Сначала выберите счёт списания'
+						: isAccountsLoading && !toAccountOptions.length
 							? 'Загрузка…'
-							: 'Выберите счёт'
-					}
-					nothingFoundMessage="Счета не найдены"
-					w="100%"
-				/>
-				<Select
-					label="Счёт зачисления"
-					data={toAccountOptions}
-					{...toAccountProps}
-					searchable
-					required
-					disabled={!fromAccountId}
-					renderOption={renderAccountSelectOption}
-					leftSection={
-						<AccountColorDot
-							color={getAccountOptionColor(
-								toAccountOptions,
-								form.values.toAccountId,
-							)}
-						/>
-					}
-					leftSectionPointerEvents="none"
-					placeholder={
-						!fromAccountId
-							? 'Сначала выберите счёт списания'
-							: isAccountsLoading && !toAccountOptions.length
-								? 'Загрузка…'
-								: fromCurrency
-									? `Счета в ${fromCurrency}`
-									: 'Выберите счёт'
-					}
-					nothingFoundMessage={
-						fromCurrency
-							? `Нет других счетов в валюте ${fromCurrency}`
-							: 'Счета не найдены'
-					}
-					w="100%"
-				/>
-				<Select
-					label="Статья списания"
-					data={outgoingCategoryOptions}
-					{...form.getInputProps('outgoingCategoryId')}
-					searchable
-					clearable
-					disabled={!fromAccountId}
-					placeholder={
-						!fromAccountId
-							? 'Сначала выберите счёт списания'
-							: outgoingCategoryOptions.length
-								? 'Выберите категорию'
-								: 'Нет категорий расхода'
-					}
-					nothingFoundMessage="Категории не найдены"
-					w="100%"
-				/>
-				<Select
-					label="Статья зачисления"
-					data={incomingCategoryOptions}
-					{...form.getInputProps('incomingCategoryId')}
-					searchable
-					clearable
-					disabled={!toAccountId}
-					placeholder={
-						!toAccountId
-							? 'Сначала выберите счёт зачисления'
-							: incomingCategoryOptions.length
-								? 'Выберите категорию'
-								: 'Нет категорий дохода'
-					}
-					nothingFoundMessage="Категории не найдены"
-					w="100%"
-				/>
-				<NumberInput
-					label="Сумма"
-					min={0}
-					{...form.getInputProps('amount')}
-					{...balanceInputProps}
-					required
-					w="100%"
-				/>
-				<DateTimePicker
-					label="Дата"
-					{...form.getInputProps('date')}
-					required
-					w="100%"
-				/>
-				<TextInput
-					label="Комментарий"
-					{...form.getInputProps('comment')}
-					w="100%"
-				/>
+							: fromCurrency
+								? `Счета в ${fromCurrency}`
+								: 'Выберите счёт'
+				}
+				nothingFoundMessage={
+					fromCurrency
+						? `Нет других счетов в валюте ${fromCurrency}`
+						: 'Счета не найдены'
+				}
+				w="100%"
+			/>
+			<Select
+				label="Статья списания"
+				data={outgoingCategoryOptions}
+				{...form.getInputProps('outgoingCategoryId')}
+				searchable
+				clearable
+				disabled={!fromAccountId}
+				placeholder={
+					!fromAccountId
+						? 'Сначала выберите счёт списания'
+						: outgoingCategoryOptions.length
+							? 'Выберите статью расхода'
+							: 'Нет статей расхода'
+				}
+				nothingFoundMessage="Статьи не найдены"
+				w="100%"
+			/>
+			<Select
+				label="Статья зачисления"
+				data={incomingCategoryOptions}
+				{...form.getInputProps('incomingCategoryId')}
+				searchable
+				clearable
+				disabled={!toAccountId}
+				placeholder={
+					!toAccountId
+						? 'Сначала выберите счёт зачисления'
+						: incomingCategoryOptions.length
+							? 'Выберите статью дохода'
+							: 'Нет статей дохода'
+				}
+				nothingFoundMessage="Статьи не найдены"
+				w="100%"
+			/>
+			<NumberInput
+				label="Сумма"
+				min={0}
+				ref={amountInputRef}
+				data-autofocus
+				rightSection={
+					accounts.find((account) => String(account.id) === form.values.fromAccountId)
+						?.currency || undefined
+				}
+				rightSectionWidth={56}
+				{...form.getInputProps('amount')}
+				{...moneyInputProps}
+				required
+				w="100%"
+			/>
+			<DateTimePicker
+				label="Дата"
+				{...form.getInputProps('date')}
+				onChange={(value) => {
+					const parsed = value ? dayjs(value) : null;
+					form.setFieldValue('date', parsed?.isValid() ? parsed.toDate() : null);
+				}}
+				required
+				w="100%"
+			/>
+			<TextInput
+				label="Комментарий"
+				{...form.getInputProps('comment')}
+				w="100%"
+			/>
 			</Stack>
 		</form>
 		<Template.Footer>
-			<Button
-				type="submit"
-				form="transfer-form"
-				size="sm"
-				loading={loading}
-				color="green"
-			>
-				{id ? 'Сохранить' : 'Создать'}
+			<Button type="submit" form="transfer-form" size="sm" loading={loading} color="green">
+				Сохранить
 			</Button>
 		</Template.Footer>
 		</>
