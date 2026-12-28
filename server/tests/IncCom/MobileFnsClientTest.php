@@ -21,7 +21,7 @@ class MobileFnsClientTest extends TestCase
                 2 => new MockResponse('{"sessionId":"sid","refresh_token":"rtok"}'),
                 3 => new MockResponse('{"sessionId":"sid2","refresh_token":"rtok2"}'),
                 4 => new MockResponse('{"id":"ticket-1"}'),
-                default => new MockResponse('{"id":"ticket-1","ticket":{"document":{"receipt":{"items":[]}}}}'),
+                default => new MockResponse('{"id":"ticket-1","status":2,"ticket":{"document":{"receipt":{"items":[]}}}}'),
             };
         });
 
@@ -79,6 +79,28 @@ class MobileFnsClientTest extends TestCase
         $this->expectException(MobileFnsException::class);
         $this->expectExceptionMessage('ФНС ограничила частоту запросов');
         $client->requestPhoneCode('+79990000000', 'device-1');
+    }
+
+    public function testTicketPollsUntilReady(): void
+    {
+        $calls = 0;
+        $http = new MockHttpClient(function () use (&$calls): MockResponse {
+            ++$calls;
+            if (1 === $calls) {
+                return new MockResponse('{"id":"ticket-1"}');
+            }
+            if (2 === $calls) {
+                return new MockResponse('', ['http_code' => 202]);
+            }
+
+            return new MockResponse('{"id":"ticket-1","status":2,"ticket":{"document":{"receipt":{"items":[]}}}}');
+        });
+        $client = new MobileFnsClient($http, 'test-secret');
+
+        $ticket = $client->getTicket('sid', 't=20200727T1117&s=10.00&fn=1&i=2&fp=3&n=1', 'device-1');
+
+        self::assertSame(2, $ticket['status']);
+        self::assertSame(3, $http->getRequestsCount());
     }
 
     public function testSurfacesFnsErrorMessage(): void

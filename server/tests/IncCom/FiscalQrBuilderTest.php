@@ -38,6 +38,19 @@ class FiscalQrBuilderTest extends TestCase
         self::assertSame('t=20200727T1117&s=12.50&fn=1&i=2&fp=3&n=1', $qr);
     }
 
+    public function testKeepsLocalTimeWhenDateHasNoOffset(): void
+    {
+        $qr = (new FiscalQrBuilder())->build([
+            'fn' => '1',
+            'fd' => '2',
+            'fp' => '3',
+            'amount' => '12.50',
+            'date' => '2020-07-27T11:17:00',
+        ]);
+
+        self::assertSame('t=20200727T1117&s=12.50&fn=1&i=2&fp=3&n=1', $qr);
+    }
+
     public function testKeepsSecondsFromTheScannedQr(): void
     {
         $qr = (new FiscalQrBuilder())->build([

@@ -74,7 +74,24 @@ final class MobileFnsClient
             throw new MobileFnsException('ФНС не вернула идентификатор чека');
         }
 
-        return $this->get('/v2/tickets/'.rawurlencode($id), $deviceId, $sessionId);
+        $path = '/v2/tickets/'.rawurlencode($id);
+        $ticket = [];
+        for ($attempt = 0; $attempt < 8; ++$attempt) {
+            if ($attempt > 0) {
+                usleep(800000);
+            }
+            $ticket = $this->get($path, $deviceId, $sessionId, true);
+            $status = isset($ticket['status']) ? (int) $ticket['status'] : null;
+            if ($this->ticketReady($ticket, $status)) {
+                return $ticket;
+            }
+            $failure = $this->ticketFailureMessage($status);
+            if (null !== $failure) {
+                throw new MobileFnsException($failure);
+            }
+        }
+
+        throw new MobileFnsException('Чек ещё не готов. Повторите через несколько секунд.');
     }
 
     /**
@@ -93,13 +110,13 @@ final class MobileFnsClient
             throw new MobileFnsException('Нет связи с ФНС', 0, $e);
         }
 
-        return $this->decode($response, $allowEmpty);
+        return $this->decode($response, $path, $allowEmpty);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function get(string $path, string $deviceId, string $sessionId): array
+    private function get(string $path, string $deviceId, string $sessionId, bool $allowEmpty = false): array
     {
         try {
             $response = $this->httpClient->request('GET', self::BASE_URL.$path, [
@@ -109,7 +126,7 @@ final class MobileFnsClient
             throw new MobileFnsException('Нет связи с ФНС', 0, $e);
         }
 
-        return $this->decode($response);
+        return $this->decode($response, $path, $allowEmpty);
     }
 
     private function secret(): string
@@ -145,7 +162,7 @@ final class MobileFnsClient
     /**
      * @return array<string, mixed>
      */
-    private function decode(ResponseInterface $response, bool $allowEmpty = false): array
+    private function decode(ResponseInterface $response, string $path, bool $allowEmpty = false): array
     {
         $status = $response->getStatusCode();
         $raw = $response->getContent(false);
@@ -156,11 +173,11 @@ final class MobileFnsClient
         }
 
         if ($status >= 400) {
-            throw new MobileFnsException($this->errorMessage($data, $raw, $status), $status);
+            throw new MobileFnsException($this->errorMessage($data, $raw, $status, $path), $status);
         }
 
         if (!is_array($data)) {
-            if ($allowEmpty && in_array($status, [200, 204], true)) {
+            if ($allowEmpty && in_array($status, [200, 202, 204], true)) {
                 return [];
             }
 
@@ -170,27 +187,87 @@ final class MobileFnsClient
         return $data;
     }
 
-    private function errorMessage(mixed $data, string $raw, int $status): string
+    private function errorMessage(mixed $data, string $raw, int $status, string $path): string
     {
         if (429 === $status) {
             return 'ФНС ограничила частоту запросов. Подождите несколько минут и повторите, не запрашивая код повторно.';
+        }
+
+        if (401 === $status || 498 === $status) {
+            return 'Сессия ФНС недействительна. Подтвердите телефон заново в настройках проверки чеков.';
+        }
+
+        if (503 === $status) {
+            return 'ФНС временно недоступна. Повторите позже.';
+        }
+
+        if (422 === $status) {
+            if (str_contains($path, '/auth/phone/verify')) {
+                return 'Неверный или просроченный код из SMS. Запросите код заново.';
+            }
+            if (str_contains($path, '/ticket')) {
+                return 'ФНС не приняла данные чека. Проверьте QR, сумму, дату и фискальные реквизиты.';
+            }
+
+            return 'ФНС отклонила запрос. Проверьте данные и повторите.';
         }
 
         if (is_array($data)) {
             foreach (['message', 'error', 'description'] as $key) {
                 $value = $data[$key] ?? null;
                 if (is_string($value) && '' !== trim($value)) {
-                    return trim($value);
+                    return $this->translateFnsText(trim($value));
                 }
             }
         }
 
         $trimmed = trim($raw);
         if ('' !== $trimmed && !str_starts_with($trimmed, '{') && !str_starts_with($trimmed, '<')) {
-            return mb_substr($trimmed, 0, 300);
+            return $this->translateFnsText(mb_substr($trimmed, 0, 300));
         }
 
         return 'ФНС вернула ошибку '.$status;
+    }
+
+    private function translateFnsText(string $text): string
+    {
+        return match ($text) {
+            'Unauthorized' => 'Сессия ФНС недействительна. Подтвердите телефон заново в настройках проверки чеков.',
+            'Incorrect phone' => 'Некорректный номер телефона.',
+            'Incorrect code' => 'Некорректный код из SMS.',
+            'Client request error' => 'ФНС отклонила запрос. Проверьте данные и повторите.',
+            default => $text,
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $ticket
+     */
+    private function ticketReady(array $ticket, ?int $status): bool
+    {
+        if (2 === $status) {
+            return true;
+        }
+        if (null !== $this->ticketFailureMessage($status) || $this->ticketPending($status)) {
+            return false;
+        }
+
+        return isset($ticket['ticket']) || isset($ticket['document']) || isset($ticket['items']);
+    }
+
+    private function ticketPending(?int $status): bool
+    {
+        return null === $status || in_array($status, [0, 1, 3, 5], true);
+    }
+
+    private function ticketFailureMessage(?int $status): ?string
+    {
+        return match ($status) {
+            8 => 'Чек корректен, но ещё не поступил в хранилище ФНС. Повторите позже.',
+            9 => 'ФНС не смогла получить чек. Повторите позже.',
+            15 => 'Это не кассовый чек или БСО.',
+            default => null,
+        };
     }
 
     /**

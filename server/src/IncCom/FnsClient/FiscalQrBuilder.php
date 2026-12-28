@@ -71,7 +71,11 @@ final class FiscalQrBuilder
             throw new BadRequestHttpException('Некорректная дата чека');
         }
 
-        return $time->setTimezone(new \DateTimeZone('Europe/Moscow'))->format('Ymd\\THi');
+        if (1 === preg_match('/(?:Z|[+-]\d{2}:?\d{2})$/', $dateRaw)) {
+            $time = $time->setTimezone(new \DateTimeZone('Europe/Moscow'));
+        }
+
+        return $time->format('Ymd\\THi');
     }
 
     private function operationType(mixed $value): string

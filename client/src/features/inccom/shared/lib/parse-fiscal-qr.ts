@@ -24,7 +24,8 @@ function parseFiscalDate(value: string): string | undefined {
 			second ? Number(second) : 0,
 		);
 		if (!Number.isNaN(date.getTime())) {
-			return date.toISOString();
+			const pad = (part: number) => String(part).padStart(2, '0');
+			return `${year}-${month}-${day}T${hour}:${minute}:${pad(second ? Number(second) : 0)}`;
 		}
 	}
 
@@ -54,10 +55,6 @@ function parseAmount(value: string): string | undefined {
 	const amount = Number(normalized);
 	if (Number.isNaN(amount)) {
 		return undefined;
-	}
-
-	if (!normalized.includes('.') && amount >= 100) {
-		return (amount / 100).toFixed(2);
 	}
 
 	return amount.toFixed(2);
